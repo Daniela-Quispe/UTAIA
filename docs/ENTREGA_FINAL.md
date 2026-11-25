@@ -15,7 +15,7 @@ En [README](../README.md) están los comandos de instalación, inicio y detenci�
 
 El entorno local de demostración usa SQLite y seis contextos de EF Core. Los servicios .NET se pueden lanzar juntos o en seis procesos por detrás de YARP, con comprobación de sesiones y acceso al curso en cada módulo. Algunas operaciones consultan contextos de otros módulos para aplicar permisos, producir informes y sincronizar notas. Completar el aislamiento de persistencia exige reemplazar esos accesos internos por contratos de servicio.
 
-La instalación Docker respondió HTTP 200 en **https://localhost:8443/api/health** con el perfil de identidad de producción. El arranque de ese perfil inicializa los seis contextos configurados con SQL Server. La consulta directa de catálogos y la comprobación de confianza del certificado se registran con **scripts/verificar-sql-compose.ps1** desde una sesión con acceso al motor Docker Desktop.
+La instalación Docker respondió HTTP 200 en **https://localhost:8443/api/health** con el perfil de identidad de producción. El arranque de ese perfil inicializa los seis contextos configurados con SQL Server. El canal Docker devuelve acceso denegado a la sesión de Codex. La consulta directa de catálogos y la comprobación con la CA local se registran con **scripts/verificar-sql-compose.ps1** desde una sesión con acceso al motor Docker Desktop. [Respuesta del despliegue](evidencias/docker-health.json).
 
 ## Demostración
 

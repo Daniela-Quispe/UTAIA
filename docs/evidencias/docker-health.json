@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-11-25T21:02:51.1716604Z",
+  "endpoint": "https://localhost:8443/api/health",
+  "statusCode": 200,
+  "publicCertificateTrusted": false,
+  "health": {
+    "status": "listo",
+    "app": "UTAIA",
+    "demo": false,
+    "service": "identity"
+  }
+}
