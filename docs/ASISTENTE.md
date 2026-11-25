@@ -14,6 +14,10 @@ El servicio FastAPI coordina LangGraph y Qwen3 4B Instruct en Ollama. La primera
 | `obtener_calificaciones` | Valor original, escala, resultado y estado. |
 | `consultar_recomendaciones` | Propuestas registradas y sus estados. |
 | `comparar_periodos` | Promedio y cobertura de dos períodos compatibles y autorizados. |
+| `obtener_evaluacion` | Parciales, aportes, proyección, resultados, pendientes y comparaciones sobre el libro del curso autorizado. |
+| `comparar_evaluaciones` | Dos estudiantes del curso o dos cursos autorizados, identificados por nombre. |
+
+Las consultas de saludo y ayuda responden sin inferencia ni herramientas. Las preguntas académicas reconocibles consultan directamente los endpoints adecuados. Un análisis completo combina evaluación, indicadores, alertas y propuestas con lecturas independientes en paralelo. La API proporciona los datos numéricos y el modelo local redacta con las evidencias.
 
 Las proposiciones del modelo requieren referencias válidas. El sistema filtra números que carecen de respaldo en la evidencia recibida. Las tablas y los gráficos se construyen con valores de la API. La política valida el acceso al curso y al estudiante en cada llamada. El asistente comunica la incertidumbre si no cuenta con información suficiente. Las propuestas se revisan desde el módulo de recomendaciones y el agente opera en modo de lectura.
 

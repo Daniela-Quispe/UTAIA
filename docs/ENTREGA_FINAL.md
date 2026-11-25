@@ -1,5 +1,15 @@
 # Entrega del Sprint 3
 
+## Actualización de evaluación por parciales
+
+- Dos cursos Moodle existentes importados con categorías reales. Cada parcial tiene máximos de 4 en ACD, 3 en APE y 3 en aprendizaje autónomo. El backend promedia los dos parciales completos y conserva los estados de calificación sin dato. [Cálculos y acceso docente](PARCIALES.md).
+- Elena Vega inició sesión en Moodle y UTAIA. Moodle confirmó los permisos para consultar participantes, administrar actividades y editar notas en ambos cursos. La prueba en navegador guardó un cero en el Examen 1, sincronizó con el botón y comprobó el cambio de la nota final de 6,69 a 5,95, el recálculo grupal y una nueva alerta de descenso. El agente citó el cero. La prueba restauró 1,492 en el examen y 6,69 como nota final. La repetición confirmó que los datos estaban actualizados y cuatro accesos fuera del alcance devolvieron 403. [Evidencia de extremo a extremo](evidencias/parciales-e2e.json).
+- Se generaron y revisaron los PDF A4 individual y grupal. La interfaz se comprobó en escritorio y a 390 px. [Informe individual](evidencias/parciales-individual.pdf) · [Informe grupal](evidencias/parciales-grupal.pdf) · [Calificaciones](evidencias/parciales-interfaz.png).
+- Se aprobaron 14 pruebas .NET, 6 de Python, 2 de frontend y 15 casos de regresión del Sprint 2. Los 39 criterios y los 30 casos de aceptación históricos se conservan en su registro original. [Pruebas .NET](evidencias/parciales-net.trx) · [Regresión](evidencias/parciales-regresion.json).
+- El saludo pasó de 19,35 s a 0,80 s sin herramientas. La consulta de actividades bajas antes tardó 20,43 s y devolvió cero evidencias. Con las correcciones devolvió tabla y gráfico en 25,41 s después del arranque y en 9,47 s con el modelo cargado. El análisis integral respondió en 43,97 s con cuatro herramientas y una propuesta. Los tiempos corresponden a ejecuciones individuales del laboratorio. [Mediciones](evidencias/parciales-ia-tiempos.json).
+- El arranque por **scripts/start-lab.ps1** fue probado después de detener los servicios. Se conservaron los datos de Moodle y UTAIA. La respuesta académica utiliza generación local, conexiones reutilizadas, ejecución paralela y cancelación desde la interfaz. La transmisión progresiva del texto queda pendiente.
+- La validación de los seis catálogos SQL Server y de la CA sigue pendiente. La ejecución del script falla con acceso denegado al canal **dockerDesktopLinuxEngine** desde Codex. El script detecta el fallo antes de ejecutar SQL, consulta los catálogos con **sqlcmd -Q** y usa la CA de Caddy para la prueba HTTPS. Desde la raíz de UTAIA, ejecútalo en PowerShell 7 fuera de Codex con **./scripts/verificar-sql-compose.ps1 -Start** para comprobar el despliegue actualizado.
+
 ## Ejecución observada
 
 | Componente | Dirección local |

@@ -1,0 +1,92 @@
+[
+  {
+    "case": "CP-08.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-08.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-08.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-08.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 271
+  },
+  {
+    "case": "CP-09.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-09.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-09.5",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-10.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-10.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-10.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-10.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-13.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 2724
+  },
+  {
+    "case": "CP-13.2",
+    "status": "Aprobado",
+    "detail": "85833 bytes",
+    "ms": 369
+  },
+  {
+    "case": "CP-13.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 157
+  },
+  {
+    "case": "CP-13.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 87
+  }
+]

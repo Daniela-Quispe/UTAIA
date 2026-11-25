@@ -1,5 +1,7 @@
 # Matriz de trazabilidad
 
+La actualización de parciales añadió verificación de las ponderaciones, sincronización desde el botón de docente, consulta de la nota actualizada por el agente, autorización, alertas e informes. [Prueba de extremo a extremo](evidencias/parciales-e2e.json).
+
 Los criterios CA-01.1 a CA-07.7 se extraen del Sprint 1. Los casos CP-08.1 a CP-14.4 proceden de los cuadros de pruebas del Sprint 2. La ejecución pertenece al Sprint 3.
 
 El estado refleja la ejecución registrada en [evidencias/aceptacion.json](evidencias/aceptacion.json). Los casos ausentes de la evidencia siguen sin verificación individual. Las reglas RN-01 a RN-11 se citan por referencia en el Sprint 2 y carecen de enunciado numerado en los originales suministrados.

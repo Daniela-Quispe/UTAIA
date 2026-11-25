@@ -35,7 +35,7 @@ export function MoodleSync({course}: {course?: Pick<Course,'id'|'demo'|'synced'>
     <RefreshCw size={15} className={busy?'sync-spin':undefined}/>{busy?'Sincronizando…':'Sincronizar con Moodle'}
   </button>{failure!==undefined?<ErrorBox error={failure}/>:<div role="status" className="moodle-sync-note">
     {run?.finished?<><strong>{run.stage==='Finalizada'?run.status:run.stage}</strong>
-      <span>{run.created} nuevos · {run.updated} revisados · {run.students} estudiantes · {run.grades} calificaciones</span>
+      <span>{run.created} cursos nuevos · {run.updated} cursos actualizados · {run.students} estudiantes · {run.grades} calificaciones revisadas</span>
       {run.errors.length>0&&<span>{run.errors[0]}</span>}<span>{date(run.finished,true)}</span></>:
       run?<span>{run.stage}</span>:course.synced?<span>Última sincronización · {date(course.synced,true)}</span>:null}
   </div>}</div>
@@ -71,6 +71,16 @@ export function EvaluationSummary({course}: {course?:Course}) {
     {series.some(item=>item.value!=null)&&<div className="evaluation-chart"><ResponsiveContainer width="100%" height={164}>
       <BarChart data={series}><CartesianGrid strokeDasharray="4 4" vertical={false}/><XAxis dataKey="label"/><YAxis domain={[0,10]}/>
         <Tooltip/><Bar dataKey="value" name="Promedio" fill="#ac2626" radius={[5,5,0,0]}/></BarChart>
-    </ResponsiveContainer></div>}<Source data={book.data.data}/>
+    </ResponsiveContainer></div>}
+    {!!values.components?.length&&<details className="evaluation-part"><summary><strong>Rendimiento por componente</strong></summary>
+      <div className="evaluation-chart"><ResponsiveContainer width="100%" height={160}>
+        <BarChart data={values.components.map(row=>({...row,label:row.part+'P '+row.code}))}>
+          <CartesianGrid strokeDasharray="4 4" vertical={false}/><XAxis dataKey="label"/><YAxis domain={[0,4]}/>
+          <Tooltip/><Bar dataKey="max" name="Máximo" fill="#e4bd5a"/><Bar dataKey="average" name="Promedio" fill="#ac2626"/>
+        </BarChart>
+      </ResponsiveContainer></div>
+      <Table head={['Parcial','Componente','Promedio / Máximo','Estudiantes con datos']}>{values.components.map(row=><tr key={row.part+row.code}>
+        <td>{row.part===1?'Primer parcial':'Segundo parcial'}</td><td>{row.code}</td><td>{gradePoint(row.average,row.max??0)}</td><td>{row.count}</td></tr>)}</Table>
+    </details>}<Source data={book.data.data}/>
   </Card>
 }

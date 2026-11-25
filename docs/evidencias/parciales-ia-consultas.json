@@ -1,0 +1,148 @@
+[
+  {
+    "question": "¿Qué actividades tienen resultados más bajos? Muéstrame los datos.",
+    "ms": 22629,
+    "tools": [
+      "obtener_evaluacion"
+    ],
+    "facts": [
+      {
+        "id": "E1",
+        "label": "AA · Informe autónomo",
+        "value": {
+          "Actividad": "AA · Informe autónomo",
+          "Promedio / 10": 5.6,
+          "Notas": 5,
+          "Parcial": 2,
+          "Componente": "AA"
+        },
+        "source": "Moodle",
+        "updated": "2026-11-25T22:55:52.1700365"
+      },
+      {
+        "id": "E2",
+        "label": "AA · Lectura e investigación",
+        "value": {
+          "Actividad": "AA · Lectura e investigación",
+          "Promedio / 10": 5.66,
+          "Notas": 6,
+          "Parcial": 1,
+          "Componente": "AA"
+        },
+        "source": "Moodle",
+        "updated": "2026-11-25T22:55:52.1700365"
+      },
+      {
+        "id": "E3",
+        "label": "APE 2 · Prototipo y validación",
+        "value": {
+          "Actividad": "APE 2 · Prototipo y validación",
+          "Promedio / 10": 5.66,
+          "Notas": 6,
+          "Parcial": 1,
+          "Componente": "APE"
+        },
+        "source": "Moodle",
+        "updated": "2026-11-25T22:55:52.1700365"
+      },
+      {
+        "id": "E4",
+        "label": "APE 2 · Laboratorio de aplicación",
+        "value": {
+          "Actividad": "APE 2 · Laboratorio de aplicación",
+          "Promedio / 10": 5.67,
+          "Notas": 5,
+          "Parcial": 2,
+          "Componente": "APE"
+        },
+        "source": "Moodle",
+        "updated": "2026-11-25T22:55:52.1700365"
+      }
+    ],
+    "answer": "Consulta los indicadores y los valores verificados en las evidencias.",
+    "tables": 1
+  },
+  {
+    "question": "¿Cuál fue la nota de Ana Luna en el Examen 1?",
+    "ms": 6550,
+    "tools": [
+      "buscar_estudiante",
+      "obtener_evaluacion"
+    ],
+    "facts": [
+      {
+        "id": "E1",
+        "label": "Coincidencias de matrícula",
+        "value": 1,
+        "source": "UTAIA",
+        "updated": null
+      },
+      {
+        "id": "E2",
+        "label": "Registro académico",
+        "value": {
+          "ID de estudiante": 103,
+          "Estudiante": "Ana Luna",
+          "Matrícula activa": true
+        },
+        "source": "UTAIA",
+        "updated": null
+      },
+      {
+        "id": "E3",
+        "label": "Nota final / 10",
+        "value": 6.69,
+        "source": "Moodle",
+        "updated": "2026-11-25T22:55:52.1700365"
+      },
+      {
+        "id": "E4",
+        "label": "Cambio entre parciales / 10",
+        "value": 1.38,
+        "source": "Moodle",
+        "updated": "2026-11-25T22:55:52.1700365"
+      }
+    ],
+    "answer": "La nota de Ana Luna en el Examen 1 fue 1.492. Este valor se encuentra en la evidencia con ID E7.",
+    "tables": 2
+  },
+  {
+    "question": "Compara el curso actual con Arquitectura de Software",
+    "ms": 12532,
+    "tools": [
+      "comparar_evaluaciones"
+    ],
+    "facts": [
+      {
+        "id": "E1",
+        "label": "Metodologías Ágiles · Laboratorio",
+        "value": {
+          "Nombre": "Metodologías Ágiles · Laboratorio",
+          "Primer parcial": 6.96,
+          "Segundo parcial": 7.02,
+          "Nota final": 6.85,
+          "Matrículas": 6,
+          "Período": "09/2026 – 01/2027"
+        },
+        "source": "Moodle",
+        "updated": "2026-11-25T22:55:52.1700365"
+      },
+      {
+        "id": "E2",
+        "label": "Arquitectura de Software · Laboratorio",
+        "value": {
+          "Nombre": "Arquitectura de Software · Laboratorio",
+          "Primer parcial": 6.96,
+          "Segundo parcial": 7.02,
+          "Nota final": 6.85,
+          "Matrículas": 6,
+          "Período": "09/2026 – 01/2027"
+        },
+        "source": "Moodle",
+        "updated": "2026-11-25T22:55:52.1700365"
+      }
+    ],
+    "answer": "Los cursos 'Metodologías Ágiles · Laboratorio' (E1) y 'Arquitectura de Software · Laboratorio' (E2) tienen la misma nota final de 6.85 y el mismo número de matrículas (6). No hay diferencias en los valores reportados; no se puede inferir diferencia de contenido o evaluación.",
+    "tables": 1
+  }
+]

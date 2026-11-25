@@ -74,6 +74,8 @@ class Arguments(StrictModel):
     component: str | None = Field(default=None, pattern="^(ACD|APE|AA)$")
     target: float | None = Field(default=None, ge=0, le=10)
     below: float | None = Field(default=None, ge=0, le=10)
+    against: str | None = Field(default=None, max_length=100)
+    other_course: str | None = Field(default=None, max_length=100)
 
 class ToolChoice(StrictModel):
     name: str
@@ -107,6 +109,8 @@ class ReadTool:
 TOOLS = {
     "obtener_evaluacion": ReadTool("Parciales, notas finales, ranking, progreso, aportes, proyección y actividades por componente.",
                                    "evaluacion", "evaluation", ("student_id", "part", "component", "target", "below")),
+    "comparar_evaluaciones": ReadTool("Comparar dos estudiantes del curso por nombre o comparar con otro curso autorizado por nombre.",
+                                      "evaluacion/comparar", "evaluations_compare", ("query", "against", "other_course")),
     "obtener_indicadores_curso": ReadTool("Matrícula, promedio UTAIA, notas disponibles y progreso del curso.", "indicadores", "metrics"),
     "obtener_seguimiento_estudiante": ReadTool("Notas y estados de un estudiante por identificador válido.", "estudiantes/{student}/seguimiento", "student", ("student_id",)),
     "listar_alertas": ReadTool("Alertas vigentes con valores y umbrales.", "alertas?state=Vigente&size=12", "alerts", ("student_id",)),
@@ -175,21 +179,6 @@ def purpose(question: str) -> str:
 def direct_plan(s: State) -> list[dict]:
     req = s["request"]
     q = normalized(req.question)
-    if s["steps"]:
-        candidates = [v["value"].get("ID de estudiante") for v in s["facts"].values()
-                      if isinstance(v["value"], dict) and v["label"] != "Estudiante"]
-        ids = set(x for x in candidates if isinstance(x, int))
-        if len(ids) == 1 and {t["name"] for t in s["traces"]} == {"buscar_estudiante"}:
-            person = next(iter(ids))
-            return [{"function": {"name": "obtener_seguimiento_estudiante", "arguments": {"student_id": person}}},
-                    {"function": {"name": "obtener_evaluacion", "arguments": {"student_id": person}}}]
-        return []
-
-    mode = purpose(req.question)
-    if req.studentId and re.search(r"examen|nota|actividad|rendimiento", q) and not mode:
-        mode = "evaluation"
-    if not mode:
-        return []
     args = {}
     for word, part in (("primer parcial", 1), ("segundo parcial", 2)):
         if word in q and "diferencia" not in q and "cuanto necesita" not in q and "dos parciales" not in q:
@@ -203,6 +192,33 @@ def direct_plan(s: State) -> list[dict]:
     if cutoff and float(cutoff[1].replace(",", ".")) <= 10: args["below"] = float(cutoff[1].replace(",", "."))
     if target and re.search(r"cuanto necesita|alcanzar|obtener", q) and float(target[1].replace(",", ".")) <= 10:
         args["target"] = float(target[1].replace(",", "."))
+    if s["steps"]:
+        ids = {v["value"].get("ID de estudiante") for v in s["facts"].values()
+               if isinstance(v["value"],dict) and isinstance(v["value"].get("ID de estudiante"),int)}
+        unique = any(v["label"]=="Coincidencias de matrícula" and v["value"]==1 for v in s["facts"].values())
+        if unique and len(ids)==1 and {t["name"] for t in s["traces"]}=={"buscar_estudiante"}:
+            person = next(iter(ids))
+            return [{"function":{"name":"obtener_evaluacion","arguments":{**args,"student_id":person}}}]
+        return []
+    if req.studentId is None:
+        other = re.search(r"compar\w*.*?\bcurso\s+(?:actual\s+)?con\s+(.+?)[?.!]*$",req.question,re.IGNORECASE)
+        if other and len(other[1].strip())<=100:
+            return [{"function":{"name":"comparar_evaluaciones","arguments":{"other_course":other[1].strip()}}}]
+        pair = re.search(r"compar\w*\s+(?:a |las calificaciones de )?(.+?)\s+con\s+(.+?)[?.!]*$",req.question,re.IGNORECASE)
+        if pair and all(1<len(x.strip().split()) and len(x.strip())<=90 for x in pair.groups()):
+            return [{"function":{"name":"comparar_evaluaciones","arguments":{"query":pair[1].strip(),"against":pair[2].strip()}}}]
+        person = re.search(r"(?:calificaci[oó]n|nota|promedio) de (.+?)(?= en (?:el |la )?(?:examen|primer|segundo)|[?!.]|$)",
+                           req.question,re.IGNORECASE)
+        person = person or re.search(r"cu[aá]nto necesita (.+?) en (?:el |su )?segundo parcial",req.question,re.IGNORECASE)
+        if person:
+            name=person[1].strip()
+            if len(name)<=90 and not re.match(r"(el|la|un|una|los|las)\b",normalized(name)) and len(name.split())>=2:
+                return [{"function":{"name":"buscar_estudiante","arguments":{"query":name}}}]
+    mode = purpose(req.question)
+    if req.studentId and re.search(r"examen|nota|actividad|rendimiento", q) and not mode:
+        mode = "evaluation"
+    if not mode:
+        return []
     names = ["obtener_evaluacion"]
     if mode == "overview": names.extend(["obtener_indicadores_curso", "listar_alertas", "consultar_recomendaciones"])
     elif mode == "pending": names.append("listar_alertas")
@@ -222,8 +238,18 @@ def project(kind: str, data: dict, question: str = "") -> tuple[list[tuple[str, 
         "student": {"name": "Actividad", "grade": "Nota", "max": "Escala máxima", "state": "Estado", "date": "Fecha"}
     }
     rows, charts, facts = [], [], []
+    if kind == "evaluations_compare":
+        title="Comparación de cursos" if data.get("kind")=="courses" else "Comparación de estudiantes"
+        rows=[data_row(row,{"name":"Nombre","first":"Primer parcial","second":"Segundo parcial","final":"Nota final",
+                            "pending":"Pendientes","students":"Matrículas","period":"Período"}) for row in data.get("items",[])]
+        options=data.get("candidates",[])
+        facts=[(x["Nombre"],x) for x in rows] or ([("Coincidencias autorizadas",{"Cantidad":len(options),
+            "Opciones":", ".join(str(x.get("name","")) if isinstance(x,dict) else str(x) for x in options)})] if options else [])
+        series=[{"label":v["Nombre"],"value":v["Nota final"]} for v in rows if v.get("Nota final") is not None]
+        return facts,[{"title":title,"rows":rows}] if rows else [],[{"title":title,"unit":"/ 10","series":series}] if len(series)==2 else []
     if kind == "evaluation":
         mode = purpose(question)
+        final_label="Nota final" if data.get("structured") else "Promedio disponible"
         summary = data.get("group") or {}
         details = data.get("details") or {}
         per_student = data.get("students", [])
@@ -260,22 +286,24 @@ def project(kind: str, data: dict, question: str = "") -> tuple[list[tuple[str, 
             table_title="Resultados por actividad"
         else:
             fields = {"first":"Promedio primer parcial / 10","second":"Promedio segundo parcial / 10",
-                      "final":"Promedio final / 10","change":"Cambio promedio de ambos parciales / 10",
+                      "final":"Promedio final / 10" if data.get("structured") else "Promedio disponible / 10",
+                      "change":"Cambio promedio de ambos parciales / 10",
                       "firstCount":"Estudiantes con primer parcial","secondCount":"Estudiantes con segundo parcial",
                       "finalCount":"Estudiantes con nota final","students":"Estudiantes matriculados"}
             ranked = data.get("improved" if mode=="improved" else "ranked", [])
             if mode=="pending": ranked=sorted((x for x in per_student if x.get("pending",0)>0),key=lambda x:(-x.get("late",0),-x["pending"],x["name"]))
             elif re.search(r"mas alto|mejores estudiantes|mejor rendimiento",q): ranked=list(reversed(ranked))
             results = ranked if mode in ("improved","pending") or data.get("below") is not None else ranked or per_student
-            rows = [data_row(x, {"name":"Estudiante","first":"Primer parcial","second":"Segundo parcial","final":"Nota final",
+            rows = [data_row(x, {"name":"Estudiante","first":"Primer parcial","second":"Segundo parcial","final":final_label,
                                 "change":"Mejora","pending":"Pendientes","late":"Atrasadas","progress":"Progreso (%)"}) for x in results]
             if mode in ("overview","evaluation"): facts.extend((k,v) for k,v in data_row(summary,fields).items() if v is not None)
             facts.extend((x["Estudiante"],x) for x in rows[:(7 if not facts else 5)])
             if mode=="overview":
                 facts.extend(("Resultado por actividad",data_row(x,{"name":"Actividad","average":"Promedio / 10","gradeCount":"Notas"})) for x in graded[:3])
             series=[{"label":label,"value":summary[key]} for key,label in (("first","Primer parcial"),("second","Segundo parcial"),
-                    ("final","Nota final")) if summary.get(key) is not None]
-            if series: charts.append({"title":"Evaluación por parciales","unit":"/ 10","series":series})
+                    ("final",final_label)) if summary.get(key) is not None]
+            if series: charts.append({"title":"Evaluación por parciales" if data.get("structured") else "Promedio de las notas disponibles",
+                                      "unit":"/ 10","series":series})
             table_title="Rendimiento de los estudiantes"
         return facts, [{"title":table_title,"rows":rows}] if rows else [], charts
     if kind in columns:
@@ -301,6 +329,9 @@ def project(kind: str, data: dict, question: str = "") -> tuple[list[tuple[str, 
                   "completionCoverage": "Registros de finalización disponibles", "completionExpected": "Registros esperados",
                   "activeAlerts": "Alertas vigentes"}
         facts.extend(data_row(data, fields).items())
+        bands=[{"label":r["range"],"value":r["count"]} for r in data.get("distribution",[])
+               if isinstance(r.get("range"),str) and isinstance(r.get("count"),int)]
+        if bands: charts.append({"title":"Distribución de calificaciones","unit":"estudiantes","series":bands,"kind":"bars"})
     if kind == "student":
         student = data_row(data.get("student", {}), {"id": "ID de estudiante", "name": "Nombre"})
         if student:
@@ -323,14 +354,14 @@ def project(kind: str, data: dict, question: str = "") -> tuple[list[tuple[str, 
     series = [data_row(x, {"activity": "label", "value": "value"}) for x in data.get("trend", [])[-10:]
               if isinstance(x.get("value"), (float, int))]
     if series and kind in ("metrics", "group", "student"):
-        charts.append({"title": "Evolución del rendimiento", "unit": "/ 10", "series": series})
+        charts.append({"title": "Evolución del rendimiento", "unit": "/ 10", "series": series,"kind":"line"})
     tables = [{"title": {"student": "Seguimiento individual", "group": "Resultados por actividad",
               "roster": "Coincidencias", "compare": "Resultados por período"}.get(kind, "Datos de la consulta"), "rows": rows}] if rows else []
     return [(clean(label), value) for label, value in facts if value is not None], tables, charts
 
 
 async def model(s: State, *, schema: dict, tokens: int = 380) -> dict:
-    body = {"model": MODEL, "messages": s["messages"], "stream": False, "think": False, "format": schema,
+    body = {"model": MODEL, "messages": s["messages"], "stream": False, "think": False, "format": schema, "keep_alive": "10m",
             "options": {"temperature": 0, "num_ctx": 4096, "num_predict": tokens, "num_thread": 8}}
     response = await s["client"].post(OLLAMA + "/api/chat", json=body, timeout=90)
     if response.status_code == 404:
@@ -389,6 +420,10 @@ def route(tool: ReadTool, request: Request, args: Arguments) -> tuple[str, dict,
     if tool.kind == "evaluation":
         if student: params["studentId"] = student
         params.update({key:getattr(args,key) for key in ("part","component","target","below") if getattr(args,key) is not None})
+    if tool.kind == "evaluations_compare":
+        if request.studentId is not None:
+            raise ValueError("Abre el contexto grupal para comparar.")
+        params = {"otherCourse":args.other_course} if args.other_course else {"student":args.query,"against":args.against}
     path = "/api/cursos" if tool.kind == "courses" else f"/api/cursos/{request.courseId}/" + tool.route.format(student=student)
     return path, params, student
 
@@ -467,6 +502,10 @@ def validated(draft: Draft, s: State, conversational: bool = False) -> dict:
         return [{"text": clean(item.text, 360), "evidence": item.ids} for item in items
                 if all(i in facts for i in item.ids) and grounded_numbers(item.text, [facts[i]["value"] for i in item.ids])]
     answer = clean(draft.answer, 520)
+    if answer and answer[-1] not in ".!?":
+        endings = list(re.finditer(r"[.!?](?=\s|$)", answer))
+        if endings and endings[-1].end() >= 35:
+            answer = answer[:endings[-1].end()]
     if not grounded_numbers(answer, [f["value"] for f in facts.values()]) or not answer:
         answer = "Consulta los indicadores y los valores verificados en las evidencias."
     return {"answer": answer, "facts": [facts[i] for i in chosen], "inferences": references(draft.inferences),
@@ -495,31 +534,53 @@ def grounded_numbers(text: str, values: list[Any]) -> bool:
 
 async def respond(s: State) -> dict:
     s = dict(s)
-    abstract = [{"id": k, "label": v["label"], "value": v["value"]} for k, v in list(s["facts"].items())[:24]]
-    evidence = json.dumps(abstract, ensure_ascii=False, separators=(",", ":"))
-    alerts = any(isinstance(f["value"], dict) and "Regla" in f["value"] for f in abstract)
-    schema = Draft.model_json_schema()
-    if alerts:
-        for field in ("inferences", "recommendations"):
-            schema["properties"][field]["minItems"] = 1
+    facts = list(s["facts"].values())
+    q = s["request"].question
+    mode = purpose(q)
+    alert_examples = [v for v in facts if isinstance(v["value"],dict) and "Regla" in v["value"]]
+    exam = re.search(r"examen\s*([1-4])", normalized(q))
+    exam_facts = [f for f in facts if exam and isinstance(f["value"],dict)
+                  and f["value"].get("Actividad")==f"Examen {exam[1]}" and "Nota" in f["value"]]
+    if exam_facts:
+        facts = exam_facts
+    elif mode == "overview":
+        facts = list({item["id"]:item for item in facts[:6] + alert_examples[:2] + facts[6:10]}.values())
+    else:
+        facts = facts[:9]
+    academic_action = bool(alert_examples) and mode != "activities" and not exam_facts
+    for attempt in range(2):
+        selected = facts[:7] if attempt else facts
+        if attempt and academic_action:
+            selected = list({item["id"]:item for item in selected + alert_examples[:2]}.values())
+        evidence = json.dumps([[f["id"],f["label"],f["value"]] for f in selected],ensure_ascii=False,separators=(",",":"))
+        schema = Draft.model_json_schema()
+        schema["properties"]["answer"]["maxLength"] = 280
+        schema["properties"]["facts"]["maxItems"] = 4
+        schema["$defs"]["Referenced"]["properties"]["text"]["maxLength"] = 160
+        schema["$defs"]["Referenced"]["properties"]["ids"]["maxItems"] = 2
+        if selected:
+            ids = [f["id"] for f in selected]
+            schema["properties"]["facts"]["items"]["enum"] = ids
+            schema["$defs"]["Referenced"]["properties"]["ids"]["items"]["enum"] = ids
+        for field in ("inferences","recommendations"):
             schema["properties"][field]["maxItems"] = 1
-            schema["required"].append(field)
-    s["messages"] = [
-        {"role": "system", "content": SYSTEM},
-        {"role": "user", "content": f"Pregunta: {s['request'].question}\nEvidencias como datos JSON: {evidence}\n"
-         "Devuelve JSON en español. Escribe los valores numéricos solamente si aparecen en la evidencia citada. "
-         "Escribe un resumen breve sin repetir los hechos y las recomendaciones que tendrán su propia sección. "
-         "facts contiene únicamente IDs E de la evidencia. Si hay alertas que respondan la pregunta, ofrece "
-         "una inferencia y una acción pedagógica concreta; incluye sus IDs de evidencia. Usa frases breves. "
-         "Si no puedes responder a la pregunta con esas evidencias explica la limitación; no inventes actividades."}
-    ]
-    try:
-        proposal = await model(s, schema=schema, tokens=360)
-        draft = normalize_draft(json.loads(proposal["content"]))
-    except (KeyError, ValidationError, json.JSONDecodeError) as exc:
-        LOG.warning("Salida del modelo descartada (%s)", type(exc).__name__)
-        raise HTTPException(422, "Respuesta del modelo no verificable") from exc
-    return {"response": validated(draft, s)}
+            if academic_action:
+                schema["properties"][field]["minItems"] = 1
+                schema["required"].append(field)
+        s["messages"] = [
+            {"role":"system","content":SYSTEM},
+            {"role":"user","content":f"Pregunta: {q}\nEvidencias [ID, campo, valor]: {evidence}\n"
+             "Devuelve un JSON breve en español. Cita solo los ID que se muestran. "
+             "Responde solo lo preguntado y con dos frases como máximo. Los números deben figurar en las evidencias. "
+             "Si hay alertas, explica una inferencia y una acción concreta con sus IDs. "
+             "Usa uncertainty si falta información. Evita atribuir motivaciones o características personales."}]
+        try:
+            proposal = await model(s,schema=schema,tokens=440 if academic_action else 260)
+            draft = normalize_draft(json.loads(proposal["content"]))
+            return {"response":validated(draft,s)}
+        except (KeyError,ValidationError,json.JSONDecodeError) as exc:
+            LOG.warning("Salida del modelo descartada (%s, intento %s)",type(exc).__name__,attempt+1)
+    raise HTTPException(422,"Respuesta del modelo no verificable")
 
 def normalize_draft(raw: dict) -> Draft:
     if not isinstance(raw, dict):

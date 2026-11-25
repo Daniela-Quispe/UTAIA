@@ -8,6 +8,8 @@ Las fotos se consultan mediante el backend con una ruta oficial de usuario en la
 
 ## Laboratorio Windows
 
+Los cursos **LAB-AGIL** y **LAB-ARQ** incluyen categorías Moodle de evaluación por parciales. El servicio autorizado expone **core_grades_get_grade_tree** y **gradereport_user_get_grade_items**. Consulta [parciales y acceso docente](PARCIALES.md).
+
 Los archivos **infrastructure/moodle/install.php** y **seed.php** crean una instalación de prueba con Moodle 4.5, PHP 8.3 y MariaDB 10.11. Usa un directorio nuevo del proyecto para las distribuciones oficiales. Inicializa MariaDB en un directorio exclusivo y ejecútala con **--bind-address=127.0.0.1 --port=33308**. Usa **infrastructure/moodle/setup-local.ps1** con los parámetros **-MoodleRoot**, **-PhpHome** y **-MariaHome**. La instancia levanta su servidor web de laboratorio en el puerto 8080.
 
 La contraseña generada del administrador de Moodle y el token de servicio están en **.runtime/moodle-admin.secret** y **.runtime/moodle-token.secret**. No se incluyen en Git. El conector solo consume REST. El inicializador usa APIs de Moodle para cargar un laboratorio aislado con estudiantes y avatares ficticios.

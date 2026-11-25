@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Activity, ArrowUp, Bell, BookOpen, ChartNoAxesCombined, Clipboard, Download, FileText, History, Pencil, Plus, Search, Sparkles, Square, Trash2, Users } from 'lucide-react'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { date, num, params, useApi, write } from './api'
 import { CoursePicker, coursePath, useCourse, useUser } from './App'
 import { Avatar, Busy, Dialog, Empty, ErrorBox, Feedback, Heading, Loading, Table, Tag } from './ui'
@@ -53,9 +53,11 @@ function AnswerCard({question,value}: {question:string;value:Answer}) {
       </li>)}</ul></section>)}
     {value.uncertainty&&<Feedback>{value.uncertainty}</Feedback>}
     {value.charts.map((chart,i)=><section key={i} className="chat-chart"><h3>{chart.title} {chart.unit}</h3><ResponsiveContainer width="100%" height={200}>
-      <BarChart data={chart.series} margin={{left:-24,right:15,top:12,bottom:8}}><CartesianGrid strokeDasharray="4 4" vertical={false}/><XAxis dataKey="label" hide/>
-        <YAxis domain={[0,10]}/><Tooltip formatter={value=>[cell(value as Cell),'Promedio']}/><Bar dataKey="value" fill="#ac2626" radius={[5,5,0,0]} isAnimationActive={false}/></BarChart></ResponsiveContainer>
-      <details className="chat-details"><summary>Valores del gráfico</summary><Table head={['Evaluación o período','Promedio '+chart.unit]}>
+      {chart.kind==='line'?<LineChart data={chart.series}><CartesianGrid strokeDasharray="4 4"/><XAxis dataKey="label" hide/><YAxis domain={[0,10]}/>
+        <Tooltip/><Line dataKey="value" name="Promedio" stroke="#ac2626" strokeWidth={2.5} isAnimationActive={false}/></LineChart>:
+      <BarChart data={chart.series} margin={{left:-24,right:15,top:12,bottom:8}}><CartesianGrid strokeDasharray="4 4" vertical={false}/><XAxis dataKey="label" hide={chart.unit!=='estudiantes'}/>
+        <YAxis domain={chart.unit==='/ 10'?[0,10]:[0,'auto']}/><Tooltip formatter={value=>[cell(value as Cell),chart.unit==='estudiantes'?'Estudiantes':'Promedio']}/><Bar dataKey="value" fill="#ac2626" radius={[5,5,0,0]} isAnimationActive={false}/></BarChart>}</ResponsiveContainer>
+      <details className="chat-details"><summary>Valores del gráfico</summary><Table head={['Categoría',chart.unit==='estudiantes'?'Estudiantes':'Promedio '+chart.unit]}>
         {chart.series.map((point,index)=><tr key={index}><td>{point.label}</td><td>{cell(point.value)}</td></tr>)}
       </Table></details></section>)}
     {value.tables.map((t,i)=><details key={i} className="chat-details"><summary>{t.title}</summary><Table head={Object.keys(t.rows[0]??{})}>

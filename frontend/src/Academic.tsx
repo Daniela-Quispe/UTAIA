@@ -145,15 +145,18 @@ export function StudentProfile() {
   const p=res.data
   return <><Link to={coursePath('estudiantes',id)} className="back-link">Estudiantes</Link>
     <Heading title={p.student.name} description={p.course.name+' · '+(p.course.period||'Sin período informado')} actions={<>
-      <MoodleSync course={p.course} key={p.course.id}/><Link className="button secondary" to={coursePath('asistente',id,sid)}><Sparkles size={15}/>Analizar con UTAIA Assistant</Link>      <Link className="button secondary" to={coursePath('informes',id,sid)}><FileIcon/>Informe</Link>
-      <Link className="button primary" to={coursePath('asistente',id,sid)}><Sparkles size={16}/>Consultar al asistente</Link></>}/>
+      <MoodleSync course={p.course} key={p.course.id}/>
+      <Link className="button secondary" to={coursePath('informes',id,sid)}><FileIcon/>Informe</Link>
+      <Link className="button primary" to={coursePath('asistente',id,sid)}><Sparkles size={16}/>Analizar con UTAIA Assistant</Link></>}/>
     <Card className="profile-overview"><Avatar name={p.student.name} src={photo(id,p.student)} large/><div><span>Identificador</span><strong>{p.student.academicCode||'No disponible'}</strong></div>
       <div><span>Promedio UTAIA</span><strong>{p.average==null?'Sin datos':num(p.average)+' / 10'}</strong></div>
       <div><span>Nota oficial de Moodle</span><strong>{p.official?.grade==null?'Sin datos':num(p.official.grade)+' / '+num(p.official.max,0)}</strong></div>
+      <div><span>Progreso registrado</span><strong>{p.progress==null?'Sin datos':num(p.progress)+' %'}</strong></div>
       {p.moodleLink&&<a className="button secondary" href={p.moodleLink} target="_blank" rel="noreferrer">Ver en Moodle <ExternalLink size={14}/></a>}</Card>
     {p.evaluation&&<Card title="Desglose por parciales"><PartialBreakdown score={p.evaluation}/></Card>}
     <div className="dashboard-grid"><Card title="Evolución de notas" description="Calificaciones normalizadas · escala de 0 a 10"><Chart data={p.trend} id="individual"/></Card>
-      <Card title="Estado de las actividades"><div className="state-list">{Object.entries(p.states).map(([state,n])=><div key={state}><Tag tone={statusTone(state)}>{state}</Tag><strong>{n}</strong></div>)}</div></Card></div>
+      <Card title="Estado de las actividades"><div className="state-list">{Object.entries(p.states).map(([state,n])=><div key={state}><Tag tone={statusTone(state)}>{state}</Tag><strong>{n}</strong></div>)}</div>
+        {p.late!=null&&<p className="muted">{p.late} atrasadas · {p.pending??0} pendientes registradas</p>}</Card></div>
     <Card title="Historial de actividades" actions={<select aria-label="Estado de actividad" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">Todos los estados</option>
       {Object.keys(p.states).map(s=><option key={s}>{s}</option>)}</select>}>
       <Table head={['Actividad','Fecha de evaluación','Fecha límite','Calificación','Estado']}>{p.activities.filter(a=>!filter||a.state===filter).map(a=><tr key={a.id}>
@@ -174,7 +177,8 @@ export function Grades() {
   const a=useApi<{items:Activity[]}>(prefix?prefix+'/actividades':undefined)
   const people=useApi<Page<Student>>(prefix?prefix+'/estudiantes?size=100':undefined)
   return <><Heading title="Calificaciones" description="Consulta los parciales, las ponderaciones y la escala original de Moodle." actions={<><MoodleSync course={c} key={c?.id}/><CoursePicker value={{...selection,select(id){setPage(1);setStudent('');setActivity('');setPart('');setComponent('');setGradeState('');selection.select(id)}}}/></>}/>
-    <div className="filters"><select aria-label="Estudiante" value={student} onChange={e=>{setStudent(e.target.value);setPage(1)}}><option value="">Todos los estudiantes</option>{people.data?.items.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>
+    <div className="filters"><select aria-label="Estudiante" value={student} onChange={e=>{setStudent(e.target.value);setPage(1);setGradeState('')}}><option value="">Todos los estudiantes</option>
+      {(book.data?.structured&&!student?book.data.students:people.data?.items)?.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>
       {book.data?.structured?<><select aria-label="Parcial" value={part} onChange={e=>setPart(e.target.value)}><option value="">Todos los parciales</option><option value="1">Primer parcial</option><option value="2">Segundo parcial</option></select>
       <select aria-label="Componente" value={component} onChange={e=>setComponent(e.target.value)}><option value="">Todos los componentes</option><option>ACD</option><option>APE</option><option>AA</option></select>
       {!!student&&<select aria-label="Estado de calificación" value={gradeState} onChange={e=>setGradeState(e.target.value)}><option value="">Todos los estados</option>{['Calificada','Pendiente de calificar','Sin entrega','Todavía no habilitada','Pendiente','No disponible'].map(x=><option key={x}>{x}</option>)}</select>}</>:
@@ -182,10 +186,13 @@ export function Grades() {
       {prefix&&<a className="button secondary" href={'/api'+prefix+'/calificaciones/descarga'}><Download size={15}/>Exportar CSV</a>}</div>
     {book.data?.structured?<Card title={book.data.details?'Desglose de calificaciones':'Libro de calificaciones'}>
       <div className="evaluation-summary">{[['Primer parcial',book.data.group.first],['Segundo parcial',book.data.group.second],['Nota final',book.data.group.final]].map(([label,value])=><div key={label}><span>Promedio grupal · {label}</span><strong>{gradePoint(typeof value==='number'?value:null)}</strong></div>)}</div>
-      {book.data.details?<PartialBreakdown score={book.data.details}/>:<Table head={['Estudiante','Primer parcial','Segundo parcial','Nota final','Pendientes']}>
+      {book.data.details?<PartialBreakdown score={book.data.details}/>:<><Table head={['Estudiante','Primer parcial','Segundo parcial','Nota final','Pendientes']}>
         {book.data.students.map(row=><tr key={row.id}><td><button className="button subtle" onClick={()=>setStudent(String(row.id))}>{row.name}</button></td>
           <td>{gradePoint(row.first)}</td><td>{gradePoint(row.second)}</td><td>{gradePoint(row.final)}</td><td>{row.pending}</td></tr>)}
-      </Table>}<Source data={book.data.data}/></Card>:
+      </Table>{(part||component)&&<Table head={['Actividad del filtro','Parcial','Componente','Promedio / 10','Notas','Sin entrega','Por calificar']}>
+        {book.data.activities.map(row=><tr key={row.id}><td>{row.name}</td><td>{row.part??'—'}</td><td>{row.component??'—'}</td>
+          <td>{num(row.average,2)}</td><td>{row.gradeCount}</td><td>{row.pending??'—'}</td><td>{row.ungraded??'—'}</td></tr>)}
+      </Table>}</>}<Source data={book.data.data}/></Card>:
     !c&&!selection.list.isPending?<Card><Empty title="Aún no hay cursos"/></Card>:grades.isPending?<Loading/>:grades.isError?<ErrorBox error={grades.error}/>:<Card>
       {grades.data.items.length?<Table head={['Estudiante','Actividad','Nota','Escala máxima','Estado','Fecha']}>{grades.data.items.map(g=><tr key={g.studentId+':'+g.activityId}>
         <td><Link to={profileLink(c!.id,g.studentId)}>{g.student}</Link></td><td>{g.activity}{g.official&&<small>Nota oficial de Moodle</small>}</td><td>{g.displayGrade||(g.grade==null?'Sin dato':num(g.grade))}</td><td>{num(g.max,0)}</td>
@@ -219,6 +226,7 @@ export function GroupAnalysis() {
     catch(error){setSaveError(error)} finally{setSaving(false)}
   }
   return <><Heading title="Analítica grupal" description="Compara actividades y detecta dónde reforzar el aprendizaje." actions={<CoursePicker value={{...selection,select(id){setCompare(false);setOther('');selection.select(id)}}}/>}/>
+    <EvaluationSummary course={c}/>
     <div className="filters"><label>Desde <input aria-label="Desde" type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Hasta <input aria-label="Hasta" type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div>
     {!c&&!selection.list.isPending?<Card><Empty title="Aún no hay cursos"/></Card>:analytic.isPending?<Loading/>:analytic.isError?<ErrorBox error={analytic.error}/>:group&&<>
       <div className="dashboard-grid"><Card title="Tendencia del curso" description="Promedio por evaluación · escala de 0 a 10"><Chart data={group.trend} id="grupal"/></Card>

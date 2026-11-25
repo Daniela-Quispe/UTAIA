@@ -24,10 +24,13 @@ export interface Timeline { id:number; name:string; type:string; grade:number|nu
 export interface EvaluationGrade { id:number; name:string; grade:number|null; max:number|null; points:number|null; contribution:number|null; weight:number|null; state:string; moodleLink?:string }
 export interface EvaluationScore { final:number|null; change:number|null; parts:{number:number;name:string; max:number|null;score:number|null;subtotal:number;complete:boolean;
   components:{code:string;name:string;max:number|null;score:number|null;graded:number;expected:number;items:EvaluationGrade[]}[]}[] }
-export interface EvaluationBook { structured:boolean; group:{first:number|null;second:number|null;final:number|null;firstCount:number;secondCount:number;finalCount:number;students:number};
-  details:EvaluationScore|null; students:{id:number;name:string;first:number|null;second:number|null;final:number|null;change:number|null;pending:number;late:number}[]; data:Notice }
+export interface EvaluationBook { structured:boolean; group:{first:number|null;second:number|null;final:number|null;firstCount:number;secondCount:number;finalCount:number;students:number;
+  components?:{part:number;code:string;max:number|null;average:number|null;count:number}[]};
+  details:EvaluationScore|null; students:{id:number;name:string;first:number|null;second:number|null;final:number|null;change:number|null;pending:number;late:number}[];
+  activities:{id:number;name:string;part?:number;component?:string;average:number|null;gradeCount:number;pending:number|null;ungraded:number|null}[];data:Notice }
 export interface Profile { student:Student; course:Course; average:number|null; scale:number; official?:{grade:number|null;max:number|null}; activities:Timeline[];
-  trend:Trend[]; states:Record<string,number>; alerts:Alert[]; recommendations:Recommendation[]; data:Notice; moodleLink?:string; evaluation?:EvaluationScore }
+  trend:Trend[]; states:Record<string,number>; alerts:Alert[]; recommendations:Recommendation[]; data:Notice; moodleLink?:string; evaluation?:EvaluationScore;
+  progress?:number|null; pending?:number; late?:number }
 export interface Recommendation { id:string; studentId?:number; activity:string; action:string; objective:string; evidence:{
   activity:string; indicator:string; value:number; unit:string; date:string; source:string; alertId?:string
 }; state:string; observations:string; history:{date:string;state:string;by:number;observations:string;action:string}[]; origin:string; date:string }
@@ -47,7 +50,7 @@ export interface Evidence { id:string; label:string; value:Cell|Record<string,Ce
 export interface Answer { answer:string; facts:Evidence[]; inferences:{text:string;evidence:string[]}[];
   recommendations:{text:string;evidence:string[]}[]; uncertainty?:string; sources:{source:string;updated?:string;partial:boolean}[];
   evidence:Evidence[]; tools:{name:string;ok:boolean;durationMs:number;evidenceCount:number}[];
-  tables:{title:string;rows:Record<string,Cell>[]}[]; charts:{title:string;unit:string;series:{label:string;value:number}[]}[];
+  tables:{title:string;rows:Record<string,Cell>[]}[]; charts:{title:string;unit:string;series:{label:string;value:number}[];kind?:'bars'|'line'}[];
   model:string; courseId:number; studentId?:number }
 export interface Chat { id:string; courseId:number; studentId?:number; title:string; updated:string }
 export interface Message { id:string; question:string; response:Answer; date:string }

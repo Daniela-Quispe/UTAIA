@@ -96,9 +96,10 @@ public static class Evaluation
             first.HasValue && second.HasValue ? Analytics.Round(second.Value - first.Value) : null);
     }
 
-    public static EvaluationStudent[] Group(CourseData data, decimal? target = null) => data.Students.Select(s =>
+    public static EvaluationStudent[] Group(CourseData data, decimal? target = null,
+        IReadOnlyDictionary<int,EvaluationScore?>? scores=null) => data.Students.Select(s =>
     {
-        var score = Individual(data, s);
+        var score = scores==null ? Individual(data, s) : scores.GetValueOrDefault(s.Id);
         var first = score?.Parts.FirstOrDefault(p => p.Number == 1)?.Score;
         var second = score?.Parts.FirstOrDefault(p => p.Number == 2)?.Score;
         var tracked = data.Ordinary.Where(a => a.TrackCompletion).Select(a => data.Record(a, s)?.Complete).OfType<bool>().ToArray();

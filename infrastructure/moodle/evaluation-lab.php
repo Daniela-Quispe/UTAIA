@@ -83,6 +83,8 @@ foreach (['LAB-AGIL','LAB-ARQ'] as $slug) {
     $courseTotal->grademax = 10;
     $courseTotal->grademin = 0;
     $courseTotal->update('utaia_lab');
+    // The hidden legacy quiz has zero weight; expose the real aggregate for this synthetic course.
+    grade_set_setting($course->id,'report_user_showtotalsifcontainhidden',GRADE_REPORT_SHOW_REAL_TOTAL_IF_CONTAINS_HIDDEN);
     $keep = [];
     foreach ([1=>'PRIMER PARCIAL',2=>'SEGUNDO PARCIAL'] as $part=>$label) {
         $parcial = set_category($course->id,$rootCat->id,$label,10,1);

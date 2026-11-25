@@ -4,6 +4,8 @@ Sistema de seguimiento y analítica académica para la Universidad Técnica de A
 
 ## Inicio en Windows
 
+En esta instalación guardada, ejecuta **./scripts/start-lab.ps1** en PowerShell 7 desde la raíz de UTAIA. Inicia MariaDB, Moodle y UTAIA con Ollama local. Abre [UTAIA](http://127.0.0.1:5189) y [Moodle](http://127.0.0.1:8080/login/index.php). Si otra instancia publica 8080, el script identifica el conflicto al comprobar la página del laboratorio. [Parciales y accesos](docs/PARCIALES.md).
+
 Desde la raíz del proyecto, con PowerShell 7, .NET 10, Node 24 y Python 3.13:
 
 ~~~powershell

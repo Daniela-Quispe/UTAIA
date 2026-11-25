@@ -116,7 +116,7 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
                 {
                     var result = await ImportCourse(config, external, capabilities, categories, ct);
                     run.Created += result.Created ? 1 : 0;
-                    run.Updated += result.Created ? 0 : 1;
+                    run.Updated += !result.Created && (run.CourseId==null || result.Changed) ? 1 : 0;
                     run.Students += result.Students;
                     run.Grades += result.Grades;
                     if (result.Changed) changedCourses++;
@@ -144,7 +144,7 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
                     await db.SaveChangesAsync(ct);
                 }
             }
-            run.Status = errors.Count == 0 ? "Exitosa" : run.Created + run.Updated > 0 ? "Con errores" : "Fallida";
+            run.Status = errors.Count == 0 ? "Exitosa" : run.Processed > run.Skipped ? "Con errores" : "Fallida";
         }
         catch (Exception ex) when (ex is MoodleFailure or ApiError or DbUpdateException)
         {

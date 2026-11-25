@@ -1,0 +1,55 @@
+{
+  "course": "Metodologías Ágiles · Laboratorio",
+  "student": "Ana Luna",
+  "before": {
+    "exam": 1.492,
+    "first": 6.003,
+    "final": 6.69,
+    "groupFirst": 6.96,
+    "alerts": 7
+  },
+  "after": {
+    "exam": 0,
+    "first": 4.511,
+    "final": 5.95,
+    "groupFirst": 6.66,
+    "alerts": 8,
+    "newDeclineEvidence": true,
+    "syncMs": 36797,
+    "agentFacts": [
+      {
+        "id": "E4",
+        "label": "Examen 1",
+        "value": {
+          "Actividad": "Examen 1",
+          "Nota": 0,
+          "Máximo": 2,
+          "Aporte": 0,
+          "Aporte máximo": 2,
+          "Estado": "Calificada",
+          "Parcial": 1,
+          "Componente": "ACD"
+        },
+        "source": "Moodle",
+        "updated": "2026-11-25T22:54:31.239639"
+      }
+    ],
+    "agentAnswer": "La calificación del Examen 1 del primer parcial es 0.0 (ID: E4). No hay evidencia directa de la nota del Examen 1 en el PRIMER PARCIAL (ID: E3), aunque este muestra una nota de 4.511 para el parcial completo. Se infiere que el Examen 1 no contribuyó al subtotal del parcial, yaque"
+  },
+  "outOfScopeStatuses": [
+    403,
+    403,
+    403,
+    403
+  ],
+  "restored": {
+    "exam": 1.492,
+    "first": 6.003,
+    "final": 6.69,
+    "syncMs": 25099
+  },
+  "unchangedSync": {
+    "message": "Toda la información está actualizada",
+    "newCourses": 0
+  }
+}

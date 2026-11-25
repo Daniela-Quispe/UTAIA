@@ -2,6 +2,8 @@
 
 ## Instalación y operación local
 
+Para retomar el laboratorio guardado, abre PowerShell 7 en UTAIA y ejecuta **./scripts/start-lab.ps1**. El lanzador reutiliza la instalación guardada. Consulta [la guía de parciales](PARCIALES.md) para acceder como docente, sincronizar y revisar los aportes.
+
 1. Abre PowerShell 7 en la raíz de UTAIA. Comprueba que .NET 10, Node 24 y Python 3.13 estén disponibles.
 2. Ejecuta `./scripts/setup.ps1 -WithBrowser` para restaurar las dependencias, compilar la API y la interfaz e instalar Chromium para las pruebas.
 3. Pon Ollama en marcha y descarga `qwen3:4b-instruct`. Consulta [README](../README.md) para usar un ejecutable portátil o una instancia en un puerto distinto.

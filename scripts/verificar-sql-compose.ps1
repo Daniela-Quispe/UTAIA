@@ -13,10 +13,14 @@ $EnvFile = (Resolve-Path -LiteralPath $EnvFile).Path
 $compose = @('compose', '--project-directory', $project, '--env-file', $EnvFile, '-f', (Join-Path $project 'docker-compose.yml'))
 
 function Invoke-Compose {
-    $input | docker @compose @args
-    if ($LASTEXITCODE -ne 0) { throw "Docker Compose devolvió el código $LASTEXITCODE." }
+    docker @compose @args
+    if ($LASTEXITCODE -ne 0) { throw "Docker Compose devolvió el código $LASTEXITCODE. Revisa el mensaje anterior del motor." }
 }
 
+$engine = docker version --format '{{.Server.Version}}'
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($engine)) {
+    throw 'Docker Desktop no es accesible desde esta sesión. Abre PowerShell 7 fuera de Codex con el motor iniciado.'
+}
 if ($Start) {
     Invoke-Compose up -d --build --wait --wait-timeout 240
 }
@@ -28,10 +32,9 @@ SELECT CONVERT(nvarchar(128), SERVERPROPERTY('ProductVersion'));
 SELECT name + ' ' + state_desc FROM sys.databases
 WHERE name IN ('UTAIA_Academic','UTAIA_Alerts','UTAIA_Audit','UTAIA_Identity','UTAIA_Moodle','UTAIA_Reports')
 ORDER BY name;
-GO
 "@
-$command = '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -b -h -1 -W'
-$lines = @($databaseQuery | Invoke-Compose exec -T sql sh -c $command | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$command = 'exec /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -b -h -1 -W -Q "$1"'
+$lines = @(Invoke-Compose exec -T sql sh -c $command sqlcmd $databaseQuery | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $expected = @('Academic','Alerts','Audit','Identity','Moodle','Reports')
 foreach ($catalog in $expected) {
     if ("UTAIA_${catalog} ONLINE" -notin $lines) { throw "El catálogo UTAIA_$catalog no se encuentra disponible." }

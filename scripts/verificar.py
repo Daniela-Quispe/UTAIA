@@ -20,6 +20,7 @@ parser.add_argument("--ia", action="store_true")
 parser.add_argument("--puerto-ollama", type=int, default=11434)
 parser.add_argument("--datos", type=Path)
 parser.add_argument("--solo", help="Ejecuta los códigos indicados, separados por coma, y conserva la evidencia previa.")
+parser.add_argument("--salida", type=Path, help="Escribe la evidencia en un archivo separado.")
 parser.add_argument("--php", type=Path, help="Ejecutable de PHP del laboratorio.")
 parser.add_argument("--moodle-root", type=Path, help="Distribución Moodle de laboratorio.")
 args = parser.parse_args()
@@ -446,7 +447,7 @@ case("CP-14.2", audit_secret)
 case("CP-14.3", audit_filter)
 case("CP-14.4", lambda: teacher.call("/auditoria",expected=403) and None)
 case("Moodle-cambio", moodle_change if args.moodle and args.php and args.moodle_root else None)
-out = ROOT/"docs"/"evidencias"/"aceptacion.json"
+out = args.salida or ROOT/"docs"/"evidencias"/"aceptacion.json"
 if selected is not None and out.exists():
     evidence = {row["case"]: row for row in json.loads(out.read_text(encoding="utf-8"))}
     evidence.update({row["case"]: row for row in results})

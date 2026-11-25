@@ -76,8 +76,10 @@ public static class AcademicEndpoints
                 .Where(x=>Analytics.Normalize(x.A,x.R?.Grade).HasValue && (x.R?.GradedAt ?? x.A.Evaluated ?? x.A.Due).HasValue)
                 .Select(x=>new TrendPoint((x.R?.GradedAt ?? x.A.Evaluated ?? x.A.Due)!.Value,
                     Analytics.Round(Analytics.Normalize(x.A,x.R?.Grade)!.Value),1,x.A.Name)).OrderBy(x=>x.Date);
+            var evaluation=Evaluation.Individual(data,student);
+            var summary=Evaluation.Group(data,scores:new Dictionary<int,EvaluationScore?> { [student.Id]=evaluation }).Single();
             return new { student, course=CourseDto(course), average=avg.HasValue ? Analytics.Round(avg.Value):(decimal?)null, scale=10,
-                official, evaluation=Evaluation.Individual(data,student), activities, trend=points,
+                official, evaluation, summary.Progress, summary.Pending, summary.Late, activities, trend=points,
                 states=activities.GroupBy(a=>a.State).ToDictionary(x=>x.Key,x=>x.Count()),
                 alerts=signals.Select(a=>WorkflowEndpoints.PublicAlert(a,student.Name)), recommendations=recs.Select(WorkflowEndpoints.PublicRecommendation),
                 data=data.Notice, moodleLink=course.MoodleBase=="" ? null : $"{course.MoodleBase}/user/view.php?id={enrollment.Student.MoodleId}&course={course.MoodleId}" };

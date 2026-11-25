@@ -1,0 +1,66 @@
+{
+  "before": [
+    {
+      "facts": 0,
+      "ms": 19349,
+      "tools": 0,
+      "case": "saludo"
+    },
+    {
+      "facts": 0,
+      "ms": 20430,
+      "tools": 2,
+      "case": "resultados bajos"
+    }
+  ],
+  "after": [
+    {
+      "case": "saludo",
+      "question": "Hola",
+      "ms": 795,
+      "status": 200,
+      "facts": 0,
+      "tools": 0,
+      "tables": 0,
+      "charts": 0,
+      "recommendations": 0,
+      "answer": "¡Hola! Soy UTAIA Assistant. Puedo consultar calificaciones, comparar parciales, analizar el rendimiento y ayudarte a preparar recomendaciones pedagógicas."
+    },
+    {
+      "case": "resultados iniciales",
+      "question": "¿Qué actividades tienen resultados más bajos? Muéstrame los datos.",
+      "ms": 25410,
+      "status": 200,
+      "facts": 4,
+      "tools": 1,
+      "tables": 1,
+      "charts": 1,
+      "recommendations": 0,
+      "answer": "Las actividades con resultados más bajos en promedio son 'AA · Informe autónomo' (5.6) y 'APE 2 · Laboratorio de aplicación' (5.67), según los datos de E1 y E4. No hay evidencia de que alguna actividad tenga 'cero' o 'pendiente'; el valor más bajo registrado es 5.6. Se observa un"
+    },
+    {
+      "case": "análisis",
+      "question": "Genera un análisis completo del curso.",
+      "ms": 43968,
+      "status": 200,
+      "facts": 4,
+      "tools": 4,
+      "tables": 2,
+      "charts": 2,
+      "recommendations": 1,
+      "answer": "El promedio del primer parcial es 6.96 (E1), el segundo parcial 7.02 (E2), y la nota final 6.85 (E3). Se registra un cambio promedio de ambos parciales de 0.34 (E4), y solo 3 estudiantes completaron el segundo parcial (E6), mientras que 5 tuvieron el primer parcial (E5). Ana Luna"
+    },
+    {
+      "case": "resultados con modelo caliente",
+      "question": "¿Qué actividades tienen resultados más bajos? Muéstrame los datos.",
+      "ms": 9468,
+      "status": 200,
+      "facts": 4,
+      "tools": 1,
+      "tables": 1,
+      "charts": 1,
+      "recommendations": 0,
+      "answer": "Las actividades con los resultados más bajos en promedio son 'AA · Informe autónomo' (5.6) y 'APE 2 · Laboratorio de aplicación' (5.67), según los datos de E1 y E4. No hay evidencia de que alguna actividad tenga un resultado por debajo de 5.6, por lo que no se puede inferir una '"
+    }
+  ]
+}
