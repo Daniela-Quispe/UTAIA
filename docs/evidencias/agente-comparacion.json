@@ -1,0 +1,119 @@
+{
+  "question": "Compara el promedio por período con el curso autorizado ID 4. Usa comparar_periodos y muestra los dos resultados.",
+  "deterministicComparison": [
+    7.66,
+    7.31
+  ],
+  "response": {
+    "answer": "Consulta los indicadores y los valores verificados en las evidencias.",
+    "facts": [
+      {
+        "id": "E1",
+        "label": "Resultado del período",
+        "value": {
+          "Curso": "Metodologías Ágiles",
+          "Período": "Julio – diciembre 2026",
+          "Promedio / 10": 7.66,
+          "Estudiantes con nota": 30
+        },
+        "source": "UTAIA",
+        "updated": null
+      },
+      {
+        "id": "E2",
+        "label": "Resultado del período",
+        "value": {
+          "Curso": "Metodologías Ágiles",
+          "Período": "Enero – junio 2026",
+          "Promedio / 10": 7.31,
+          "Estudiantes con nota": 30
+        },
+        "source": "UTAIA",
+        "updated": null
+      }
+    ],
+    "inferences": [],
+    "recommendations": [],
+    "uncertainty": null,
+    "evidence": [
+      {
+        "id": "E1",
+        "label": "Resultado del período",
+        "value": {
+          "Curso": "Metodologías Ágiles",
+          "Período": "Julio – diciembre 2026",
+          "Promedio / 10": 7.66,
+          "Estudiantes con nota": 30
+        },
+        "source": "UTAIA",
+        "updated": null
+      },
+      {
+        "id": "E2",
+        "label": "Resultado del período",
+        "value": {
+          "Curso": "Metodologías Ágiles",
+          "Período": "Enero – junio 2026",
+          "Promedio / 10": 7.31,
+          "Estudiantes con nota": 30
+        },
+        "source": "UTAIA",
+        "updated": null
+      }
+    ],
+    "tools": [
+      {
+        "name": "comparar_periodos",
+        "ok": true,
+        "durationMs": 27,
+        "studentId": null,
+        "evidenceCount": 2
+      }
+    ],
+    "sources": [
+      {
+        "source": "UTAIA",
+        "updated": null,
+        "partial": false
+      }
+    ],
+    "tables": [
+      {
+        "title": "Resultados por período",
+        "rows": [
+          {
+            "Curso": "Metodologías Ágiles",
+            "Período": "Julio – diciembre 2026",
+            "Promedio / 10": 7.66,
+            "Estudiantes con nota": 30
+          },
+          {
+            "Curso": "Metodologías Ágiles",
+            "Período": "Enero – junio 2026",
+            "Promedio / 10": 7.31,
+            "Estudiantes con nota": 30
+          }
+        ]
+      }
+    ],
+    "charts": [
+      {
+        "title": "Comparación por período",
+        "unit": "/ 10",
+        "series": [
+          {
+            "label": "Julio – diciembre 2026",
+            "value": 7.66
+          },
+          {
+            "label": "Enero – junio 2026",
+            "value": 7.31
+          }
+        ]
+      }
+    ],
+    "model": "qwen3:4b-instruct",
+    "courseId": 1,
+    "studentId": null
+  }
+}

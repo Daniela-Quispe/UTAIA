@@ -36,7 +36,7 @@ function AnswerCard({question,value}: {question:string;value:Answer}) {
     setSourcesOpen(true)
     requestAnimationFrame(()=>{
       const item=document.getElementById(prefix+id)
-      item?.scrollIntoView({block:'nearest'})
+      item?.scrollIntoView({block:'center'})
       item?.focus({preventScroll:true})
     })
   }

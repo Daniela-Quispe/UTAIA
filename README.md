@@ -31,7 +31,7 @@ La [guía de Moodle](docs/MOODLE.md) detalla las capacidades del servicio y el l
 python .\scripts\verificar.py --url http://127.0.0.1:5187 --moodle --ia
 ~~~
 
-La prueba de aceptación escribe solo en el registro y los datos sintéticos de la instalación de demostración. Las opciones Moodle e IA requieren sus servicios activos. OpenAPI está disponible en **/api/openapi/v1.json** en la demostración.
+La prueba de aceptación escribe solo en el registro y los datos sintéticos de la instalación de demostración. Las opciones Moodle e IA requieren sus servicios activos. En la demostración están disponibles OpenAPI en **/api/openapi/v1.json** y Swagger UI en **/api/docs**.
 
 ## Despliegue
 

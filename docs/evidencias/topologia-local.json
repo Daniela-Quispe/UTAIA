@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-25T20:56:33.703938+00:00",
+  "gateway": "http://127.0.0.1:5189",
+  "roles": {
+    "identity": "identity",
+    "academic": "academic",
+    "moodle": "moodle",
+    "alerts": "alerts",
+    "reports": "reports",
+    "audit": "audit"
+  },
+  "photoBytes": 1880,
+  "auditDeniedToTeacher": true,
+  "moodleConfigured": true,
+  "alertsAccessible": true,
+  "reportsAccessible": true
+}

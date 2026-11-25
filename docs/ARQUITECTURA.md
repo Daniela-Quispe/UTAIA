@@ -77,7 +77,7 @@ flowchart LR
     Moodle -->|REST autorizado| LMS[Moodle]
 ~~~
 
-En el perfil Windows con **-Distributed**, YARP escucha en el puerto público elegido. Los seis módulos se asignan a puertos consecutivos y usan el directorio de datos elegido. Los esquemas SQL se documentan en [DATOS](DATOS.md). Cada servicio en modo de demostración publica sus propias rutas en **/api/openapi/v1.json**. Para consultar un único catálogo OpenAPI con todas las rutas, inicia el perfil local sin **-Distributed**.
+En el perfil Windows con **-Distributed**, YARP escucha en el puerto público elegido. Los seis módulos se asignan a puertos consecutivos y usan el directorio de datos elegido. Los esquemas SQL se documentan en [DATOS](DATOS.md). Cada servicio en modo de demostración publica sus propias rutas en **/api/openapi/v1.json** y la interfaz Swagger en **/api/docs**. Para consultar un único catálogo OpenAPI con todas las rutas, inicia el perfil local sin **-Distributed**.
 
 Las lecturas usan **GET** y la paginación acepta **page** y **size** donde corresponde. Las escrituras principales son **POST /api/auth/login**, **PUT /api/moodle/configuracion**, **POST /api/moodle/sincronizar**, **POST /api/agente/consultas**, **POST /api/cursos/{id}/informes** y **PATCH /api/recomendaciones/{id}/estado**. La sincronización devuelve **202** e indica el recurso donde se consulta la ejecución. Un usuario ausente recibe **401** y un usuario autenticado fuera del ámbito recibe **403**. El error de API usa el formato Problem Details.
 

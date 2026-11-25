@@ -28,6 +28,7 @@ SELECT CONVERT(nvarchar(128), SERVERPROPERTY('ProductVersion'));
 SELECT name + ' ' + state_desc FROM sys.databases
 WHERE name IN ('UTAIA_Academic','UTAIA_Alerts','UTAIA_Audit','UTAIA_Identity','UTAIA_Moodle','UTAIA_Reports')
 ORDER BY name;
+GO
 "@
 $command = '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -b -h -1 -W'
 $lines = @($databaseQuery | Invoke-Compose exec -T sql sh -c $command | ForEach-Object { $_.Trim() } | Where-Object { $_ })
@@ -35,31 +36,36 @@ $expected = @('Academic','Alerts','Audit','Identity','Moodle','Reports')
 foreach ($catalog in $expected) {
     if ("UTAIA_${catalog} ONLINE" -notin $lines) { throw "El catálogo UTAIA_$catalog no se encuentra disponible." }
 }
+$result = [ordered]@{
+    validatedAt = (Get-Date).ToUniversalTime().ToString('o')
+    engineVersion = $lines[0]
+    databasesOnline = @($expected | ForEach-Object { "UTAIA_$_" })
+    httpsVerified = $false
+}
+$dest = Join-Path $project 'docs/evidencias/sql-server.json'
+$result | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $dest -Encoding utf8
+Write-Host "SQL Server $($lines[0]) y seis catálogos en línea."
 
 $certificate = Join-Path $runtime 'caddy-root.crt'
 Invoke-Compose cp 'gateway:/data/caddy/pki/authorities/local/root.crt' $certificate
 $origin = 'https://localhost:8443'
-$health = curl.exe --noproxy '*' --silent --show-error --fail --cacert $certificate "$origin/api/health" | ConvertFrom-Json
+$http = @('--noproxy', '*', '--silent', '--show-error', '--fail', '--cacert', $certificate, '--max-time', '15')
+$health = curl.exe @http "$origin/api/health" | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $health.status -ne 'listo') { throw 'La puerta de enlace HTTPS no respondió con el certificado local.' }
 $body = @{email=($env:UTAIA_ADMIN_EMAIL ?? 'admin@utaia.local');password=$env:UTAIA_ADMIN_PASSWORD} | ConvertTo-Json -Compress
 $cookieJar = Join-Path $runtime 'compose-verificacion.cookies'
 try {
-    $body | curl.exe --noproxy '*' --silent --show-error --fail --cacert $certificate -c $cookieJar -H 'Content-Type: application/json' --data-binary '@-' "$origin/api/auth/login" | Out-Null
+    $body | curl.exe @http -c $cookieJar -H 'Content-Type: application/json' --data-binary '@-' "$origin/api/auth/login" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo iniciar sesión sobre HTTPS con el catálogo de identidad.' }
     foreach ($route in @('auth/me','cursos','moodle/estado','auditoria')) {
-        curl.exe --noproxy '*' --silent --show-error --fail --cacert $certificate -b $cookieJar "$origin/api/$route" | Out-Null
+        curl.exe @http -b $cookieJar "$origin/api/$route" | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "Falló la ruta HTTPS $route." }
     }
 } finally {
     if (Test-Path -LiteralPath $cookieJar) { Remove-Item -LiteralPath $cookieJar }
 }
-$result = [ordered]@{
-    validatedAt = (Get-Date).ToUniversalTime().ToString('o')
-    engineVersion = $lines[0]
-    databasesOnline = $expected | ForEach-Object { "UTAIA_$_" }
-    https = $origin
-    routes = @('api/health','api/auth/login','api/auth/me','api/cursos','api/moodle/estado','api/auditoria')
-}
-$dest = Join-Path $project 'docs/evidencias/sql-server.json'
+$result.https = $origin
+$result.httpsVerified = $true
+$result.routes = @('api/health','api/auth/login','api/auth/me','api/cursos','api/moodle/estado','api/auditoria')
 $result | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $dest -Encoding utf8
 Write-Host "SQL Server $($lines[0]) y HTTPS verificados."
