@@ -1,0 +1,92 @@
+# Matriz de trazabilidad
+
+Los criterios CA-01.1 a CA-07.7 se extraen del Sprint 1. Los casos CP-08.1 a CP-14.4 proceden de los cuadros de pruebas del Sprint 2. La ejecución pertenece al Sprint 3.
+
+El estado refleja la ejecución registrada en [evidencias/aceptacion.json](evidencias/aceptacion.json). Los casos ausentes de la evidencia siguen sin verificación individual. Las reglas RN-01 a RN-11 se citan por referencia en el Sprint 2 y carecen de enunciado numerado en los originales suministrados.
+
+| RF | HU | Criterio y resultado esperado | Regla publicada | Componente | Endpoint | Pantalla | Caso | Estado |
+|---|---|---|---|---|---|---|---|---|
+|RF-01|HU-01|CA-01.1 · El docente llega a «Cursos» y el administrador a «Administración»; el token contiene el rol.|—|Identidad JWT y sesiones|/auth|Inicio de sesión|CA-01.1|Aprobado|
+|RF-01|HU-01|CA-01.2 · Respuesta 401 con el mismo mensaje, exista o no el correo.|—|Identidad JWT y sesiones|/auth|Inicio de sesión|CA-01.2|Aprobado|
+|RF-01|HU-01|CA-01.3 · Respuesta 401 y redirección a la pantalla de inicio de sesión.|—|Identidad JWT y sesiones|/auth|Inicio de sesión|CA-01.3|Aprobado|
+|RF-01|HU-01|CA-01.4 · Respuesta 403; el menú solo muestra opciones del rol.|—|Identidad JWT y sesiones|/auth|Inicio de sesión|CA-01.4|Aprobado|
+|RF-01|HU-01|CA-01.5 · Contraseñas con hash y clave de firma del token leída de variables de entorno.|—|Identidad JWT y sesiones|/auth|Inicio de sesión|CA-01.5|Aprobado|
+|RF-01|HU-01|CA-01.6 · Al volver atrás o recargar se exige iniciar sesión.|—|Identidad JWT y sesiones|/auth|Inicio de sesión|CA-01.6|Aprobado|
+|RF-02|HU-02|CA-02.1 · El token no aparece en pantalla (solo enmascarado), en respuestas de la API ni en registros.|—|Cliente y configuración Moodle|/moodle/estado · /moodle/verificar|Configuración Moodle|CA-02.1|Aprobado|
+|RF-02|HU-02|CA-02.2 · Se muestra el nombre del sitio Moodle obtenido de sus servicios web.|—|Cliente y configuración Moodle|/moodle/estado · /moodle/verificar|Configuración Moodle|CA-02.2|Aprobado|
+|RF-02|HU-02|CA-02.3 · Mensaje distinto para URL inalcanzable y para token rechazado; estado «sin conexión».|—|Cliente y configuración Moodle|/moodle/estado · /moodle/verificar|Configuración Moodle|CA-02.3|Aprobado|
+|RF-02|HU-02|CA-02.4 · Mensaje de tiempo agotado; la pantalla permite reintentar.|—|Cliente y configuración Moodle|/moodle/estado · /moodle/verificar|Configuración Moodle|CA-02.4|Aprobado|
+|RF-02|HU-02|CA-02.5 · Respuesta 403.|—|Cliente y configuración Moodle|/moodle/estado · /moodle/verificar|Configuración Moodle|CA-02.5|Aprobado|
+|RF-03|HU-03|CA-03.1 · El resumen muestra totales de cursos y matriculados que coinciden con los de Moodle de pruebas.|—|Importador REST|/moodle/sincronizar|Sincronización|CA-03.1|Aprobado|
+|RF-03|HU-03|CA-03.2 · Los totales en la base de datos permanecen iguales si Moodle no cambió.|—|Importador REST|/moodle/sincronizar|Sincronización|CA-03.2|Aprobado|
+|RF-03|HU-03|CA-03.3 · El historial muestra un registro con estado «exitosa», «con errores» o «fallida».|—|Importador REST|/moodle/sincronizar|Sincronización|CA-03.3|Aprobado|
+|RF-03|HU-03|CA-03.4 · Estado «con errores» y el curso omitido aparece en la lista de errores.|—|Importador REST|/moodle/sincronizar|Sincronización|CA-03.4|Aprobado|
+|RF-03|HU-03|CA-03.5 · Estado «fallida» y los datos anteriores se conservan.|—|Importador REST|/moodle/sincronizar|Sincronización|CA-03.5|Aprobado|
+|RF-03|HU-04|CA-04.1 · Conteo de ítems y notas coincide con el curso de pruebas.|—|Calificaciones y finalización|/moodle/sincronizar|Calificaciones y actividades|CA-04.1|Aprobado|
+|RF-03|HU-04|CA-04.2 · El valor ausente es distinguible de 0 en la base de datos.|—|Calificaciones y finalización|/moodle/sincronizar|Calificaciones y actividades|CA-04.2|Aprobado|
+|RF-03|HU-04|CA-04.3 · Ningún estado se infiere ni se inventa.|—|Calificaciones y finalización|/moodle/sincronizar|Calificaciones y actividades|CA-04.3|Aprobado|
+|RF-03|HU-04|CA-04.4 · Fecha visible y coherente con el historial.|—|Calificaciones y finalización|/moodle/sincronizar|Calificaciones y actividades|CA-04.4|Aprobado|
+|RF-03|HU-04|CA-04.5 · Error en el historial con el curso y el ítem afectados.|—|Calificaciones y finalización|/moodle/sincronizar|Calificaciones y actividades|CA-04.5|Aprobado|
+|RF-01|HU-05|CA-05.1 · El curso aparece en la lista del docente.|—|Política por curso|/usuarios/{id}/asignaciones|Usuarios y permisos|CA-05.1|Aprobado|
+|RF-01|HU-05|CA-05.2 · Respuesta 403 sin datos del curso.|—|Política por curso|/usuarios/{id}/asignaciones|Usuarios y permisos|CA-05.2|Aprobado|
+|RF-01|HU-05|CA-05.3 · Un estudiante matriculado solo en un curso ajeno no aparece.|—|Política por curso|/usuarios/{id}/asignaciones|Usuarios y permisos|CA-05.3|Aprobado|
+|RF-01|HU-05|CA-05.4 · Respuesta 403 en la siguiente consulta.|—|Política por curso|/usuarios/{id}/asignaciones|Usuarios y permisos|CA-05.4|Aprobado|
+|RF-01|HU-05|CA-05.5 · Modificar parámetros de la petición no permite ver cursos de otro docente.|—|Política por curso|/usuarios/{id}/asignaciones|Usuarios y permisos|CA-05.5|Aprobado|
+|RF-04|HU-06|CA-06.1 · Lista limitada por página y sin cursos ajenos.|—|Consultas paginadas|/cursos · /cursos/{id}/estudiantes|Mis cursos y estudiantes|CA-06.1|Aprobado|
+|RF-04|HU-06|CA-06.2 · Todos los cursos mostrados pertenecen al período elegido.|—|Consultas paginadas|/cursos · /cursos/{id}/estudiantes|Mis cursos y estudiantes|CA-06.2|Aprobado|
+|RF-04|HU-06|CA-06.3 · Lista paginada y coherente con la importación.|—|Consultas paginadas|/cursos · /cursos/{id}/estudiantes|Mis cursos y estudiantes|CA-06.3|Aprobado|
+|RF-04|HU-06|CA-06.4 · Solo aparecen estudiantes cuyo nombre contiene el texto.|—|Consultas paginadas|/cursos · /cursos/{id}/estudiantes|Mis cursos y estudiantes|CA-06.4|Aprobado|
+|RF-04|HU-06|CA-06.5 · Resultado coincide con el estado elegido.|—|Consultas paginadas|/cursos · /cursos/{id}/estudiantes|Mis cursos y estudiantes|CA-06.5|Aprobado|
+|RF-04|HU-06|CA-06.6 · Mensaje «Sin resultados» y no una tabla vacía sin explicación.|—|Consultas paginadas|/cursos · /cursos/{id}/estudiantes|Mis cursos y estudiantes|CA-06.6|Aprobado|
+|RF-05|HU-07|CA-07.1 · Por ejemplo «7,8 / 10»; cada ítem se normaliza por su escala máxima y la escala usada se indica.|—|Indicadores y progreso|/cursos/{id}/indicadores|Vista general|CA-07.1|Aprobado|
+|RF-05|HU-07|CA-07.2 · La suma de estudiantes de los rangos es igual al número de estudiantes con calificación.|—|Indicadores y progreso|/cursos/{id}/indicadores|Vista general|CA-07.2|Aprobado|
+|RF-05|HU-07|CA-07.3 · Texto del tipo «N de M actividades evaluadas».|—|Indicadores y progreso|/cursos/{id}/indicadores|Vista general|CA-07.3|Aprobado|
+|RF-05|HU-07|CA-07.4 · Las notas ausentes no se cuentan como cero.|—|Indicadores y progreso|/cursos/{id}/indicadores|Vista general|CA-07.4|Aprobado|
+|RF-05|HU-07|CA-07.5 · Pie del panel con ambos datos.|—|Indicadores y progreso|/cursos/{id}/indicadores|Vista general|CA-07.5|Aprobado|
+|RF-05|HU-07|CA-07.6 · Mensaje explícito y ninguna métrica numérica.|—|Indicadores y progreso|/cursos/{id}/indicadores|Vista general|CA-07.6|Aprobado|
+|RF-05|HU-07|CA-07.7 · Respuesta 403.|—|Indicadores y progreso|/cursos/{id}/indicadores|Vista general|CA-07.7|Aprobado|
+|RF-06|HU-08|CA-08.1 · Cronología y escala original|RN-12|Perfil y clasificación|/cursos/{id}/estudiantes/{id}/seguimiento|Perfil individual|CP-08.1|Aprobado|
+|RF-06|HU-08|CA-08.2 · Estados separados y conteos|RN-12|Perfil y clasificación|/cursos/{id}/estudiantes/{id}/seguimiento|Perfil individual|CP-08.2|Aprobado|
+|RF-06|HU-08|CA-08.3 · Nota ausente|RN-12|Perfil y clasificación|/cursos/{id}/estudiantes/{id}/seguimiento|Perfil individual|CP-08.3|Aprobado|
+|RF-06|HU-08|CA-08.4 · Denegación por curso|RN-12|Perfil y clasificación|/cursos/{id}/estudiantes/{id}/seguimiento|Perfil individual|CP-08.4|Aprobado|
+|RF-07|HU-09|CA-09.1 · Cambiar umbral sin recompilación|RN-13|Motor de reglas|/cursos/{id}/alertas|Alertas y reglas|CP-09.1|Aprobado|
+|RF-07|HU-09|CA-09.2 · Descenso, atraso y finalización|RN-13|Motor de reglas|/cursos/{id}/alertas|Alertas y reglas|CP-09.2|Aprobado|
+|RF-07|HU-09|CA-09.3 · Valores, ítems, fecha y regla|RN-13|Motor de reglas|/cursos/{id}/alertas|Alertas y reglas|CP-09.3|Aprobado|
+|RF-07|HU-09|CA-09.4 · Incompletitud y evaluación omitida|RN-13|Motor de reglas|/cursos/{id}/alertas|Alertas y reglas|CP-09.4|Aprobado|
+|RF-07|HU-09|CA-09.5 · Fuente y fecha|RN-13|Motor de reglas|/cursos/{id}/alertas|Alertas y reglas|CP-09.5|Aprobado|
+|RF-08|HU-10|CA-10.1 · Orden y umbral de actividad|—|Agregaciones y comparación|/cursos/{id}/analisis-grupal|Analítica grupal|CP-10.1|Aprobado|
+|RF-08|HU-10|CA-10.2 · Evolución y escala|—|Agregaciones y comparación|/cursos/{id}/analisis-grupal|Analítica grupal|CP-10.2|Aprobado|
+|RF-08|HU-10|CA-10.3 · Cobertura insuficiente|—|Agregaciones y comparación|/cursos/{id}/analisis-grupal|Analítica grupal|CP-10.3|Aprobado|
+|RF-08|HU-10|CA-10.4 · Fuente y fecha|—|Agregaciones y comparación|/cursos/{id}/analisis-grupal|Analítica grupal|CP-10.4|Aprobado|
+|RF-09|HU-11|CA-11.1 · Promedio coincide con API|RN-14, RN-18, RN-19|Agente LangGraph y Ollama|/agente/consultas|UTAIA Assistant|CP-11.1|Aprobado|
+|RF-09|HU-11|CA-11.2 · Hechos, inferencias y propuestas|RN-14, RN-18, RN-19|Agente LangGraph y Ollama|/agente/consultas|UTAIA Assistant|CP-11.2|Aprobado|
+|RF-09|HU-11|CA-11.3 · Actividad inexistente|RN-14, RN-18, RN-19|Agente LangGraph y Ollama|/agente/consultas|UTAIA Assistant|CP-11.3|Aprobado|
+|RF-09|HU-11|CA-11.4 · Denegación por curso|RN-14, RN-18, RN-19|Agente LangGraph y Ollama|/agente/consultas|UTAIA Assistant|CP-11.4|Aprobado|
+|RF-09|HU-11|CA-11.5 · Privacidad con monitorización de red|RN-14, RN-18, RN-19|Agente LangGraph y Ollama|/agente/consultas|UTAIA Assistant|CP-11.5|Aprobado|
+|RF-10|HU-12|CA-12.1 · Acción concreta y actividad|RN-14, RN-16|Propuestas y revisión|/cursos/{id}/recomendaciones|Recomendaciones|CP-12.1|Aprobado|
+|RF-10|HU-12|CA-12.2 · Justificación con valor y fecha|RN-14, RN-16|Propuestas y revisión|/cursos/{id}/recomendaciones|Recomendaciones|CP-12.2|Aprobado|
+|RF-10|HU-12|CA-12.3 · Aceptar, ajustar o descartar|RN-14, RN-16|Propuestas y revisión|/cursos/{id}/recomendaciones|Recomendaciones|CP-12.3|Aprobado|
+|RF-10|HU-12|CA-12.4 · Abstención por falta de datos|RN-14, RN-16|Propuestas y revisión|/cursos/{id}/recomendaciones|Recomendaciones|CP-12.4|Aprobado|
+|RF-11|HU-13|CA-13.1 · Secciones y fechas obligatorias|RN-17|Snapshot e informe PDF|/cursos/{id}/informes|Informes|CP-13.1|Aprobado|
+|RF-11|HU-13|CA-13.2 · Consulta y descarga reales|RN-17|Snapshot e informe PDF|/cursos/{id}/informes|Informes|CP-13.2|Aprobado|
+|RF-11|HU-13|CA-13.3 · Aviso de datos incompletos|RN-17|Snapshot e informe PDF|/cursos/{id}/informes|Informes|CP-13.3|Aprobado|
+|RF-11|HU-13|CA-13.4 · Denegación por curso|RN-17|Snapshot e informe PDF|/cursos/{id}/informes|Informes|CP-13.4|Aprobado|
+|RF-12|HU-14|CA-14.1 · Eventos de sincronización, consulta y herramienta|RN-15|Bitácora de eventos|/auditoria|Auditoría|CP-14.1|Aprobado|
+|RF-12|HU-14|CA-14.2 · Credenciales ausentes|RN-15|Bitácora de eventos|/auditoria|Auditoría|CP-14.2|Aprobado|
+|RF-12|HU-14|CA-14.3 · Filtros y paginación|RN-15|Bitácora de eventos|/auditoria|Auditoría|CP-14.3|Aprobado|
+|RF-12|HU-14|CA-14.4 · Bloqueo a docentes|RN-15|Bitácora de eventos|/auditoria|Auditoría|CP-14.4|Aprobado|
+
+## Requisitos no funcionales
+
+| Código | Aplicación y verificación |
+|---|---|
+| RNF-01 | JWT, sesiones y permisos probados en API. Configuración HTTPS preparada. |
+| RNF-02 | Demostración ficticia, servicio Ollama local, ausencia de secretos en la auditoría. |
+| RNF-03 | Estados separados, conservación ante incidencias, datos faltantes y límites de API. |
+| RNF-04 | Capturas y pruebas de navegación y diseño adaptable. |
+| RNF-05 | Módulos con repositorio Git, README y scripts. |
+| RNF-06 | xUnit, pytest, Vitest, Playwright y casos HTTP. |
+| RNF-07 | Filtros y paginación, índices y duración de operaciones en evidencias. |
+| RNF-08 | Fechas de origen, cobertura, evidencia por alerta y respuestas con fuentes. |
+
+Consulta el informe de entrega para el estado de la infraestructura y las verificaciones pendientes.

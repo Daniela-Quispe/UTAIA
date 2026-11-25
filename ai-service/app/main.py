@@ -169,8 +169,10 @@ def project(kind: str, data: dict) -> tuple[list[tuple[str, Any]], list[dict], l
                 rows.append(row)
         if kind == "roster" and data.get("total", 0) > 0:
             facts.append(("Coincidencias de matrícula", data["total"]))
-        if kind == "alerts" and data.get("total", 0) > 0:
-            facts.append(("Alertas vigentes", data["total"]))
+        if kind == "alerts":
+            total = data.get("total")
+            if isinstance(total, int) and (total > 0 or (total == 0 and data.get("data", {}).get("partial") is False)):
+                facts.append(("Alertas vigentes", total))
         facts.extend((next(iter(row.values())) if isinstance(next(iter(row.values())), str) else "Registro académico", row)
                      for row in rows)
     if kind == "metrics":
@@ -186,19 +188,25 @@ def project(kind: str, data: dict) -> tuple[list[tuple[str, Any]], list[dict], l
             facts.append(("Estudiante", student))
         facts.extend(data_row(data, {"average": "Promedio UTAIA / 10"}).items())
     if kind == "compare":
+        periods = []
         for key in ("first", "second"):
             side = data.get(key, {})
             row = data_row(side.get("course", {}), {"name": "Curso", "period": "Período"})
             row.update(data_row(side.get("metric", {}), {"average": "Promedio / 10", "graded": "Estudiantes con nota"}))
             if row:
                 rows.append(row)
+            average = row.get("Promedio / 10")
+            if row.get("Período") and isinstance(average, (int, float)):
+                periods.append({"label": row["Período"], "value": average})
         facts.extend(("Resultado del período", row) for row in rows)
+        if len(periods) == 2:
+            charts.append({"title": "Comparación por período", "unit": "/ 10", "series": periods})
     series = [data_row(x, {"activity": "label", "value": "value"}) for x in data.get("trend", [])[-10:]
               if isinstance(x.get("value"), (float, int))]
     if series and kind in ("metrics", "group", "student"):
         charts.append({"title": "Evolución del rendimiento", "unit": "/ 10", "series": series})
     tables = [{"title": {"student": "Seguimiento individual", "group": "Resultados por actividad",
-              "roster": "Coincidencias"}.get(kind, "Datos de la consulta"), "rows": rows}] if rows else []
+              "roster": "Coincidencias", "compare": "Resultados por período"}.get(kind, "Datos de la consulta"), "rows": rows}] if rows else []
     return [(clean(label), value) for label, value in facts if value is not None], tables, charts
 
 

@@ -1,0 +1,100 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="461e687f-f350-4926-b639-0eb97793c1e1" name="HP@DESKTOP-ST1S8TI 2026-11-25 15:23:09" runUser="DESKTOP-ST1S8TI\HP" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-25T15:23:09.9137855-05:00" queuing="2026-11-25T15:23:09.9137860-05:00" start="2026-11-25T15:23:08.0705565-05:00" finish="2026-11-25T15:23:13.1129474-05:00" />
+  <TestSettings name="default" id="ed6b3f6b-2e02-4dc9-a9ac-6d1785ccaad4">
+    <Deployment runDeploymentRoot="HP_DESKTOP-ST1S8TI_2026-11-25_15_23_09" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="625f56e9-2883-4dd5-af7f-4ea0a97a02a3" testId="ba489fe8-0906-19f2-9000-50cfecd0b2a2" testName="Utaia.Tests.AnalyticsTests.CompletionUsesKnownRecordsAsDenominator" computerName="DESKTOP-ST1S8TI" duration="00:00:00.0046948" startTime="2026-11-25T15:23:09.8576431-05:00" endTime="2026-11-25T15:23:09.8576432-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="625f56e9-2883-4dd5-af7f-4ea0a97a02a3" />
+    <UnitTestResult executionId="8ec2b260-070e-4386-becf-acc0ffbf1273" testId="e89eac5c-b371-3738-806c-c92ac2f60d8b" testName="Utaia.Tests.MoodleTests.MalformedGradeItemIsReportedAndValidItemsAreKept" computerName="DESKTOP-ST1S8TI" duration="00:00:03.1376995" startTime="2026-11-25T15:23:12.6627390-05:00" endTime="2026-11-25T15:23:12.6627396-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8ec2b260-070e-4386-becf-acc0ffbf1273" />
+    <UnitTestResult executionId="d5f5415a-20d9-4ce9-b9eb-a2b586382462" testId="9e360362-09f6-87a8-19f7-114d4fc0c681" testName="Utaia.Tests.MoodleTests.TimeoutRetriesOnceAndReportsSafeError" computerName="DESKTOP-ST1S8TI" duration="00:00:00.3377394" startTime="2026-11-25T15:23:13.0048779-05:00" endTime="2026-11-25T15:23:13.0048787-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d5f5415a-20d9-4ce9-b9eb-a2b586382462" />
+    <UnitTestResult executionId="fc3bedcb-bc68-4e58-8635-668efed9ca6a" testId="4799c89b-64c9-772c-b8ab-b8ead1043e1a" testName="Utaia.Tests.AnalyticsTests.AlertEngineProducesOnlyExpectedSignals" computerName="DESKTOP-ST1S8TI" duration="00:00:00.2014778" startTime="2026-11-25T15:23:09.7349641-05:00" endTime="2026-11-25T15:23:09.7351081-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fc3bedcb-bc68-4e58-8635-668efed9ca6a" />
+    <UnitTestResult executionId="cf0f8dd1-db8f-4cbd-9829-507759f7f4c2" testId="e33f78b3-bc93-d4c3-ed43-2c8b00816840" testName="Utaia.Tests.AnalyticsTests.AbsentQualitativeAndInvalidGradesStayOutOfAverage" computerName="DESKTOP-ST1S8TI" duration="00:00:00.0011344" startTime="2026-11-25T15:23:09.7986101-05:00" endTime="2026-11-25T15:23:09.7986103-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cf0f8dd1-db8f-4cbd-9829-507759f7f4c2" />
+    <UnitTestResult executionId="b30705d5-15f0-4a9f-9818-d522b0b78548" testId="1e357824-584d-ae08-32d9-c5c93aea7ea1" testName="Utaia.Tests.AnalyticsTests.GroupResultDoesNotClassifyInsufficientEvidence" computerName="DESKTOP-ST1S8TI" duration="00:00:00.0131128" startTime="2026-11-25T15:23:09.8572213-05:00" endTime="2026-11-25T15:23:09.8572215-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b30705d5-15f0-4a9f-9818-d522b0b78548" />
+    <UnitTestResult executionId="4fd77705-03d4-4dff-9483-7265c320c7d2" testId="657ea01e-fb65-b4e3-c3aa-cb8d3c32b21f" testName="Utaia.Tests.AnalyticsTests.ActivityStatesRequireExplicitEvidence" computerName="DESKTOP-ST1S8TI" duration="00:00:00.0020687" startTime="2026-11-25T15:23:09.7946296-05:00" endTime="2026-11-25T15:23:09.7946298-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4fd77705-03d4-4dff-9483-7265c320c7d2" />
+    <UnitTestResult executionId="cdfae9f7-b30c-4bdb-bf50-f8ab0d4abcf3" testId="df204fab-2c57-4033-61de-651492520dfd" testName="Utaia.Tests.AnalyticsTests.NormalizesWithoutConvertingZeroToNull(grade: 20, maximum: 20, expected: 10)" computerName="DESKTOP-ST1S8TI" duration="00:00:00.0004137" startTime="2026-11-25T15:23:09.7973034-05:00" endTime="2026-11-25T15:23:09.7973035-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cdfae9f7-b30c-4bdb-bf50-f8ab0d4abcf3" />
+    <UnitTestResult executionId="6d44bbb2-a4fd-4639-b30a-52f28fe60acf" testId="c5fe0321-29da-c8e0-3510-86168b4f4730" testName="Utaia.Tests.AnalyticsTests.NormalizesWithoutConvertingZeroToNull(grade: 10, maximum: 20, expected: 5)" computerName="DESKTOP-ST1S8TI" duration="00:00:00.0007599" startTime="2026-11-25T15:23:09.7968362-05:00" endTime="2026-11-25T15:23:09.7968363-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6d44bbb2-a4fd-4639-b30a-52f28fe60acf" />
+    <UnitTestResult executionId="b45986b7-8e6c-4a01-bc82-3126310fe8c0" testId="a59354fa-0c9c-1c50-8f22-46d008ad25d1" testName="Utaia.Tests.AnalyticsTests.WeightsAndOfficialTotalAreSeparated" computerName="DESKTOP-ST1S8TI" duration="00:00:00.0582992" startTime="2026-11-25T15:23:09.7924870-05:00" endTime="2026-11-25T15:23:09.7924874-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b45986b7-8e6c-4a01-bc82-3126310fe8c0" />
+    <UnitTestResult executionId="2a4501ef-f8b7-42b8-8714-353079aa3400" testId="7a365a3c-4d84-8bf1-fe78-978295db07fe" testName="Utaia.Tests.AnalyticsTests.OnlyAuthorizedMoodlePhotoPathsAreAccepted" computerName="DESKTOP-ST1S8TI" duration="00:00:00.0012891" startTime="2026-11-25T15:23:09.7959978-05:00" endTime="2026-11-25T15:23:09.7959980-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2a4501ef-f8b7-42b8-8714-353079aa3400" />
+    <UnitTestResult executionId="04a440bc-b630-4eee-80cc-cc57092b8eec" testId="d9ad4e1a-90c6-6aa0-3850-3ffc525fc9a9" testName="Utaia.Tests.AnalyticsTests.NormalizesWithoutConvertingZeroToNull(grade: 0, maximum: 20, expected: 0)" computerName="DESKTOP-ST1S8TI" duration="00:00:00.0000249" startTime="2026-11-25T15:23:09.7973801-05:00" endTime="2026-11-25T15:23:09.7973802-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="04a440bc-b630-4eee-80cc-cc57092b8eec" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Utaia.Tests.AnalyticsTests.GroupResultDoesNotClassifyInsufficientEvidence" storage="c:\users\hp\documents\codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\utaia\backend\utaia.tests\bin\debug\net10.0\utaia.tests.dll" id="1e357824-584d-ae08-32d9-c5c93aea7ea1">
+      <Execution id="b30705d5-15f0-4a9f-9818-d522b0b78548" />
+      <TestMethod codeBase="C:\Users\HP\Documents\Codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\UTAIA\backend\UTAIA.Tests\bin\Debug\net10.0\UTAIA.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Utaia.Tests.AnalyticsTests" name="GroupResultDoesNotClassifyInsufficientEvidence" />
+    </UnitTest>
+    <UnitTest name="Utaia.Tests.MoodleTests.MalformedGradeItemIsReportedAndValidItemsAreKept" storage="c:\users\hp\documents\codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\utaia\backend\utaia.tests\bin\debug\net10.0\utaia.tests.dll" id="e89eac5c-b371-3738-806c-c92ac2f60d8b">
+      <Execution id="8ec2b260-070e-4386-becf-acc0ffbf1273" />
+      <TestMethod codeBase="C:\Users\HP\Documents\Codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\UTAIA\backend\UTAIA.Tests\bin\Debug\net10.0\UTAIA.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Utaia.Tests.MoodleTests" name="MalformedGradeItemIsReportedAndValidItemsAreKept" />
+    </UnitTest>
+    <UnitTest name="Utaia.Tests.AnalyticsTests.NormalizesWithoutConvertingZeroToNull(grade: 0, maximum: 20, expected: 0)" storage="c:\users\hp\documents\codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\utaia\backend\utaia.tests\bin\debug\net10.0\utaia.tests.dll" id="d9ad4e1a-90c6-6aa0-3850-3ffc525fc9a9">
+      <Execution id="04a440bc-b630-4eee-80cc-cc57092b8eec" />
+      <TestMethod codeBase="C:\Users\HP\Documents\Codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\UTAIA\backend\UTAIA.Tests\bin\Debug\net10.0\UTAIA.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Utaia.Tests.AnalyticsTests" name="NormalizesWithoutConvertingZeroToNull" />
+    </UnitTest>
+    <UnitTest name="Utaia.Tests.AnalyticsTests.NormalizesWithoutConvertingZeroToNull(grade: 10, maximum: 20, expected: 5)" storage="c:\users\hp\documents\codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\utaia\backend\utaia.tests\bin\debug\net10.0\utaia.tests.dll" id="c5fe0321-29da-c8e0-3510-86168b4f4730">
+      <Execution id="6d44bbb2-a4fd-4639-b30a-52f28fe60acf" />
+      <TestMethod codeBase="C:\Users\HP\Documents\Codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\UTAIA\backend\UTAIA.Tests\bin\Debug\net10.0\UTAIA.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Utaia.Tests.AnalyticsTests" name="NormalizesWithoutConvertingZeroToNull" />
+    </UnitTest>
+    <UnitTest name="Utaia.Tests.AnalyticsTests.WeightsAndOfficialTotalAreSeparated" storage="c:\users\hp\documents\codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\utaia\backend\utaia.tests\bin\debug\net10.0\utaia.tests.dll" id="a59354fa-0c9c-1c50-8f22-46d008ad25d1">
+      <Execution id="b45986b7-8e6c-4a01-bc82-3126310fe8c0" />
+      <TestMethod codeBase="C:\Users\HP\Documents\Codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\UTAIA\backend\UTAIA.Tests\bin\Debug\net10.0\UTAIA.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Utaia.Tests.AnalyticsTests" name="WeightsAndOfficialTotalAreSeparated" />
+    </UnitTest>
+    <UnitTest name="Utaia.Tests.AnalyticsTests.ActivityStatesRequireExplicitEvidence" storage="c:\users\hp\documents\codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\utaia\backend\utaia.tests\bin\debug\net10.0\utaia.tests.dll" id="657ea01e-fb65-b4e3-c3aa-cb8d3c32b21f">
+      <Execution id="4fd77705-03d4-4dff-9483-7265c320c7d2" />
+      <TestMethod codeBase="C:\Users\HP\Documents\Codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\UTAIA\backend\UTAIA.Tests\bin\Debug\net10.0\UTAIA.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Utaia.Tests.AnalyticsTests" name="ActivityStatesRequireExplicitEvidence" />
+    </UnitTest>
+    <UnitTest name="Utaia.Tests.AnalyticsTests.CompletionUsesKnownRecordsAsDenominator" storage="c:\users\hp\documents\codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\utaia\backend\utaia.tests\bin\debug\net10.0\utaia.tests.dll" id="ba489fe8-0906-19f2-9000-50cfecd0b2a2">
+      <Execution id="625f56e9-2883-4dd5-af7f-4ea0a97a02a3" />
+      <TestMethod codeBase="C:\Users\HP\Documents\Codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\UTAIA\backend\UTAIA.Tests\bin\Debug\net10.0\UTAIA.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Utaia.Tests.AnalyticsTests" name="CompletionUsesKnownRecordsAsDenominator" />
+    </UnitTest>
+    <UnitTest name="Utaia.Tests.AnalyticsTests.OnlyAuthorizedMoodlePhotoPathsAreAccepted" storage="c:\users\hp\documents\codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\utaia\backend\utaia.tests\bin\debug\net10.0\utaia.tests.dll" id="7a365a3c-4d84-8bf1-fe78-978295db07fe">
+      <Execution id="2a4501ef-f8b7-42b8-8714-353079aa3400" />
+      <TestMethod codeBase="C:\Users\HP\Documents\Codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\UTAIA\backend\UTAIA.Tests\bin\Debug\net10.0\UTAIA.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Utaia.Tests.AnalyticsTests" name="OnlyAuthorizedMoodlePhotoPathsAreAccepted" />
+    </UnitTest>
+    <UnitTest name="Utaia.Tests.MoodleTests.TimeoutRetriesOnceAndReportsSafeError" storage="c:\users\hp\documents\codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\utaia\backend\utaia.tests\bin\debug\net10.0\utaia.tests.dll" id="9e360362-09f6-87a8-19f7-114d4fc0c681">
+      <Execution id="d5f5415a-20d9-4ce9-b9eb-a2b586382462" />
+      <TestMethod codeBase="C:\Users\HP\Documents\Codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\UTAIA\backend\UTAIA.Tests\bin\Debug\net10.0\UTAIA.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Utaia.Tests.MoodleTests" name="TimeoutRetriesOnceAndReportsSafeError" />
+    </UnitTest>
+    <UnitTest name="Utaia.Tests.AnalyticsTests.AlertEngineProducesOnlyExpectedSignals" storage="c:\users\hp\documents\codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\utaia\backend\utaia.tests\bin\debug\net10.0\utaia.tests.dll" id="4799c89b-64c9-772c-b8ab-b8ead1043e1a">
+      <Execution id="fc3bedcb-bc68-4e58-8635-668efed9ca6a" />
+      <TestMethod codeBase="C:\Users\HP\Documents\Codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\UTAIA\backend\UTAIA.Tests\bin\Debug\net10.0\UTAIA.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Utaia.Tests.AnalyticsTests" name="AlertEngineProducesOnlyExpectedSignals" />
+    </UnitTest>
+    <UnitTest name="Utaia.Tests.AnalyticsTests.NormalizesWithoutConvertingZeroToNull(grade: 20, maximum: 20, expected: 10)" storage="c:\users\hp\documents\codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\utaia\backend\utaia.tests\bin\debug\net10.0\utaia.tests.dll" id="df204fab-2c57-4033-61de-651492520dfd">
+      <Execution id="cdfae9f7-b30c-4bdb-bf50-f8ab0d4abcf3" />
+      <TestMethod codeBase="C:\Users\HP\Documents\Codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\UTAIA\backend\UTAIA.Tests\bin\Debug\net10.0\UTAIA.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Utaia.Tests.AnalyticsTests" name="NormalizesWithoutConvertingZeroToNull" />
+    </UnitTest>
+    <UnitTest name="Utaia.Tests.AnalyticsTests.AbsentQualitativeAndInvalidGradesStayOutOfAverage" storage="c:\users\hp\documents\codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\utaia\backend\utaia.tests\bin\debug\net10.0\utaia.tests.dll" id="e33f78b3-bc93-d4c3-ed43-2c8b00816840">
+      <Execution id="cf0f8dd1-db8f-4cbd-9829-507759f7f4c2" />
+      <TestMethod codeBase="C:\Users\HP\Documents\Codex\2026-11-25\lee-completamente-los-tres-documentos-de\outputs\UTAIA\backend\UTAIA.Tests\bin\Debug\net10.0\UTAIA.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Utaia.Tests.AnalyticsTests" name="AbsentQualitativeAndInvalidGradesStayOutOfAverage" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="ba489fe8-0906-19f2-9000-50cfecd0b2a2" executionId="625f56e9-2883-4dd5-af7f-4ea0a97a02a3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e89eac5c-b371-3738-806c-c92ac2f60d8b" executionId="8ec2b260-070e-4386-becf-acc0ffbf1273" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9e360362-09f6-87a8-19f7-114d4fc0c681" executionId="d5f5415a-20d9-4ce9-b9eb-a2b586382462" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4799c89b-64c9-772c-b8ab-b8ead1043e1a" executionId="fc3bedcb-bc68-4e58-8635-668efed9ca6a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e33f78b3-bc93-d4c3-ed43-2c8b00816840" executionId="cf0f8dd1-db8f-4cbd-9829-507759f7f4c2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1e357824-584d-ae08-32d9-c5c93aea7ea1" executionId="b30705d5-15f0-4a9f-9818-d522b0b78548" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="657ea01e-fb65-b4e3-c3aa-cb8d3c32b21f" executionId="4fd77705-03d4-4dff-9483-7265c320c7d2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="df204fab-2c57-4033-61de-651492520dfd" executionId="cdfae9f7-b30c-4bdb-bf50-f8ab0d4abcf3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c5fe0321-29da-c8e0-3510-86168b4f4730" executionId="6d44bbb2-a4fd-4639-b30a-52f28fe60acf" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a59354fa-0c9c-1c50-8f22-46d008ad25d1" executionId="b45986b7-8e6c-4a01-bc82-3126310fe8c0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7a365a3c-4d84-8bf1-fe78-978295db07fe" executionId="2a4501ef-f8b7-42b8-8714-353079aa3400" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d9ad4e1a-90c6-6aa0-3850-3ffc525fc9a9" executionId="04a440bc-b630-4eee-80cc-cc57092b8eec" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Resultados sin formato de lista" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="Todos los resultados cargados" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="12" executed="12" passed="12" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.5.3.1+6b60a9e56a (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:00.19]   Discovering: UTAIA.Tests&#xD;
+[xUnit.net 00:00:00.29]   Discovered:  UTAIA.Tests&#xD;
+[xUnit.net 00:00:00.30]   Starting:    UTAIA.Tests&#xD;
+[xUnit.net 00:00:03.89]   Finished:    UTAIA.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

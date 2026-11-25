@@ -1,0 +1,72 @@
+{
+  "state": {
+    "url": "http://127.0.0.1:8080",
+    "name": "Moodle de laboratorio UTAIA",
+    "version": "4.5.16 (Build: 20261112)",
+    "configured": true,
+    "status": "Conectado",
+    "checkedAt": "2026-11-25T20:01:16.5488382Z",
+    "intervalMinutes": 0,
+    "functions": [
+      "core_webservice_get_site_info",
+      "core_course_get_courses",
+      "core_enrol_get_enrolled_users",
+      "core_course_get_categories",
+      "core_course_get_contents",
+      "gradereport_user_get_grade_items",
+      "core_completion_get_activities_completion_status",
+      "mod_assign_get_assignments",
+      "mod_assign_get_submissions",
+      "mod_quiz_get_quizzes_by_courses"
+    ],
+    "required": [
+      "core_webservice_get_site_info",
+      "core_course_get_courses",
+      "core_enrol_get_enrolled_users"
+    ],
+    "optional": [
+      "core_course_get_categories",
+      "core_course_get_contents",
+      "gradereport_user_get_grade_items",
+      "core_completion_get_activities_completion_status",
+      "mod_assign_get_assignments",
+      "mod_assign_get_submissions",
+      "mod_quiz_get_quizzes_by_courses"
+    ]
+  },
+  "lastRun": {
+    "id": "1fcc85c7-9c7d-4815-9147-da05be58116f",
+    "courseId": null,
+    "accountId": 1,
+    "started": "2026-11-25T20:02:03.8594628",
+    "finished": "2026-11-25T20:02:46.7458448",
+    "status": "Exitosa",
+    "stage": "Finalizada",
+    "processed": 2,
+    "total": 2,
+    "created": 0,
+    "updated": 2,
+    "skipped": 0,
+    "students": 12,
+    "grades": 38,
+    "durationMs": 42886,
+    "errors": []
+  },
+  "course": {
+    "id": 7,
+    "name": "Arquitectura de Software · Laboratorio",
+    "code": "LAB-ARQ",
+    "category": "Category 1",
+    "period": "09/2026 – 01/2027",
+    "starts": "2026-09-26T20:00:47",
+    "ends": "2027-01-24T20:00:47",
+    "demo": false,
+    "synced": "2026-11-25T20:02:46.7347709",
+    "lastAttempt": "2026-11-25T20:02:46.7347709",
+    "partial": false,
+    "students": 6,
+    "moodleLink": "http://127.0.0.1:8080/course/view.php?id=3"
+  },
+  "students": 6,
+  "photoBytes": 1880
+}

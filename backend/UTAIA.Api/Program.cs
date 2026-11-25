@@ -3,6 +3,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
@@ -176,7 +177,17 @@ app.UseAuthorization();
 
 var api = app.MapGroup("/api");
 api.MapGet("/health", () => new { status = "listo", app = "UTAIA", demo = local, service = role }).WithTags("Sistema");
-if (local || env["UTAIA_OPENAPI"] == "1") app.MapOpenApi("/api/openapi/{documentName}.json");
+if (local || env["UTAIA_OPENAPI"] == "1")
+{
+    var definition = app.MapOpenApi("/api/openapi/{documentName}.json");
+    if (!local) definition.RequireAuthorization(Roles.Admin);
+}
+if (local)
+    app.UseSwaggerUI(options =>
+    {
+        options.RoutePrefix = "api/docs";
+        options.SwaggerEndpoint("/api/openapi/v1.json", $"UTAIA · {role}");
+    });
 if (Serves("identity")) { api.MapAuth(); api.MapUsers(); }
 if (Serves("academic")) { api.MapAcademic(); api.MapAssistant(); }
 if (Serves("moodle")) { api.MapMoodle(); api.MapMoodlePhoto(); }
@@ -195,6 +206,16 @@ await app.RunAsync();
 void AddDb<T>(string name) where T : DbContext => builder.Services.AddDbContext<T>(o =>
 {
     var conn = env.GetConnectionString(name);
+    if (string.IsNullOrWhiteSpace(conn) && env["UTAIA_SQL_CONNECTION"] is { Length: > 0 } shared)
+    {
+        var prefix = env["UTAIA_SQL_DATABASE_PREFIX"] ?? "UTAIA";
+        if (prefix.Length is < 1 or > 90 || !prefix.All(c => char.IsAsciiLetterOrDigit(c) || c == '_'))
+            throw new InvalidOperationException("UTAIA_SQL_DATABASE_PREFIX solo admite letras ASCII, números y guion bajo.");
+        var connection = new SqlConnectionStringBuilder(shared) { InitialCatalog = $"{prefix}_{name}" };
+        if (connection.AttachDBFilename.Length > 0)
+            throw new InvalidOperationException("Configura un archivo distinto por catálogo mediante ConnectionStrings__ si usas AttachDBFilename.");
+        conn = connection.ConnectionString;
+    }
     if (!string.IsNullOrWhiteSpace(conn)) o.UseSqlServer(conn);
     else if (local || env["UTAIA_LOCAL_DB"] == "1") o.UseSqlite($"Data Source={Path.Combine(runtime,name.ToLowerInvariant() + ".db")};Foreign Keys=True;Default Timeout=12");
     else throw new InvalidOperationException($"Falta ConnectionStrings__{name} para SQL Server.");

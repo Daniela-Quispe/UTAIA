@@ -1,0 +1,36 @@
+{
+  "answer": "No se proporcionaron evidencias para responder a la pregunta.",
+  "facts": [],
+  "inferences": [],
+  "recommendations": [],
+  "uncertainty": "La información disponible no permite verificar la consulta.",
+  "evidence": [],
+  "tools": [
+    {
+      "name": "obtener_actividades",
+      "ok": true,
+      "durationMs": 13,
+      "studentId": null,
+      "evidenceCount": 0
+    },
+    {
+      "name": "obtener_actividades",
+      "ok": true,
+      "durationMs": 10,
+      "studentId": null,
+      "evidenceCount": 0
+    }
+  ],
+  "sources": [
+    {
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008",
+      "partial": false
+    }
+  ],
+  "tables": [],
+  "charts": [],
+  "model": "qwen3:4b-instruct",
+  "courseId": 1,
+  "studentId": null
+}

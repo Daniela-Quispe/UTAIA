@@ -35,6 +35,12 @@ La prueba de aceptación escribe solo en el registro y los datos sintéticos de 
 
 ## Despliegue
 
-Los perfiles locales usan SQLite o conexiones de SQL Server configuradas por servicio. Para un laboratorio con Docker, configura un archivo **.env** a partir de **.env.example** y ejecuta **docker compose up --build -d**. Descarga el modelo con **docker compose exec ollama ollama pull qwen3:4b-instruct** y visita **https://localhost:8443** desde una máquina que confíe en el certificado local de Caddy. Las redes internas aíslan las bases de datos, Ollama y FastAPI de la interfaz pública.
+Los perfiles locales usan SQLite por defecto. Para SQL Server, configura **ConnectionStrings__Identity**, **ConnectionStrings__Academic**, **ConnectionStrings__Moodle**, **ConnectionStrings__Alerts**, **ConnectionStrings__Reports** y **ConnectionStrings__Audit**. En un laboratorio también se puede configurar una sola conexión base con **UTAIA_SQL_CONNECTION** y elegir un prefijo con **UTAIA_SQL_DATABASE_PREFIX**. UTAIA genera un catálogo distinto para cada módulo. Un ejemplo con LocalDB y autenticación de Windows es **Server=(localdb)\MSSQLLocalDB;Integrated Security=True;Encrypt=True;TrustServerCertificate=True**.
+
+Para un laboratorio con Docker, configura un archivo **.env** a partir de **.env.example** y ejecuta **docker compose up --build -d**. Descarga el modelo con **docker compose exec ollama ollama pull qwen3:4b-instruct** y visita **https://localhost:8443** desde una máquina que confíe en el certificado local de Caddy. Las redes internas aíslan las bases de datos, Ollama y FastAPI de la interfaz pública.
+
+En Windows, **scripts/verificar-sql-compose.ps1 -Start** inicia los contenedores y comprueba los seis catálogos y el certificado local. Ejecútalo en una sesión de PowerShell 7 con acceso a Docker Desktop. El registro comprobado se guarda en **docs/evidencias/sql-server.json**.
 
 El despliegue institucional requiere cuentas SQL de alcance limitado, certificado institucional y un servicio web Moodle autorizado. Los originales de los Sprints están en [docs/originales](docs/originales). El diseño y la operación se describen en [Arquitectura y API](docs/ARQUITECTURA.md).
+
+Documentación de operación. [Manuales](docs/MANUALES.md) · [UTAIA Assistant](docs/ASISTENTE.md) · [Seguridad, pruebas y rendimiento](docs/SEGURIDAD_PRUEBAS_RENDIMIENTO.md).

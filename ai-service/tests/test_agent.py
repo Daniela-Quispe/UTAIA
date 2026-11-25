@@ -48,3 +48,18 @@ def test_empty_evidence_explicitly_marks_uncertainty():
     assert not report["facts"]
     assert report["uncertainty"]
     assert not report["recommendations"]
+
+
+def test_zero_alerts_requires_confirmed_coverage():
+    assert project("alerts", {"total": 0, "data": {"partial": False}})[0] == [("Alertas vigentes", 0)]
+    assert project("alerts", {"total": 0, "data": {"partial": True}})[0] == []
+
+
+def test_comparison_preserves_zero_and_requires_both_averages():
+    first = {"course": {"name": "Álgebra", "period": "2025-A"}, "metric": {"average": 0}}
+    second = {"course": {"name": "Álgebra", "period": "2025-B"}, "metric": {"average": 7.4}}
+    _, tables, charts = project("compare", {"first": first, "second": second})
+    assert [r["Promedio / 10"] for r in tables[0]["rows"]] == [0, 7.4]
+    assert charts[0]["series"] == [{"label": "2025-A", "value": 0}, {"label": "2025-B", "value": 7.4}]
+    second["metric"]["average"] = None
+    assert project("compare", {"first": first, "second": second})[2] == []

@@ -57,6 +57,7 @@ List<RouteConfig> routes =
 [
     Route("health", "/api/health", "identity", "Anonymous"),
     Route("openapi", "/api/openapi/{**remainder}", "identity", "Anonymous"),
+    Route("swagger", "/api/docs/{**remainder}", "identity", "Anonymous"),
     Route("login", "/api/auth/login", "identity", "Anonymous"),
     Route("refresh", "/api/auth/refresh", "identity", "Anonymous"),
     Route("logout", "/api/auth/logout", "identity", "Anonymous"),

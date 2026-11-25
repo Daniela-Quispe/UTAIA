@@ -1,0 +1,171 @@
+{
+  "answer": "El promedio del curso es 7.66. El curso tiene 32 estudiantes. De ellos, 30 tienen nota y 2 no tienen nota. No hay evidencia que indique alertas directamente relacionadas con la pregunta sobre el promedio o el número de estudiantes. Las alertas vigentes (ID E11) no responden a la pregunta solicitada.",
+  "facts": [
+    {
+      "id": "E2",
+      "label": "Promedio UTAIA / 10",
+      "value": 7.66,
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E1",
+      "label": "Estudiantes",
+      "value": 32,
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E3",
+      "label": "Estudiantes con nota",
+      "value": 30,
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E4",
+      "label": "Estudiantes sin nota",
+      "value": 2,
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    }
+  ],
+  "inferences": [],
+  "recommendations": [],
+  "uncertainty": null,
+  "evidence": [
+    {
+      "id": "E1",
+      "label": "Estudiantes",
+      "value": 32,
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E2",
+      "label": "Promedio UTAIA / 10",
+      "value": 7.66,
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E3",
+      "label": "Estudiantes con nota",
+      "value": 30,
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E4",
+      "label": "Estudiantes sin nota",
+      "value": 2,
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E5",
+      "label": "Finalización disponible (%)",
+      "value": 89.84,
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E6",
+      "label": "Actividades evaluadas",
+      "value": 7,
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E7",
+      "label": "Registros completados",
+      "value": 230,
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E8",
+      "label": "Registros pendientes",
+      "value": 26,
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E9",
+      "label": "Registros de finalización disponibles",
+      "value": 256,
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E10",
+      "label": "Registros esperados",
+      "value": 256,
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E11",
+      "label": "Alertas vigentes",
+      "value": 19,
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    }
+  ],
+  "tools": [
+    {
+      "name": "obtener_indicadores_curso",
+      "ok": true,
+      "durationMs": 9,
+      "studentId": null,
+      "evidenceCount": 11
+    }
+  ],
+  "sources": [
+    {
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008",
+      "partial": false
+    }
+  ],
+  "tables": [],
+  "charts": [
+    {
+      "title": "Evolución del rendimiento",
+      "unit": "/ 10",
+      "series": [
+        {
+          "label": "Diagnóstico de metodologías",
+          "value": 6.43
+        },
+        {
+          "label": "Práctica de Scrum",
+          "value": 7.76
+        },
+        {
+          "label": "Historias de usuario",
+          "value": 7.31
+        },
+        {
+          "label": "Estimación ágil",
+          "value": 8.5
+        },
+        {
+          "label": "Tablero Kanban",
+          "value": 7.16
+        },
+        {
+          "label": "Retrospectiva de sprint",
+          "value": 8.58
+        },
+        {
+          "label": "Proyecto integrador",
+          "value": 8.32
+        }
+      ]
+    }
+  ],
+  "model": "qwen3:4b-instruct",
+  "courseId": 1,
+  "studentId": null
+}

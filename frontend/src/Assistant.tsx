@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Activity, ArrowUp, Bell, BookOpen, ChartNoAxesCombined, Clipboard, Download, FileText, History, Pencil, Plus, Search, Sparkles, Square, Trash2, Users } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -30,15 +30,34 @@ function exportAnswer(question:string, answer:Answer) {
 }
 function AnswerCard({question,value}: {question:string;value:Answer}) {
   const [copied,setCopied]=useState(false)
+  const [sourcesOpen,setSourcesOpen]=useState(false)
+  const prefix=useId()
+  function openEvidence(id:string) {
+    setSourcesOpen(true)
+    requestAnimationFrame(()=>{
+      const item=document.getElementById(prefix+id)
+      item?.scrollIntoView({block:'nearest'})
+      item?.focus({preventScroll:true})
+    })
+  }
+  const sections=[
+    {title:'Inferencias',items:value.inferences},
+    {title:'Propuestas pedagógicas',items:value.recommendations},
+  ]
   return <div className="answer-body"><div className="answer-heading"><span className="assistant-token"><Sparkles size={19}/></span><strong>UTAIA Assistant</strong><Tag tone="gold">{value.model}</Tag></div>
     <p className="answer-main">{value.answer}</p>
     {value.facts.length>0&&<section className="answer-block"><h3>Hechos verificados</h3><ul>{value.facts.map(f=><li key={f.id}><strong>{f.label}</strong> <span>{evidenceText(f.value)}</span></li>)}</ul></section>}
-    {[['Inferencias',value.inferences],['Propuestas pedagógicas',value.recommendations]].map(([title,items])=>Array.isArray(items)&&items.length>0&&
-      <section key={String(title)} className="answer-block"><h3>{String(title)}</h3><ul>{items.map((item,i)=><li key={i}>{item.text} <small>{item.evidence.join(', ')}</small></li>)}</ul></section>)}
+    {sections.map(({title,items})=>items.length>0&&
+      <section key={title} className="answer-block"><h3>{title}</h3><ul>{items.map((item,i)=><li key={i}>{item.text}
+        <span className="evidence-links">{item.evidence.map(id=><button key={id} type="button" onClick={()=>openEvidence(id)} aria-label={'Consultar evidencia '+id}>{id}</button>)}</span>
+      </li>)}</ul></section>)}
     {value.uncertainty&&<Feedback>{value.uncertainty}</Feedback>}
     {value.charts.map((chart,i)=><section key={i} className="chat-chart"><h3>{chart.title} {chart.unit}</h3><ResponsiveContainer width="100%" height={200}>
       <BarChart data={chart.series} margin={{left:-24,right:15,top:12,bottom:8}}><CartesianGrid strokeDasharray="4 4" vertical={false}/><XAxis dataKey="label" hide/>
-        <YAxis domain={[0,10]}/><Tooltip/><Bar dataKey="value" fill="#ac2626" radius={[5,5,0,0]} isAnimationActive={false}/></BarChart></ResponsiveContainer></section>)}
+        <YAxis domain={[0,10]}/><Tooltip formatter={value=>[cell(value as Cell),'Promedio']}/><Bar dataKey="value" fill="#ac2626" radius={[5,5,0,0]} isAnimationActive={false}/></BarChart></ResponsiveContainer>
+      <details className="chat-details"><summary>Valores del gráfico</summary><Table head={['Evaluación o período','Promedio '+chart.unit]}>
+        {chart.series.map((point,index)=><tr key={index}><td>{point.label}</td><td>{cell(point.value)}</td></tr>)}
+      </Table></details></section>)}
     {value.tables.map((t,i)=><details key={i} className="chat-details"><summary>{t.title}</summary><Table head={Object.keys(t.rows[0]??{})}>
       {t.rows.map((row,j)=><tr key={j}>{Object.keys(t.rows[0]??{}).map(k=><td key={k}>{cell(row[k])}</td>)}</tr>)}</Table></details>)}
     <div className="chat-actions">
@@ -48,10 +67,10 @@ function AnswerCard({question,value}: {question:string;value:Answer}) {
       <Link className="button subtle" to={coursePath('informes',value.courseId,value.studentId)}><FileText size={15}/>Preparar informe</Link>
       <Link className="button subtle" to={coursePath('recomendaciones',value.courseId,value.studentId)}><Sparkles size={15}/>Propuestas</Link>
     </div>
-    {(value.sources.length>0||value.tools.length>0)&&<details className="chat-details"><summary>Fuentes y herramientas</summary>
+    {(value.sources.length>0||value.tools.length>0)&&<details className="chat-details" open={sourcesOpen} onToggle={event=>setSourcesOpen(event.currentTarget.open)}><summary>Fuentes y herramientas</summary>
       {value.sources.map((source,i)=><p key={i}>{source.source} · {date(source.updated,true)}{source.partial&&' · Datos incompletos'}</p>)}
       {value.tools.map((t,i)=><div className="tool-row" key={i}><span>{prettyTool(t.name)}</span><Tag tone={t.ok?'green':'red'}>{t.ok?t.evidenceCount+' evidencias':'Sin resultado'}</Tag></div>)}
-      {value.evidence.length>0&&<ul>{value.evidence.map(f=><li key={f.id}><strong>{f.id}</strong> {f.label} · {evidenceText(f.value)}</li>)}</ul>}
+      {value.evidence.length>0&&<ul>{value.evidence.map(f=><li key={f.id} id={prefix+f.id} tabIndex={-1}><strong>{f.id}</strong> {f.label} · {evidenceText(f.value)}</li>)}</ul>}
     </details>}
     <div className="chart-footer"><button className="button subtle" onClick={async()=>{try{await navigator.clipboard.writeText([value.answer,...value.facts.map(f=>f.label+': '+evidenceText(f.value))].join('\n'));setCopied(true)}catch{setCopied(false)}}}>
       <Clipboard size={15}/>{copied?'Copiado':'Copiar'}</button><button className="button subtle" onClick={()=>exportAnswer(question,value)}><Download size={15}/>Exportar análisis</button></div>
@@ -70,7 +89,7 @@ export function Assistant() {
   const messages=history.data?.messages??[]
   useEffect(()=>{if(writing||messages.length>0)end.current?.scrollIntoView({block:'nearest'})},[writing,messages.length])
   useEffect(()=>()=>control.current?.abort(),[])
-  function reset() {control.current?.abort();setCurrent(null);setError(undefined);setSent('');setPrompt('');setDialog(null)}
+  function reset() {control.current?.abort();control.current=null;setWriting(false);setCurrent(null);setError(undefined);setSent('');setPrompt('');setDialog(null)}
   function useChat(c:Chat) {
     reset();setStudent(c.studentId?String(c.studentId):'')
     setSearch(p=>{const a=new URLSearchParams(p);a.set('curso',String(c.courseId));if(c.studentId)a.set('estudiante',String(c.studentId));else a.delete('estudiante');return a})
@@ -85,10 +104,16 @@ export function Assistant() {
       const out=await write<{conversationId:string;response:Answer}>('/agente/consultas','POST',{
         question:text,courseId:active.id,studentId:student?Number(student):null,conversationId:current
       },abort.signal)
+      if(control.current!==abort)return
       setCurrent(out.conversationId)
       if(current)await history.refetch()
       await chats.refetch()
-    } catch(e){if(!abort.signal.aborted){setError(e);setPrompt(text)}else setPrompt(text)}
+    } catch(e){
+      if(control.current===abort){
+        if(!abort.signal.aborted)setError(e)
+        setPrompt(text)
+      }
+    }
     finally{if(control.current===abort){setWriting(false);setSent('');control.current=null}}
   }
   async function change(title?:string) {

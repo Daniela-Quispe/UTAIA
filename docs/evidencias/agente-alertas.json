@@ -1,0 +1,408 @@
+{
+  "answer": "Los estudiantes con alertas vigentes son: Adrián Luna, Mateo Paredes, Emilia Vásconez, Lucía Herrera, Victoria Andrade y Pedro Beltrán.   Inferencia: Adrián Luna tiene múltiples alertas de entrega atrasada y baja finalización en actividades con seguimiento. Esto indica un desempeño inconsistente en tareas y seguimiento de actividades.  Acción pedagógica: Proponer un plan de seguimiento personalizado con metas semanales y revisión de avances, especialmente en actividades con seguimiento y entregas.  Evidencias citas",
+  "facts": [
+    {
+      "id": "E2",
+      "label": "Adrián Luna",
+      "value": {
+        "Estudiante": "Adrián Luna",
+        "Regla": "Baja finalización",
+        "Actividad": "Actividades con seguimiento",
+        "Valor": 14.29,
+        "Umbral": 55.0,
+        "ID de estudiante": 32
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E3",
+      "label": "Mateo Paredes",
+      "value": {
+        "Estudiante": "Mateo Paredes",
+        "Regla": "Entrega atrasada",
+        "Actividad": "Tablero Kanban",
+        "Valor": 15.0,
+        "Umbral": 2.0,
+        "ID de estudiante": 2
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E4",
+      "label": "Adrián Luna",
+      "value": {
+        "Estudiante": "Adrián Luna",
+        "Regla": "Entrega atrasada",
+        "Actividad": "Tablero Kanban",
+        "Valor": 15.0,
+        "Umbral": 2.0,
+        "ID de estudiante": 32
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E5",
+      "label": "Adrián Luna",
+      "value": {
+        "Estudiante": "Adrián Luna",
+        "Regla": "Entrega atrasada",
+        "Actividad": "Retrospectiva de sprint",
+        "Valor": 9.0,
+        "Umbral": 2.0,
+        "ID de estudiante": 32
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E6",
+      "label": "Emilia Vásconez",
+      "value": {
+        "Estudiante": "Emilia Vásconez",
+        "Regla": "Descenso en evaluaciones",
+        "Actividad": "Proyecto integrador",
+        "Valor": 4.14,
+        "Umbral": 2.0,
+        "ID de estudiante": 6
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E7",
+      "label": "Lucía Herrera",
+      "value": {
+        "Estudiante": "Lucía Herrera",
+        "Regla": "Descenso en evaluaciones",
+        "Actividad": "Proyecto integrador",
+        "Valor": 4.14,
+        "Umbral": 2.0,
+        "ID de estudiante": 1
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E8",
+      "label": "Adrián Luna",
+      "value": {
+        "Estudiante": "Adrián Luna",
+        "Regla": "Entrega atrasada",
+        "Actividad": "Historias de usuario",
+        "Valor": 27.0,
+        "Umbral": 2.0,
+        "ID de estudiante": 32
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E9",
+      "label": "Victoria Andrade",
+      "value": {
+        "Estudiante": "Victoria Andrade",
+        "Regla": "Entrega atrasada",
+        "Actividad": "Práctica de Scrum",
+        "Valor": 33.0,
+        "Umbral": 2.0,
+        "ID de estudiante": 31
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    }
+  ],
+  "inferences": [
+    {
+      "text": "Adrián Luna tiene alertas de entrega atrasada en múltiples actividades y baja finalización en actividades con seguimiento.",
+      "evidence": [
+        "E2",
+        "E4",
+        "E5",
+        "E8"
+      ]
+    }
+  ],
+  "recommendations": [
+    {
+      "text": "Implementar un plan de seguimiento personalizado con metas semanales y revisión de avances.",
+      "evidence": [
+        "E2",
+        "E4",
+        "E5",
+        "E8"
+      ]
+    }
+  ],
+  "uncertainty": null,
+  "evidence": [
+    {
+      "id": "E1",
+      "label": "Alertas vigentes",
+      "value": 19,
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E2",
+      "label": "Adrián Luna",
+      "value": {
+        "Estudiante": "Adrián Luna",
+        "Regla": "Baja finalización",
+        "Actividad": "Actividades con seguimiento",
+        "Valor": 14.29,
+        "Umbral": 55.0,
+        "ID de estudiante": 32
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E3",
+      "label": "Mateo Paredes",
+      "value": {
+        "Estudiante": "Mateo Paredes",
+        "Regla": "Entrega atrasada",
+        "Actividad": "Tablero Kanban",
+        "Valor": 15.0,
+        "Umbral": 2.0,
+        "ID de estudiante": 2
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E4",
+      "label": "Adrián Luna",
+      "value": {
+        "Estudiante": "Adrián Luna",
+        "Regla": "Entrega atrasada",
+        "Actividad": "Tablero Kanban",
+        "Valor": 15.0,
+        "Umbral": 2.0,
+        "ID de estudiante": 32
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E5",
+      "label": "Adrián Luna",
+      "value": {
+        "Estudiante": "Adrián Luna",
+        "Regla": "Entrega atrasada",
+        "Actividad": "Retrospectiva de sprint",
+        "Valor": 9.0,
+        "Umbral": 2.0,
+        "ID de estudiante": 32
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E6",
+      "label": "Emilia Vásconez",
+      "value": {
+        "Estudiante": "Emilia Vásconez",
+        "Regla": "Descenso en evaluaciones",
+        "Actividad": "Proyecto integrador",
+        "Valor": 4.14,
+        "Umbral": 2.0,
+        "ID de estudiante": 6
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E7",
+      "label": "Lucía Herrera",
+      "value": {
+        "Estudiante": "Lucía Herrera",
+        "Regla": "Descenso en evaluaciones",
+        "Actividad": "Proyecto integrador",
+        "Valor": 4.14,
+        "Umbral": 2.0,
+        "ID de estudiante": 1
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E8",
+      "label": "Adrián Luna",
+      "value": {
+        "Estudiante": "Adrián Luna",
+        "Regla": "Entrega atrasada",
+        "Actividad": "Historias de usuario",
+        "Valor": 27.0,
+        "Umbral": 2.0,
+        "ID de estudiante": 32
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E9",
+      "label": "Victoria Andrade",
+      "value": {
+        "Estudiante": "Victoria Andrade",
+        "Regla": "Entrega atrasada",
+        "Actividad": "Práctica de Scrum",
+        "Valor": 33.0,
+        "Umbral": 2.0,
+        "ID de estudiante": 31
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E10",
+      "label": "Victoria Andrade",
+      "value": {
+        "Estudiante": "Victoria Andrade",
+        "Regla": "Baja finalización",
+        "Actividad": "Actividades con seguimiento",
+        "Valor": 14.29,
+        "Umbral": 55.0,
+        "ID de estudiante": 31
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E11",
+      "label": "Pedro Beltrán",
+      "value": {
+        "Estudiante": "Pedro Beltrán",
+        "Regla": "Entrega atrasada",
+        "Actividad": "Retrospectiva de sprint",
+        "Valor": 9.0,
+        "Umbral": 2.0,
+        "ID de estudiante": 20
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    }
+  ],
+  "tools": [
+    {
+      "name": "buscar_estudiante",
+      "ok": true,
+      "durationMs": 8,
+      "studentId": null,
+      "evidenceCount": 0
+    },
+    {
+      "name": "listar_alertas",
+      "ok": true,
+      "durationMs": 6,
+      "studentId": null,
+      "evidenceCount": 11
+    }
+  ],
+  "sources": [
+    {
+      "source": "UTAIA",
+      "updated": null,
+      "partial": false
+    },
+    {
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008",
+      "partial": false
+    }
+  ],
+  "tables": [
+    {
+      "title": "Datos de la consulta",
+      "rows": [
+        {
+          "Estudiante": "Adrián Luna",
+          "Regla": "Baja finalización",
+          "Actividad": "Actividades con seguimiento",
+          "Valor": 14.29,
+          "Umbral": 55.0,
+          "ID de estudiante": 32
+        },
+        {
+          "Estudiante": "Mateo Paredes",
+          "Regla": "Entrega atrasada",
+          "Actividad": "Tablero Kanban",
+          "Valor": 15.0,
+          "Umbral": 2.0,
+          "ID de estudiante": 2
+        },
+        {
+          "Estudiante": "Adrián Luna",
+          "Regla": "Entrega atrasada",
+          "Actividad": "Tablero Kanban",
+          "Valor": 15.0,
+          "Umbral": 2.0,
+          "ID de estudiante": 32
+        },
+        {
+          "Estudiante": "Adrián Luna",
+          "Regla": "Entrega atrasada",
+          "Actividad": "Retrospectiva de sprint",
+          "Valor": 9.0,
+          "Umbral": 2.0,
+          "ID de estudiante": 32
+        },
+        {
+          "Estudiante": "Emilia Vásconez",
+          "Regla": "Descenso en evaluaciones",
+          "Actividad": "Proyecto integrador",
+          "Valor": 4.14,
+          "Umbral": 2.0,
+          "ID de estudiante": 6
+        },
+        {
+          "Estudiante": "Lucía Herrera",
+          "Regla": "Descenso en evaluaciones",
+          "Actividad": "Proyecto integrador",
+          "Valor": 4.14,
+          "Umbral": 2.0,
+          "ID de estudiante": 1
+        },
+        {
+          "Estudiante": "Adrián Luna",
+          "Regla": "Entrega atrasada",
+          "Actividad": "Historias de usuario",
+          "Valor": 27.0,
+          "Umbral": 2.0,
+          "ID de estudiante": 32
+        },
+        {
+          "Estudiante": "Victoria Andrade",
+          "Regla": "Entrega atrasada",
+          "Actividad": "Práctica de Scrum",
+          "Valor": 33.0,
+          "Umbral": 2.0,
+          "ID de estudiante": 31
+        },
+        {
+          "Estudiante": "Victoria Andrade",
+          "Regla": "Baja finalización",
+          "Actividad": "Actividades con seguimiento",
+          "Valor": 14.29,
+          "Umbral": 55.0,
+          "ID de estudiante": 31
+        },
+        {
+          "Estudiante": "Pedro Beltrán",
+          "Regla": "Entrega atrasada",
+          "Actividad": "Retrospectiva de sprint",
+          "Valor": 9.0,
+          "Umbral": 2.0,
+          "ID de estudiante": 20
+        }
+      ]
+    }
+  ],
+  "charts": [],
+  "model": "qwen3:4b-instruct",
+  "courseId": 1,
+  "studentId": null
+}

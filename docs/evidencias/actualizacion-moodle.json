@@ -1,0 +1,20 @@
+{
+  "course": "Metodologías Ágiles · Laboratorio",
+  "before": {
+    "grade": 0.0,
+    "average": 6.08,
+    "courseAverage": 7.59
+  },
+  "after": {
+    "grade": 3.0,
+    "average": 6.83,
+    "courseAverage": 7.71
+  },
+  "restored": {
+    "grade": 0.0,
+    "average": 6.08,
+    "courseAverage": 7.59
+  },
+  "changeSyncMs": 22757,
+  "restoreSyncMs": 35420
+}
