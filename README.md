@@ -1,0 +1,40 @@
+# UTAIA
+
+Sistema de seguimiento y analítica académica para la Universidad Técnica de Ambato. Incluye tableros, perfiles, alertas, recomendaciones, informes PDF, auditoría, un cliente Moodle REST y UTAIA Assistant.
+
+## Inicio en Windows
+
+Desde la raíz del proyecto, con PowerShell 7, .NET 10, Node 24 y Python 3.13:
+
+~~~powershell
+.\scripts\setup.ps1 -WithBrowser
+.\scripts\start.ps1
+~~~
+
+Abre [UTAIA local](http://127.0.0.1:5187). En la pantalla de inicio de sesión, **Explorar como docente** abre los datos ficticios. Para obtener la contraseña inicial de administración en una terminal privada, ejecuta **scripts/demo-password.ps1**. La cuenta es **admin@utaia.demo**. Detén la aplicación con **scripts/stop.ps1** o Ctrl+C en su terminal.
+
+Si ya hay una instancia de Ollama, usa **ollama pull qwen3:4b-instruct**. En Windows también puedes pasar la ruta del ejecutable portátil mediante **-PortableOllama**. El agente respeta el contexto de cada curso y usa exclusivamente herramientas académicas de lectura. La aplicación continúa operativa si el modelo está apagado.
+
+Usa **scripts/start.ps1 -GatewayPort 5190** para iniciar también la puerta de enlace .NET/YARP. Para la topología distribuida, ejecuta **scripts/start.ps1 -Distributed -Port 5192 -GatewayPort 5189**. El primer puerto identifica el servicio de identidad y los cinco siguientes corresponden a académico, Moodle, alertas, informes y auditoría. Accede a la aplicación por el puerto de la puerta de enlace. **-RecordNetwork** registra los destinos HTTP del asistente durante las pruebas.
+
+## Moodle
+
+En administración, abre **Configuración Moodle**, registra la URL y un token de servicio REST con alcance limitado y verifica la conexión. La variable **UTAIA_MOODLE_ALLOWED** admite las URL base autorizadas separadas por punto y coma. El valor local predeterminado es **http://127.0.0.1:8080**. Después de sincronizar, asigna el curso a un docente en **Usuarios y permisos**. Los datos ficticios incluidos en UTAIA se muestran con su propia etiqueta de origen.
+
+La [guía de Moodle](docs/MOODLE.md) detalla las capacidades del servicio y el laboratorio. [Entrega y evidencias](docs/ENTREGA_FINAL.md) documenta qué se probó en este entorno.
+
+## Pruebas
+
+~~~powershell
+.\scripts\test.ps1
+.\scripts\test.ps1 -WithBrowser -Port 5187
+python .\scripts\verificar.py --url http://127.0.0.1:5187 --moodle --ia
+~~~
+
+La prueba de aceptación escribe solo en el registro y los datos sintéticos de la instalación de demostración. Las opciones Moodle e IA requieren sus servicios activos. OpenAPI está disponible en **/api/openapi/v1.json** en la demostración.
+
+## Despliegue
+
+Los perfiles locales usan SQLite o conexiones de SQL Server configuradas por servicio. Para un laboratorio con Docker, configura un archivo **.env** a partir de **.env.example** y ejecuta **docker compose up --build -d**. Descarga el modelo con **docker compose exec ollama ollama pull qwen3:4b-instruct** y visita **https://localhost:8443** desde una máquina que confíe en el certificado local de Caddy. Las redes internas aíslan las bases de datos, Ollama y FastAPI de la interfaz pública.
+
+El despliegue institucional requiere cuentas SQL de alcance limitado, certificado institucional y un servicio web Moodle autorizado. Los originales de los Sprints están en [docs/originales](docs/originales). El diseño y la operación se describen en [Arquitectura y API](docs/ARQUITECTURA.md).

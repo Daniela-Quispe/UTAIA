@@ -1,0 +1,47 @@
+export interface Page<T> { items:T[]; total:number; page:number; size:number }
+export interface AuthUser { id:number; name:string; email:string; role:'Administrador'|'Docente'; active:boolean; settings?:{density?:string} }
+export interface Course { id:number; name:string; code:string; category:string; period:string; demo:boolean; synced?:string; lastAttempt?:string; partial:boolean; students?:number; moodleLink?:string }
+export interface Notice { source:string; synced?:string; partial:boolean; stale:boolean; warnings:string[] }
+export interface Student { id:number; name:string; academicCode:string; active:boolean; hasPhoto:boolean }
+export interface Trend { date:string; value:number; count:number; activity:string }
+export interface Bucket { range:string; count:number }
+export interface Metrics { students:number; graded:number; withoutGrade:number; average:number|null; scale:number; evaluated:number; activities:number;
+  progress:number|null; completed:number|null; pending:number|null; completionCoverage:number; completionExpected:number; activeAlerts:number;
+  distribution:Bucket[]; trend:Trend[]; data:Notice; method:string }
+export interface AlertEvidence { activityId?:number; activity:string; value:number; date?:string; indicator:string }
+export interface Alert { id:string; studentId:number; student?:string; kind:string; rule:string; state:string; activity:string;
+  activityId?:number; indicator:string; observed:number; threshold:number; date:string; evidenceDate?:string; evidence:AlertEvidence[] }
+export interface Rule { kind:string; active:boolean; threshold:number; name:string; unit:string; max:number }
+export interface ActivityMetric { id:number; name:string; type:string; average:number|null; gradeCount:number; complete:number|null;
+  completionCount:number; pending:number|null; ungraded:number|null; date?:string; insufficient:boolean; low:boolean; scoreMax:number|null }
+export interface Activity { id:number; name:string; type:string; due?:string; trackCompletion:boolean; scaleType:string; max:number|null;
+  min:number; stats:ActivityMetric; moodleLink?:string }
+export interface Grade { studentId:number; student:string; activityId:number; activity:string; grade:number|null; displayGrade:string; max:number|null;
+  state:string; date?:string; official:boolean }
+export interface Timeline { id:number; name:string; type:string; grade:number|null; displayGrade:string; max:number|null; min:number; date?:string;
+  due?:string; state:string; complete:boolean|null; submitted:boolean|null; gradeKnown:boolean; scaleType:string; moodleLink?:string }
+export interface Profile { student:Student; course:Course; average:number|null; scale:number; official?:{grade:number|null;max:number|null}; activities:Timeline[];
+  trend:Trend[]; states:Record<string,number>; alerts:Alert[]; recommendations:Recommendation[]; data:Notice; moodleLink?:string }
+export interface Recommendation { id:string; studentId?:number; activity:string; action:string; objective:string; evidence:{
+  activity:string; indicator:string; value:number; unit:string; date:string; source:string; alertId?:string
+}; state:string; observations:string; history:{date:string;state:string;by:number;observations:string;action:string}[]; origin:string; date:string }
+export interface Group { items:ActivityMetric[]; trend:Trend[]; scale:number; lowThreshold:number; minimumGrades:number; data:Notice; distribution:Bucket[];
+  students:number; heatmap:{id:number;name:string;average:number|null;coverage:number;completion:number|null}[] }
+export interface Report { id:string; title:string; date:string; studentId?:number }
+export interface ReportDetail extends Report { payload:{course:string; period:string; student?:string; generated:string; data:Notice; metrics:Metrics;
+  findings:string[]; alerts:string[]; recommendations:string[]; trend:Trend[]} }
+export interface MoodleState { url?:string; name?:string; version?:string; configured:boolean; status:string; checkedAt?:string;
+  intervalMinutes:number; functions:string[]; required:string[]; optional:string[] }
+export interface SyncRun { id:string; courseId?:number; accountId?:number; started:string; finished?:string; status:string; stage:string;
+  processed:number; total:number; created:number; updated:number; skipped:number; students:number; grades:number; durationMs?:number; errors:string[] }
+export interface AuditRow { id:number; accountId?:number; user:string; courseId?:number; type:string; result:string; detail:string; durationMs:number; date:string }
+export interface AgentHealth { available:boolean; model:string; message:string }
+export type Cell = string|number|boolean|null
+export interface Evidence { id:string; label:string; value:Cell|Record<string,Cell>; source:string; updated?:string }
+export interface Answer { answer:string; facts:Evidence[]; inferences:{text:string;evidence:string[]}[];
+  recommendations:{text:string;evidence:string[]}[]; uncertainty?:string; sources:{source:string;updated?:string;partial:boolean}[];
+  evidence:Evidence[]; tools:{name:string;ok:boolean;durationMs:number;evidenceCount:number}[];
+  tables:{title:string;rows:Record<string,Cell>[]}[]; charts:{title:string;unit:string;series:{label:string;value:number}[]}[];
+  model:string; courseId:number; studentId?:number }
+export interface Chat { id:string; courseId:number; studentId?:number; title:string; updated:string }
+export interface Message { id:string; question:string; response:Answer; date:string }

@@ -1,0 +1,133 @@
+import { useState } from 'react'
+import { useSearchParams, Link } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { ArrowRight, Bell, Check, ClipboardList, Download, FileText, RefreshCw, Settings2, Sparkles } from 'lucide-react'
+import { date, num, params, useApi, write } from './api'
+import { CoursePicker, coursePath, useCourse } from './App'
+import { Chart, profileLink } from './Academic'
+import { Avatar, Busy, Card, Dialog, Empty, ErrorBox, Feedback, Heading, Loading, Pager, Source, statusTone, Table, Tag } from './ui'
+import type { Alert, Notice, Page, Recommendation, Report, ReportDetail, Rule, Student } from './types'
+
+export function Alerts() {
+  const selection=useCourse(), c=selection.course, prefix=c?'/cursos/'+c.id+'/alertas':undefined
+  const [search]=useSearchParams(), studentId=Number(search.get('estudiante'))||undefined
+  const [status,setStatus]=useState('Vigente'),[kind,setKind]=useState(''),[page,setPage]=useState(1)
+  const [detail,setDetail]=useState<Alert|null>(null),[settings,setSettings]=useState(search.get('reglas')==='true'),[message,setMessage]=useState(''),[error,setError]=useState<unknown>(),[busy,setBusy]=useState(false)
+  const res=useApi<Page<Alert>&{data:Notice}>(prefix?prefix+params({state:status,kind,page,size:12,studentId}):undefined)
+  const rules=useApi<Rule[]>(prefix?prefix+'/reglas':undefined)
+  const cache=useQueryClient()
+  async function update(path:string,method:string,body?:unknown) {
+    setError(undefined);setMessage('');setBusy(true)
+    try {
+      const response=await write<{message?:string}>(path,method,body)
+      setMessage(response?.message||'Cambios guardados.')
+      setDetail(null);setSettings(false);await cache.invalidateQueries({queryKey:['api']})
+    } catch(e){setError(e)} finally{setBusy(false)}
+  }
+  return <><Heading title="Alertas académicas" description="Revisa señales verificables y decide cómo darles seguimiento." actions={<CoursePicker value={{...selection,select(id){setPage(1);selection.select(id)}}}/>}/>
+    <div className="filters"><select aria-label="Estado de la alerta" value={status} onChange={e=>{setStatus(e.target.value);setPage(1)}}><option value="">Todos los estados</option>
+      {['Vigente','Revisada','Descartada','Resuelta'].map(x=><option key={x}>{x}</option>)}</select>
+      <select aria-label="Regla" value={kind} onChange={e=>{setKind(e.target.value);setPage(1)}}><option value="">Todas las reglas</option>{rules.data?.map(r=><option key={r.kind} value={r.kind}>{r.name}</option>)}</select>
+      <button className="button secondary" disabled={!prefix||busy} onClick={()=>setSettings(true)}><Settings2 size={16}/>Configurar reglas</button>
+      <button className="button secondary" disabled={!prefix||busy} onClick={()=>update(prefix+'/evaluar','POST')}><RefreshCw size={15}/>Evaluar reglas</button></div>
+    {error!==undefined&&<ErrorBox error={error}/>}
+    {message&&<Feedback>{message}</Feedback>}
+    {!c&&!selection.list.isPending?<Card><Empty title="Aún no hay cursos"/></Card>:res.isPending?<Loading/>:res.isError?<ErrorBox error={res.error}/>:<Card title="Señales del curso" description={res.data.total+' alertas con estos filtros'}>
+      {res.data.items.length?<Table head={['Estudiante','Regla y evidencia','Valor','Estado','Fecha','']}>{res.data.items.map(a=><tr key={a.id}>
+        <td><span className="person-cell"><Avatar name={a.student||'Estudiante'}/><Link to={profileLink(c!.id,a.studentId)}>{a.student||'Estudiante'}</Link></span></td>
+        <td><strong>{a.rule}</strong><small>{a.activity}</small></td><td>{num(a.observed)}</td><td><Tag tone={statusTone(a.state)}>{a.state}</Tag></td><td>{date(a.date)}</td>
+        <td><button className="button subtle" onClick={()=>setDetail(a)}>Ver evidencia <ArrowRight size={14}/></button></td></tr>)}</Table>:<Empty title="Sin alertas para esta selección"/>}
+      <Pager page={page} size={res.data.size} total={res.data.total} set={setPage}/><Source data={res.data.data}/>
+    </Card>}
+    {settings&&<Dialog title="Reglas del curso" close={()=>setSettings(false)}>{rules.isPending?<Loading/>:rules.isError?<ErrorBox error={rules.error}/>:<form className="form" onSubmit={e=>{
+      e.preventDefault();if(!prefix||!rules.data)return;const f=new FormData(e.currentTarget)
+      void update(prefix+'/reglas','PUT',rules.data.map(r=>({kind:r.kind,threshold:Number(f.get(r.kind)),active:f.get(r.kind+'-enabled')==='on'})))
+    }}>
+      {rules.data?.map(r=><div className="rule-edit" key={r.kind}><label className="tick"><input type="checkbox" defaultChecked={r.active} name={r.kind+'-enabled'}/>{r.name}</label>
+        <label>{r.unit}<input aria-label={'Umbral '+r.name} name={r.kind} type="number" min=".1" step=".1" max={r.max} defaultValue={r.threshold} required/></label></div>)}
+      {error!==undefined&&<ErrorBox error={error}/>}<button className="button primary" disabled={busy}>{busy?<Busy>Guardando reglas</Busy>:'Guardar reglas'}</button></form>}</Dialog>}
+    {detail&&<Dialog title={detail.rule} close={()=>setDetail(null)}>
+      <p>{detail.student} · {detail.activity}</p><div className="evidence-summary"><span>{detail.indicator}</span><strong>{num(detail.observed)}</strong><span>Umbral {num(detail.threshold)}</span></div>
+      <Table head={['Actividad','Indicador','Valor','Fecha']}>{detail.evidence.map((e,i)=><tr key={i}><td>{e.activity}</td><td>{e.indicator}</td><td>{num(e.value)}</td><td>{date(e.date)}</td></tr>)}</Table>
+      {res.data?.data&&<Source data={res.data.data}/>}
+      {error!==undefined&&<ErrorBox error={error}/>}
+      <div className="dialog-actions"><button className="button secondary" disabled={busy} onClick={()=>update('/alertas/'+detail.id+'/estado','PATCH',{state:'Descartada'})}>Descartar</button>
+        <button className="button primary" disabled={busy} onClick={()=>update('/alertas/'+detail.id+'/estado','PATCH',{state:'Revisada'})}><Check size={16}/>Marcar revisada</button></div>
+    </Dialog>}
+  </>
+}
+export function Recommendations() {
+  const selection=useCourse(), c=selection.course, [search]=useSearchParams(), sid=Number(search.get('estudiante'))||undefined
+  const prefix=c?'/cursos/'+c.id+'/recomendaciones':undefined
+  const [state,setState]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<Recommendation|null>(null)
+  const [error,setError]=useState<unknown>(),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
+  const result=useApi<Page<Recommendation>&{data:Notice}>(prefix?prefix+params({page,size:10,state,studentId:sid}):undefined)
+  const assistant=useApi<{available:boolean}>('/agente/estado')
+  const [assisted,setAssisted]=useState(false)
+  async function update(path:string, method:string, body:unknown) {
+    setBusy(true);setError(undefined);setMessage('')
+    try {
+      const response=await write<{message?:string}>(path,method,body)
+      setMessage(response?.message||'Revisión guardada.');setSelected(null);await result.refetch()
+    } catch(e){setError(e)} finally{setBusy(false)}
+  }
+  return <><Heading title="Recomendaciones" description="Revisa propuestas de apoyo vinculadas con indicadores del curso." actions={<CoursePicker value={{...selection,select(id){setPage(1);selection.select(id)}}}/>}/>
+    <div className="filters"><select aria-label="Estado" value={state} onChange={e=>{setState(e.target.value);setPage(1)}}><option value="">Todos los estados</option>
+      {['Propuesta','Aceptada','Ajustada','Descartada'].map(x=><option key={x}>{x}</option>)}</select>
+      <label className="tick"><input type="checkbox" disabled={!assistant.data?.available} checked={assisted} onChange={e=>setAssisted(e.target.checked)}/>Con apoyo de IA</label>
+      <button className="button primary" disabled={!prefix||busy} onClick={()=>update(prefix+'/generar'+params({asistida:assisted}),'POST',{studentId:sid})}>{busy?<Busy>Generando</Busy>:<><Sparkles size={16}/>Generar propuestas</>}</button></div>
+    {message&&<Feedback>{message}</Feedback>}{error!==undefined&&<ErrorBox error={error}/>}
+    {!c&&!selection.list.isPending?<Card><Empty title="Aún no hay cursos"/></Card>:result.isPending?<Loading/>:result.isError?<ErrorBox error={result.error}/>:<>
+      {!result.data.items.length?<Card><Empty title="Aún no hay propuestas" message="Genera propuestas a partir de los indicadores y alertas disponibles."/></Card>:<div className="recommendations-list">
+        {result.data.items.map(r=><Card key={r.id}><div className="recommend-heading"><span className="metric-icon gold"><Sparkles size={19}/></span><div><h2>{r.activity}</h2><small>{r.origin} · {date(r.date)}</small></div><Tag tone={statusTone(r.state)}>{r.state}</Tag></div>
+          <p>{r.action}</p><div className="rec-evidence"><ClipboardList size={17}/><span>{r.evidence.indicator} <strong>{num(r.evidence.value)} {r.evidence.unit}</strong> · {date(r.evidence.date)}</span></div>
+          <p className="muted">Objetivo: {r.objective}</p><div className="card-bottom">{r.studentId&&<Link to={profileLink(c!.id,r.studentId)}>Perfil del estudiante</Link>}
+            <button className="button secondary" onClick={()=>setSelected(r)}>Revisar propuesta <ArrowRight size={14}/></button></div></Card>)}
+      </div>}
+      <Pager page={page} size={result.data.size} total={result.data.total} set={setPage}/><Source data={result.data.data}/>
+    </>}
+    {selected&&<Dialog title="Revisar propuesta" close={()=>setSelected(null)}><form className="form" onSubmit={e=>{
+      e.preventDefault();const f=new FormData(e.currentTarget)
+      void update('/recomendaciones/'+selected.id+'/estado','PATCH',{state:f.get('state'),action:f.get('action'),observations:f.get('observations')})
+    }}>
+      <label>Acción<textarea name="action" rows={5} defaultValue={selected.action} maxLength={1200} required/></label>
+      <label>Resultado de la revisión<select name="state" defaultValue="Aceptada"><option>Aceptada</option><option>Ajustada</option><option>Descartada</option></select></label>
+      <label>Observaciones<textarea name="observations" rows={3} maxLength={1200} defaultValue={selected.observations}/></label>
+      <div className="evidence-summary"><span>{selected.evidence.indicator}</span><strong>{num(selected.evidence.value)} {selected.evidence.unit}</strong><span>{selected.evidence.source} · {date(selected.evidence.date)}</span></div>
+      {selected.history.length>0&&<details><summary>Historial de revisión</summary><ul>{selected.history.map((h,i)=><li key={i}>{h.state} · {date(h.date,true)}{h.observations&&' · '+h.observations}</li>)}</ul></details>}
+      {error!==undefined&&<ErrorBox error={error}/>}<button className="button primary" disabled={busy}>{busy?<Busy>Guardando</Busy>:'Guardar revisión'}</button>
+    </form></Dialog>}
+  </>
+}
+export function Reports() {
+  const selection=useCourse(),c=selection.course,[search]=useSearchParams(),init=search.get('estudiante')||''
+  const [student,setStudent]=useState(init),[page,setPage]=useState(1),[selected,setSelected]=useState<string>(),[error,setError]=useState<unknown>(),[busy,setBusy]=useState(false)
+  const prefix=c?'/cursos/'+c.id:undefined
+  const reports=useApi<Page<Report>>(prefix?prefix+'/informes'+params({page,size:12,studentId:student}):undefined)
+  const people=useApi<Page<Student>>(prefix?prefix+'/estudiantes?size=100':undefined)
+  const preview=useApi<ReportDetail>(selected?'/informes/'+selected:undefined)
+  async function create(){
+    if(!prefix)return
+    setBusy(true);setError(undefined)
+    try{const r=await write<Report>(prefix+'/informes','POST',{studentId:student?Number(student):null});await reports.refetch();setSelected(r.id)}
+    catch(e){setError(e)}finally{setBusy(false)}
+  }
+  return <><Heading title="Informes" description="Consulta, genera y descarga informes académicos en PDF." actions={<CoursePicker value={{...selection,select(id){setStudent('');setPage(1);setSelected(undefined);selection.select(id)}}}/>}/>
+    <div className="filters"><select aria-label="Tipo de informe" value={student} onChange={e=>{setStudent(e.target.value);setPage(1)}}><option value="">Informe del curso</option>
+      {people.data?.items.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>
+      <button className="button primary" disabled={!prefix||busy} onClick={create}>{busy?<Busy>Generando</Busy>:<><FileText size={17}/>Generar informe</>}</button></div>
+    {error!==undefined&&<ErrorBox error={error}/>}
+    {!c&&!selection.list.isPending?<Card><Empty title="Aún no hay cursos"/></Card>:reports.isPending?<Loading/>:reports.isError?<ErrorBox error={reports.error}/>:<Card title="Informes generados">
+      {!reports.data.items.length?<Empty title="Aún no hay informes" message="Genera un PDF para el curso o un estudiante."/>:
+        <Table head={['Informe','Generado','Vista previa','Archivo']}>{reports.data.items.map(r=><tr key={r.id}><td><strong>{r.title}</strong></td><td>{date(r.date,true)}</td>
+          <td><button className="button subtle" onClick={()=>setSelected(r.id)}>Abrir informe</button></td><td><a className="button secondary" href={'/api/informes/'+r.id+'/descarga'}><Download size={15}/>PDF</a></td></tr>)}</Table>}
+      <Pager page={page} size={reports.data.size} total={reports.data.total} set={setPage}/></Card>}
+    {selected&&<Dialog title={preview.data?.title||'Informe académico'} close={()=>setSelected(undefined)}>{preview.isPending?<Loading/>:preview.isError?<ErrorBox error={preview.error}/>:preview.data&&<>
+      <div className="preview-top"><div><strong>{preview.data.payload.course}</strong><span>{preview.data.payload.period}</span></div><a className="button primary" href={'/api/informes/'+selected+'/descarga'}><Download size={15}/>Descargar PDF</a></div>
+      <Source data={preview.data.payload.data}/><div className="report-metrics"><span>Promedio {num(preview.data.payload.metrics.average)} / 10</span><span>{preview.data.payload.metrics.graded} estudiantes con notas</span></div>
+      <Chart data={preview.data.payload.trend} id="report"/>
+      {(['findings','alerts','recommendations'] as const).map((k,i)=><section key={k} className="report-block"><h3>{['Hallazgos','Alertas','Recomendaciones'][i]}</h3>
+        {preview.data.payload[k].length?<ul>{preview.data.payload[k].map((x,n)=><li key={n}>{x}</li>)}</ul>:<p>Sin elementos registrados.</p>}</section>)}
+    </>}</Dialog>}
+  </>
+}

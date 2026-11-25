@@ -1,0 +1,152 @@
+name: utaia
+x-api-service: &api-service
+  build:
+    context: .
+    dockerfile: infrastructure/docker/Dockerfile.api
+    target: api
+  environment: &api-environment
+    ASPNETCORE_URLS: http://+:5187
+    UTAIA_TRUST_REVERSE_PROXY: "1"
+    UTAIA_REQUIRE_HTTPS: "1"
+    UTAIA_WEB_ORIGINS: https://localhost:8443;https://127.0.0.1:8443
+    UTAIA_JWT_KEY: ${UTAIA_JWT_KEY:?define UTAIA_JWT_KEY}
+    UTAIA_ADMIN_EMAIL: ${UTAIA_ADMIN_EMAIL:-admin@utaia.local}
+    UTAIA_ADMIN_PASSWORD: ${UTAIA_ADMIN_PASSWORD:?define UTAIA_ADMIN_PASSWORD}
+    UTAIA_AGENT_KEY: ${UTAIA_AGENT_KEY:?define UTAIA_AGENT_KEY}
+    UTAIA_MOODLE_ALLOWED: ${UTAIA_MOODLE_ALLOWED:-https://moodle.invalid}
+    UTAIA_ASSISTANT_URL: http://assistant:8000
+    UTAIA_DATA_DIR: /data
+    ConnectionStrings__Identity: Server=sql;Database=UTAIA_Identity;User ID=sa;Password=${SQL_PASSWORD:?define SQL_PASSWORD};Encrypt=True;TrustServerCertificate=True
+    ConnectionStrings__Academic: Server=sql;Database=UTAIA_Academic;User ID=sa;Password=${SQL_PASSWORD};Encrypt=True;TrustServerCertificate=True
+    ConnectionStrings__Alerts: Server=sql;Database=UTAIA_Alerts;User ID=sa;Password=${SQL_PASSWORD};Encrypt=True;TrustServerCertificate=True
+    ConnectionStrings__Reports: Server=sql;Database=UTAIA_Reports;User ID=sa;Password=${SQL_PASSWORD};Encrypt=True;TrustServerCertificate=True
+    ConnectionStrings__Moodle: Server=sql;Database=UTAIA_Moodle;User ID=sa;Password=${SQL_PASSWORD};Encrypt=True;TrustServerCertificate=True
+    ConnectionStrings__Audit: Server=sql;Database=UTAIA_Audit;User ID=sa;Password=${SQL_PASSWORD};Encrypt=True;TrustServerCertificate=True
+  volumes: [api-data:/data]
+  networks: [internal]
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://localhost:5187/api/health"]
+    interval: 8s
+    timeout: 4s
+    retries: 12
+services:
+  gateway:
+    image: caddy:2.10.2-alpine
+    ports: ["127.0.0.1:8443:443"]
+    volumes:
+      - ./infrastructure/docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - gateway-data:/data
+    depends_on: [gateway-net]
+    networks: [web, internal]
+    restart: unless-stopped
+  gateway-net:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.api
+      target: gateway
+    environment:
+      ASPNETCORE_URLS: http://+:5190
+      UTAIA_GATEWAY_API: http://api:5187
+      UTAIA_GATEWAY_ACADEMIC: http://academic:5187
+      UTAIA_GATEWAY_MOODLE: http://moodle:5187
+      UTAIA_GATEWAY_ALERTS: http://alerts:5187
+      UTAIA_GATEWAY_REPORTS: http://reports:5187
+      UTAIA_GATEWAY_AUDIT: http://audit:5187
+      UTAIA_JWT_KEY: ${UTAIA_JWT_KEY}
+      UTAIA_STATIC: /app/wwwroot
+    depends_on: [api, academic, moodle, alerts, reports, audit]
+    networks: [internal]
+    restart: unless-stopped
+  api:
+    <<: *api-service
+    environment:
+      <<: *api-environment
+      UTAIA_SERVICE: identity
+    depends_on:
+      sql:
+        condition: service_healthy
+  academic:
+    <<: *api-service
+    environment:
+      <<: *api-environment
+      UTAIA_SERVICE: academic
+    depends_on:
+      api:
+        condition: service_healthy
+  moodle:
+    <<: *api-service
+    environment:
+      <<: *api-environment
+      UTAIA_SERVICE: moodle
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [internal, moodle-egress]
+  alerts:
+    <<: *api-service
+    environment:
+      <<: *api-environment
+      UTAIA_SERVICE: alerts
+    depends_on:
+      api:
+        condition: service_healthy
+  reports:
+    <<: *api-service
+    environment:
+      <<: *api-environment
+      UTAIA_SERVICE: reports
+    depends_on:
+      api:
+        condition: service_healthy
+  audit:
+    <<: *api-service
+    environment:
+      <<: *api-environment
+      UTAIA_SERVICE: audit
+    depends_on:
+      api:
+        condition: service_healthy
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SQL_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 12s
+      timeout: 7s
+      retries: 12
+    volumes: [sql-data:/var/opt/mssql]
+    networks: [internal]
+    restart: unless-stopped
+  assistant:
+    build: ./ai-service
+    environment:
+      UTAIA_BACKEND_URL: http://gateway-net:5190
+      UTAIA_OLLAMA_URL: http://ollama:11434
+      UTAIA_MODEL: ${UTAIA_MODEL:-qwen3:4b-instruct}
+      UTAIA_AGENT_KEY: ${UTAIA_AGENT_KEY}
+    networks: [internal]
+    restart: unless-stopped
+  ollama:
+    image: ollama/ollama:0.40.14
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_CONTEXT_LENGTH: "4096"
+    volumes: [ollama-data:/root/.ollama]
+    networks: [internal, model-egress]
+    restart: unless-stopped
+networks:
+  web:
+  internal:
+    internal: true
+  moodle-egress:
+  model-egress:
+volumes:
+  gateway-data:
+  api-data:
+  sql-data:
+  ollama-data:

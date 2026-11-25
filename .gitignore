@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.runtime/
+node_modules/
+dist/
+bin/
+obj/
+.venv/
+__pycache__/
+.pytest_cache/
+playwright-report/
+test-results/
+*.db*
+*.user
+*.tsbuildinfo
+docs/originales/

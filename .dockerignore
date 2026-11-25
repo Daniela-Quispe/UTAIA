@@ -1,0 +1,12 @@
+.git
+.runtime
+docs
+**/node_modules
+**/dist
+**/bin
+**/obj
+**/.venv
+**/test-results
+**/__pycache__
+.env
+.env.*

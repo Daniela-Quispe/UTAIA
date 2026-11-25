@@ -1,0 +1,32 @@
+FROM node:24-bookworm-slim AS ui
+WORKDIR /frontend
+COPY frontend/package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY backend/UTAIA.Api/UTAIA.Api.csproj .
+RUN dotnet restore
+COPY backend/UTAIA.Api/ .
+RUN dotnet publish -c Release --no-restore -o /release
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS api
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends curl fonts-dejavu-core \
+  && rm -rf /var/lib/apt/lists/* && mkdir /data && chown app:app /data
+COPY --from=build /release/ .
+COPY --from=ui /frontend/dist ./wwwroot/
+USER app
+ENTRYPOINT ["dotnet","UTAIA.Api.dll"]
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS gateway-build
+WORKDIR /src
+COPY backend/UTAIA.Gateway/UTAIA.Gateway.csproj .
+RUN dotnet restore
+COPY backend/UTAIA.Gateway/ .
+RUN dotnet publish -c Release --no-restore -o /release
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS gateway
+WORKDIR /app
+COPY --from=gateway-build /release/ .
+COPY --from=ui /frontend/dist ./wwwroot/
+USER app
+ENTRYPOINT ["dotnet","UTAIA.Gateway.dll"]
