@@ -189,7 +189,7 @@ if (local)
         options.SwaggerEndpoint("/api/openapi/v1.json", $"UTAIA · {role}");
     });
 if (Serves("identity")) { api.MapAuth(); api.MapUsers(); }
-if (Serves("academic")) { api.MapAcademic(); api.MapAssistant(); }
+if (Serves("academic")) { api.MapAcademic(); api.MapEvaluation(); api.MapAssistant(); }
 if (Serves("moodle")) { api.MapMoodle(); api.MapMoodlePhoto(); }
 api.MapWorkflows(Serves("alerts"), Serves("academic"), Serves("reports"), Serves("audit"));
 app.MapFallback("/api/{**path}", () => Results.Problem(statusCode:404,detail:"Ruta de API no disponible."));

@@ -10,7 +10,8 @@ export interface Metrics { students:number; graded:number; withoutGrade:number; 
   distribution:Bucket[]; trend:Trend[]; data:Notice; method:string }
 export interface AlertEvidence { activityId?:number; activity:string; value:number; date?:string; indicator:string }
 export interface Alert { id:string; studentId:number; student?:string; kind:string; rule:string; state:string; activity:string;
-  activityId?:number; indicator:string; observed:number; threshold:number; date:string; evidenceDate?:string; evidence:AlertEvidence[] }
+  activityId?:number; indicator:string; observed:number; threshold:number; unit?:string; priority?:string; part?:number; hasPhoto?:boolean;
+  date:string; evidenceDate?:string; evidence:AlertEvidence[] }
 export interface Rule { kind:string; active:boolean; threshold:number; name:string; unit:string; max:number }
 export interface ActivityMetric { id:number; name:string; type:string; average:number|null; gradeCount:number; complete:number|null;
   completionCount:number; pending:number|null; ungraded:number|null; date?:string; insufficient:boolean; low:boolean; scoreMax:number|null }
@@ -20,8 +21,13 @@ export interface Grade { studentId:number; student:string; activityId:number; ac
   state:string; date?:string; official:boolean }
 export interface Timeline { id:number; name:string; type:string; grade:number|null; displayGrade:string; max:number|null; min:number; date?:string;
   due?:string; state:string; complete:boolean|null; submitted:boolean|null; gradeKnown:boolean; scaleType:string; moodleLink?:string }
+export interface EvaluationGrade { id:number; name:string; grade:number|null; max:number|null; points:number|null; contribution:number|null; weight:number|null; state:string; moodleLink?:string }
+export interface EvaluationScore { final:number|null; change:number|null; parts:{number:number;name:string; max:number|null;score:number|null;subtotal:number;complete:boolean;
+  components:{code:string;name:string;max:number|null;score:number|null;graded:number;expected:number;items:EvaluationGrade[]}[]}[] }
+export interface EvaluationBook { structured:boolean; group:{first:number|null;second:number|null;final:number|null;firstCount:number;secondCount:number;finalCount:number;students:number};
+  details:EvaluationScore|null; students:{id:number;name:string;first:number|null;second:number|null;final:number|null;change:number|null;pending:number;late:number}[]; data:Notice }
 export interface Profile { student:Student; course:Course; average:number|null; scale:number; official?:{grade:number|null;max:number|null}; activities:Timeline[];
-  trend:Trend[]; states:Record<string,number>; alerts:Alert[]; recommendations:Recommendation[]; data:Notice; moodleLink?:string }
+  trend:Trend[]; states:Record<string,number>; alerts:Alert[]; recommendations:Recommendation[]; data:Notice; moodleLink?:string; evaluation?:EvaluationScore }
 export interface Recommendation { id:string; studentId?:number; activity:string; action:string; objective:string; evidence:{
   activity:string; indicator:string; value:number; unit:string; date:string; source:string; alertId?:string
 }; state:string; observations:string; history:{date:string;state:string;by:number;observations:string;action:string}[]; origin:string; date:string }

@@ -8,10 +8,11 @@ using Utaia.Infrastructure;
 namespace Utaia.Application;
 
 public sealed record ReportPayload(string Course,string Period,string? Student,DateTime Generated,AcademicNotice Data,MetricSet Metrics,
-    string[] Findings,string[] Alerts,string[] Recommendations,TrendPoint[] Trend);
+    string[] Findings,string[] Alerts,string[] Recommendations,TrendPoint[] Trend,string? Teacher=null,ReportGrades? Grades=null);
+public sealed record ReportGrades(string[] Headers,string[][] Rows,string[] Notes);
 public sealed class ReportGenerator(Analytics analytics,AlertsDb alerts,AcademicDb academic,ReportsDb db)
 {
-    public async Task<Report> Generate(Course c,int? student,CancellationToken ct)
+    public async Task<Report> Generate(Course c,int? student,CancellationToken ct,string? teacher=null)
     {
         var data=await analytics.Load(c,ct,student);
         var active=alerts.Alerts.Where(x=>x.CourseId==c.Id&&(student==null||x.StudentId==student));
@@ -22,9 +23,32 @@ public sealed class ReportGenerator(Analytics analytics,AlertsDb alerts,Academic
         var group=Analytics.Group(data,7,student.HasValue?1:3);
         var findings=group.Where(x=>x.Average.HasValue).Take(5).Select(a=>$"{a.Name}: {a.Average:0.00} / 10 ({a.GradeCount} notas).").ToArray();
         var subject=student.HasValue?data.Students.Single().Name:null;
+        ReportGrades? grades=null;
+        if (data.Evaluation.Length>0)
+        {
+            string Grade(decimal? value) => value.HasValue ? value.Value.ToString("0.00") : "Pendiente";
+            if (student.HasValue && Evaluation.Individual(data,data.Students.Single()) is { } score)
+                grades=new(["Actividad","Nota / Escala","Aporte","Estado"],score.Parts.SelectMany(p=>p.Components.SelectMany(cc=>
+                    cc.Items.Select(a=>new [] {$"{p.Number}P {cc.Code} · {a.Name}", $"{Grade(a.Grade)} / {a.Max:0.##}",
+                        $"{Grade(a.Points)} / {a.Contribution:0.##}",a.State}))).ToArray(),
+                    score.Parts.Select(p=>$"{p.Name} · {Grade(p.Score)} / {p.Max:0.##}").Append($"Nota final · {Grade(score.Final)} / 10").ToArray());
+            else
+            {
+                var groupRows=Evaluation.Group(data);
+                grades=new(["Estudiante","Primer parcial","Segundo parcial","Nota final"],
+                    groupRows.Select(s=>new[] {s.Name,Grade(s.First),Grade(s.Second),Grade(s.Final)}).ToArray(),
+                    ["ACD · 4 puntos por parcial. APE y aprendizaje autónomo · 3 puntos cada uno.",
+                    "La nota final es el promedio de los dos parciales completos."]);
+            }
+        }
         var snapshot=new ReportPayload(c.Name,c.Period.Length>0?c.Period:"Sin período informado",subject,DateTime.UtcNow,data.Notice,metrics,
-            findings,notices.Select(a=>$"{AlertEngine.RuleName(a.Kind)} · {a.Activity} · {a.Observed:0.##} (umbral {a.Threshold:0.##}) · {a.State}").ToArray(),
-            rec.Select(r=>$"{r.Action} [{r.State}]").ToArray(),metrics.Trend);
+            findings,notices.Select(a=>
+            {
+                var unit=AlertEngine.RuleKinds.First(x=>x.Kind==a.Kind).Unit;
+                var evidence=Json.Read<EvidenceValue[]>(a.Evidence)??[];
+                return $"{AlertEngine.RuleName(a.Kind)} · {a.Activity} · {a.Observed:0.##} {unit} (umbral {a.Threshold:0.##} {unit}) · {a.State}. "
+                    +string.Join(" · ",evidence.Take(3).Select(x=>$"{x.Indicator} · {x.Activity} ({x.Date:dd/MM/yyyy})"));
+            }).ToArray(), rec.Select(r=>$"{r.Action} [{r.State}]").ToArray(),metrics.Trend,teacher,grades);
         var item=new Report { CourseId=c.Id, StudentId=student, Title=subject==null?$"Informe de {c.Name}":$"Informe de {subject}",Payload=Json.Write(snapshot) };
         db.Reports.Add(item);
         await db.SaveChangesAsync(ct);
@@ -59,6 +83,7 @@ public sealed class ReportGenerator(Analytics analytics,AlertsDb alerts,Academic
         Line(r.Course,title,ink,34);
         if(r.Student!=null) Line(r.Student,section,ink,22);
         Line(r.Period,body,gray,20);
+        if(r.Teacher is { Length:>0 }) Line($"Docente o responsable: {r.Teacher}",body,gray,18);
         Line($"Generado {Local(r.Generated)}  |  Datos {Local(r.Data.Synced)}",small,gray,17);
         Line($"Fuente: {r.Data.Source}",small,gray,19);
         if(r.Data.Partial||r.Data.Synced==null)
@@ -76,8 +101,14 @@ public sealed class ReportGenerator(Analytics analytics,AlertsDb alerts,Academic
             g.DrawString(metrics[i].Item2,section,red,new XPoint(x,y+46));
         }
         y+=91;
+        if(r.Grades!=null)
+        {
+            Block("Evaluación por parciales",r.Grades.Notes);
+            GradeTable(r.Grades);
+        }
         if(r.Trend.Length>0)
         {
+            if(y+178>781) Page();
             Line("Evolución del rendimiento",section,ink,25);
             var sample=r.Trend.TakeLast(12).ToArray();
             var axisY=y+104;
@@ -134,13 +165,13 @@ public sealed class ReportGenerator(Analytics analytics,AlertsDb alerts,Academic
                 y+=height;
             }
         }
-        IEnumerable<string> Wrap(string value,XFont font)
+        IEnumerable<string> Wrap(string value,XFont font,double? limit=null)
         {
             var line="";
             foreach(var word in value.Replace("\r"," ").Replace("\n"," ").Split(' ',StringSplitOptions.RemoveEmptyEntries))
             {
                 var combined=line.Length==0?word:$"{line} {word}";
-                if(g.MeasureString(combined,font).Width>w-88&&line.Length>0){yield return line; line=word;}
+                if(g.MeasureString(combined,font).Width>(limit??w-88)&&line.Length>0){yield return line; line=word;}
                 else line=combined;
             }
             if(line.Length>0) yield return line;
@@ -151,6 +182,39 @@ public sealed class ReportGenerator(Analytics analytics,AlertsDb alerts,Academic
             Line(label,section,red,22);
             foreach(var text in lines) Line(text,body,ink,16);
             y+=13;
+        }
+        void GradeTable(ReportGrades grades)
+        {
+            double[] fractions=[.38,.19,.18,.25];
+            double[] widths=fractions.Select(f=>(w-88)*f).ToArray();
+            void Header()
+            {
+                g.DrawRectangle(bg,44,y,w-88,20);
+                double x=48;
+                for(int i=0;i<grades.Headers.Length;i++)
+                {
+                    g.DrawString(grades.Headers[i],small,red,new XPoint(x,y+13));
+                    x+=widths[i];
+                }
+                y+=20;
+            }
+            if(y+45>781) Page();
+            Header();
+            foreach(var row in grades.Rows)
+            {
+                var cells=row.Select((value,i)=>Wrap(value,small,widths[i]-9).ToArray()).ToArray();
+                var height=Math.Max(18,cells.Max(x=>x.Length)*12+6);
+                if(y+height>781){Page();Header();}
+                double x=48;
+                for(int i=0;i<cells.Length;i++)
+                {
+                    for(int j=0;j<cells[i].Length;j++) g.DrawString(cells[i][j],small,ink,new XPoint(x,y+12+j*12));
+                    x+=widths[i];
+                }
+                y+=height;
+                g.DrawLine(new XPen(XColor.FromArgb(236,229,229)),44,y,w-44,y);
+            }
+            y+=16;
         }
     }
 

@@ -28,6 +28,7 @@ public sealed class AcademicDb(DbContextOptions<AcademicDb> options) : DbContext
     public DbSet<ImportedTeacher> ImportedTeachers => Set<ImportedTeacher>();
     public DbSet<Activity> Activities => Set<Activity>();
     public DbSet<ActivityRecord> Records => Set<ActivityRecord>();
+    public DbSet<EvaluationSchema> Evaluations => Set<EvaluationSchema>();
     public DbSet<Recommendation> Recommendations => Set<Recommendation>();
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<Exchange> Exchanges => Set<Exchange>();
@@ -58,6 +59,9 @@ public sealed class AcademicDb(DbContextOptions<AcademicDb> options) : DbContext
         m.Entity<ActivityRecord>().HasOne<Enrollment>().WithMany()
             .HasForeignKey(x => new { x.CourseId, x.StudentId }).OnDelete(DeleteBehavior.NoAction);
         m.Entity<AnalysisSettings>().HasKey(x => x.CourseId);
+        m.Entity<EvaluationSchema>().HasKey(x => x.CourseId);
+        m.Entity<EvaluationSchema>().Property(x => x.CourseId).ValueGeneratedNever();
+        m.Entity<EvaluationSchema>().HasOne<Course>().WithMany().HasForeignKey(x => x.CourseId);
         m.Entity<AnalysisSettings>().Property(x => x.CourseId).ValueGeneratedNever();
         m.Entity<Recommendation>().Property(x => x.Key).HasMaxLength(120);
         m.Entity<Recommendation>().HasIndex(x => new { x.CourseId, x.Key }).IsUnique();

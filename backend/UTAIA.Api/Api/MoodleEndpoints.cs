@@ -61,6 +61,36 @@ public static class MoodleEndpoints
     }
     public static void MapMoodlePhoto(this RouteGroupBuilder api)
     {
+        var scopes = api.MapGroup("/cursos/{id:int}").RequireAuthorization().WithTags("Moodle por curso");
+        scopes.MapPost("/sincronizar",async (int id,ClaimsPrincipal user,Access access,MoodleImport import,MoodleDb db,CancellationToken ct) =>
+        {
+            var course=await access.Course(user,id,ct);
+            var settings=await import.Settings(ct);
+            if(course.Demo || course.Origin!=settings.Url)
+                throw new ApiError(422,"Selecciona un curso de la instancia Moodle conectada.");
+            await SyncWorker.Queue.WaitAsync(ct);
+            try
+            {
+                var running=await db.Runs.FirstOrDefaultAsync(x=>x.Status=="En cola" || x.Status=="En curso",ct);
+                if(running!=null && running.CourseId!=id)
+                    throw new ApiError(409,"Ya se está sincronizando otro curso. Vuelve a intentarlo al finalizar.");
+                if(running==null)
+                {
+                    running=new SyncRun {CourseId=id,AccountId=Access.UserId(user)};
+                    db.Runs.Add(running);
+                    await db.SaveChangesAsync(ct);
+                }
+                return Results.Accepted($"/api/cursos/{id}/sincronizaciones/{running.Id}",PublicRun(running));
+            }
+            finally { SyncWorker.Queue.Release(); }
+        });
+        scopes.MapGet("/sincronizaciones/{runId:guid}", async (int id,Guid runId,ClaimsPrincipal user,Access access,MoodleDb db,CancellationToken ct) =>
+        {
+            await access.Course(user,id,ct);
+            var run=await db.Runs.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==runId && x.CourseId==id,ct)
+                ?? throw new ApiError(404,"La sincronización no pertenece a este curso.");
+            return PublicRun(run);
+        });
         api.MapGet("/cursos/{id:int}/estudiantes/{studentId:int}/foto", async (HttpContext ctx,int id,int studentId,Access access,MoodleDb settings,MoodleClient moodle,CancellationToken ct) =>
         {
             var course=await access.Course(ctx.User,id,ct);

@@ -5,8 +5,9 @@ import { Activity as ActivityIcon, ArrowRight, Bell, BookOpen, CalendarDays, Cha
   ExternalLink, Grid2X2, List, Search, Sparkles, TrendingUp, Users } from 'lucide-react'
 import { date, labelType, num, params, shortDate, useApi, write } from './api'
 import { CoursePicker, coursePath, useCourse, useUser } from './App'
+import { EvaluationSummary, MoodleSync, PartialBreakdown, gradePoint } from './Evaluation'
 import { Avatar, Card, Dialog, Empty, ErrorBox, Heading, Loading, Pager, Source, statusTone, Table, Tag } from './ui'
-import type { Activity, Alert, Bucket, Course, Grade, Group, Metrics, Notice, Page, Profile, Student, Trend } from './types'
+import type { Activity, Alert, Bucket, Course, EvaluationBook, Grade, Group, Metrics, Notice, Page, Profile, Student, Trend } from './types'
 
 export const photo = (course:number,student:Student) => student.hasPhoto?'/api/cursos/'+course+'/estudiantes/'+student.id+'/foto':undefined
 export const profileLink = (course:number,student:number) => '/cursos/'+course+'/estudiantes/'+student
@@ -54,7 +55,7 @@ export function Dashboard() {
   const alerts=useApi<Page<Alert>>(c?'/cursos/'+c.id+'/alertas?state=Vigente&size=3':undefined)
   const m=metrics.data
   return <>
-    <Heading title="Vista general" description="Sigue el rendimiento y las señales académicas de tus cursos." actions={<CoursePicker value={selection}/>}/>
+    <Heading title="Vista general" description="Sigue el rendimiento y las señales académicas de tus cursos." actions={<><MoodleSync course={c} key={c?.id}/><CoursePicker value={selection}/></>}/>
     {selection.list.isPending?<Loading/>:selection.list.isError?<ErrorBox error={selection.list.error}/>:!c?<Card><Empty title="Aún no hay cursos" message="Los cursos asignados aparecerán en este espacio." /></Card>:<>
       <section className="hero" aria-label="Curso seleccionado">
         <div className="hero-text"><div className="hero-kicker"><span/><span>{querySource(c)}</span></div>
@@ -68,6 +69,7 @@ export function Dashboard() {
           ? <Card><Empty title="Datos insuficientes" message="La fuente aún no ofrece calificaciones ni finalización para este curso."/><Source data={m.data}/></Card>
           : <>
         <SummaryCards m={m}/>
+        <EvaluationSummary course={c}/>
         <div className="dashboard-grid">
           <Card title="Evolución del rendimiento" description="Promedio por evaluación · escala de 0 a 10" actions={<span className="chart-legend"><i/> Promedio</span>}>
             <Chart data={m.trend}/>{m.trend.length>0&&<div className="chart-footer"><span><CalendarDays size={14}/> {m.trend.length} evaluaciones con fecha</span><Link to={coursePath('analitica',c.id)}>Ver analítica <ArrowRight size={14}/></Link></div>}
@@ -102,7 +104,7 @@ export function Courses() {
     try{await write('/cursos/'+editing.id+'/periodo','PATCH',{period:new FormData(form).get('period')});setEditing(null);await res.refetch()}
     catch(error){setProblem(error)}finally{setSaving(false)}
   }
-  const edit=(c:Course)=>user.role==='Administrador'&&<button className="button subtle" onClick={()=>{setProblem(undefined);setEditing(c)}}>Editar período</button>
+  const edit=(c:Course)=><><MoodleSync course={c}/>{user.role==='Administrador'&&<button className="button subtle" onClick={()=>{setProblem(undefined);setEditing(c)}}>Editar período</button>}</>
   return <><Heading title="Mis cursos" description="Consulta los cursos a los que tienes acceso." />
     <div className="filters"><label className="search-field"><Search size={16}/><input aria-label="Buscar curso" placeholder="Buscar por nombre o código" value={q} onChange={e=>{setQ(e.target.value);setPage(1)}}/></label>
       <select aria-label="Período" value={period} onChange={e=>{setPeriod(e.target.value);setPage(1)}}><option value="">Todos los períodos</option>{res.data?.periods.map(p=><option key={p}>{p}</option>)}</select>
@@ -143,12 +145,13 @@ export function StudentProfile() {
   const p=res.data
   return <><Link to={coursePath('estudiantes',id)} className="back-link">Estudiantes</Link>
     <Heading title={p.student.name} description={p.course.name+' · '+(p.course.period||'Sin período informado')} actions={<>
-      <Link className="button secondary" to={coursePath('informes',id,sid)}><FileIcon/>Informe</Link>
+      <MoodleSync course={p.course} key={p.course.id}/><Link className="button secondary" to={coursePath('asistente',id,sid)}><Sparkles size={15}/>Analizar con UTAIA Assistant</Link>      <Link className="button secondary" to={coursePath('informes',id,sid)}><FileIcon/>Informe</Link>
       <Link className="button primary" to={coursePath('asistente',id,sid)}><Sparkles size={16}/>Consultar al asistente</Link></>}/>
     <Card className="profile-overview"><Avatar name={p.student.name} src={photo(id,p.student)} large/><div><span>Identificador</span><strong>{p.student.academicCode||'No disponible'}</strong></div>
       <div><span>Promedio UTAIA</span><strong>{p.average==null?'Sin datos':num(p.average)+' / 10'}</strong></div>
       <div><span>Nota oficial de Moodle</span><strong>{p.official?.grade==null?'Sin datos':num(p.official.grade)+' / '+num(p.official.max,0)}</strong></div>
       {p.moodleLink&&<a className="button secondary" href={p.moodleLink} target="_blank" rel="noreferrer">Ver en Moodle <ExternalLink size={14}/></a>}</Card>
+    {p.evaluation&&<Card title="Desglose por parciales"><PartialBreakdown score={p.evaluation}/></Card>}
     <div className="dashboard-grid"><Card title="Evolución de notas" description="Calificaciones normalizadas · escala de 0 a 10"><Chart data={p.trend} id="individual"/></Card>
       <Card title="Estado de las actividades"><div className="state-list">{Object.entries(p.states).map(([state,n])=><div key={state}><Tag tone={statusTone(state)}>{state}</Tag><strong>{n}</strong></div>)}</div></Card></div>
     <Card title="Historial de actividades" actions={<select aria-label="Estado de actividad" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">Todos los estados</option>
@@ -164,15 +167,26 @@ function FileIcon(){return <ClipboardList size={16}/>}
 export function Grades() {
   const selection=useCourse(), c=selection.course
   const [page,setPage]=useState(1),[student,setStudent]=useState(''),[activity,setActivity]=useState('')
+  const [part,setPart]=useState(''),[component,setComponent]=useState(''),[gradeState,setGradeState]=useState('')
   const prefix=c?'/cursos/'+c.id:undefined
+  const book=useApi<EvaluationBook>(prefix&&!c?.demo?prefix+'/evaluacion'+params({studentId:student,part,component,state:gradeState}):undefined)
   const grades=useApi<Page<Grade>&{data:Notice}>(prefix?prefix+'/calificaciones'+params({page,size:20,studentId:student,activityId:activity}):undefined)
   const a=useApi<{items:Activity[]}>(prefix?prefix+'/actividades':undefined)
   const people=useApi<Page<Student>>(prefix?prefix+'/estudiantes?size=100':undefined)
-  return <><Heading title="Calificaciones" description="Consulta los valores importados y su escala original." actions={<CoursePicker value={{...selection,select(id){setPage(1);setStudent('');setActivity('');selection.select(id)}}}/>}/>
+  return <><Heading title="Calificaciones" description="Consulta los parciales, las ponderaciones y la escala original de Moodle." actions={<><MoodleSync course={c} key={c?.id}/><CoursePicker value={{...selection,select(id){setPage(1);setStudent('');setActivity('');setPart('');setComponent('');setGradeState('');selection.select(id)}}}/></>}/>
     <div className="filters"><select aria-label="Estudiante" value={student} onChange={e=>{setStudent(e.target.value);setPage(1)}}><option value="">Todos los estudiantes</option>{people.data?.items.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>
-      <select aria-label="Ítem" value={activity} onChange={e=>{setActivity(e.target.value);setPage(1)}}><option value="">Todos los ítems</option>{a.data?.items.filter(x=>x.max!=null).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>
+      {book.data?.structured?<><select aria-label="Parcial" value={part} onChange={e=>setPart(e.target.value)}><option value="">Todos los parciales</option><option value="1">Primer parcial</option><option value="2">Segundo parcial</option></select>
+      <select aria-label="Componente" value={component} onChange={e=>setComponent(e.target.value)}><option value="">Todos los componentes</option><option>ACD</option><option>APE</option><option>AA</option></select>
+      {!!student&&<select aria-label="Estado de calificación" value={gradeState} onChange={e=>setGradeState(e.target.value)}><option value="">Todos los estados</option>{['Calificada','Pendiente de calificar','Sin entrega','Todavía no habilitada','Pendiente','No disponible'].map(x=><option key={x}>{x}</option>)}</select>}</>:
+      <select aria-label="Ítem" value={activity} onChange={e=>{setActivity(e.target.value);setPage(1)}}><option value="">Todos los ítems</option>{a.data?.items.filter(x=>x.max!=null).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>}
       {prefix&&<a className="button secondary" href={'/api'+prefix+'/calificaciones/descarga'}><Download size={15}/>Exportar CSV</a>}</div>
-    {!c&&!selection.list.isPending?<Card><Empty title="Aún no hay cursos"/></Card>:grades.isPending?<Loading/>:grades.isError?<ErrorBox error={grades.error}/>:<Card>
+    {book.data?.structured?<Card title={book.data.details?'Desglose de calificaciones':'Libro de calificaciones'}>
+      <div className="evaluation-summary">{[['Primer parcial',book.data.group.first],['Segundo parcial',book.data.group.second],['Nota final',book.data.group.final]].map(([label,value])=><div key={label}><span>Promedio grupal · {label}</span><strong>{gradePoint(typeof value==='number'?value:null)}</strong></div>)}</div>
+      {book.data.details?<PartialBreakdown score={book.data.details}/>:<Table head={['Estudiante','Primer parcial','Segundo parcial','Nota final','Pendientes']}>
+        {book.data.students.map(row=><tr key={row.id}><td><button className="button subtle" onClick={()=>setStudent(String(row.id))}>{row.name}</button></td>
+          <td>{gradePoint(row.first)}</td><td>{gradePoint(row.second)}</td><td>{gradePoint(row.final)}</td><td>{row.pending}</td></tr>)}
+      </Table>}<Source data={book.data.data}/></Card>:
+    !c&&!selection.list.isPending?<Card><Empty title="Aún no hay cursos"/></Card>:grades.isPending?<Loading/>:grades.isError?<ErrorBox error={grades.error}/>:<Card>
       {grades.data.items.length?<Table head={['Estudiante','Actividad','Nota','Escala máxima','Estado','Fecha']}>{grades.data.items.map(g=><tr key={g.studentId+':'+g.activityId}>
         <td><Link to={profileLink(c!.id,g.studentId)}>{g.student}</Link></td><td>{g.activity}{g.official&&<small>Nota oficial de Moodle</small>}</td><td>{g.displayGrade||(g.grade==null?'Sin dato':num(g.grade))}</td><td>{num(g.max,0)}</td>
         <td><Tag tone={statusTone(g.state)}>{g.state}</Tag></td><td>{date(g.date)}</td></tr>)}</Table>:<Empty title="No hay calificaciones para esta selección"/>}

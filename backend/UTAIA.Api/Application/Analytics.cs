@@ -22,6 +22,7 @@ public sealed class CourseData
     public required StudentRow[] Students { get; init; }
     public required Activity[] Activities { get; init; }
     public required Dictionary<(int Activity, int Student), ActivityRecord> Records { get; init; }
+    public EvaluationPart[] Evaluation { get; init; } = [];
     public IEnumerable<Activity> Ordinary => Activities.Where(a => !a.OfficialTotal);
     public ActivityRecord? Record(Activity a, StudentRow s) => Records.GetValueOrDefault((a.Id, s.Id));
     public AcademicNotice Notice => new(Course.Demo ? "Datos ficticios UTAIA" : "Moodle", Course.Synced, Course.Partial,
@@ -58,7 +59,9 @@ public sealed class Analytics(AcademicDb db)
         var records = await db.Records.AsNoTracking().Where(r => r.CourseId == course.Id &&
             (student == null ? db.Enrollments.Any(e => e.CourseId == r.CourseId && e.StudentId == r.StudentId && e.Active) : r.StudentId == student))
             .ToDictionaryAsync(r => (r.ActivityId, r.StudentId), ct);
-        return new() { Course = course, Activities = activities, Students = enrollments.Select(Public).ToArray(), Records = records };
+        var layout = await db.Evaluations.AsNoTracking().Where(e => e.CourseId == course.Id).Select(e => e.Layout).SingleOrDefaultAsync(ct);
+        return new() { Course = course, Activities = activities, Students = enrollments.Select(Public).ToArray(), Records = records,
+            Evaluation = layout == null ? [] : Json.Read<EvaluationPart[]>(layout) ?? [] };
     }
     public static bool UsesWeights(CourseData data)
     {
@@ -67,6 +70,7 @@ public sealed class Analytics(AcademicDb db)
     }
     public static decimal? Average(CourseData data, StudentRow student)
     {
+        if (data.Evaluation.Length > 0) return Evaluation.Individual(data, student)?.Final;
         var weighted = UsesWeights(data);
         var values = data.Ordinary.Select(a => (Grade: Normalize(a, data.Record(a, student)?.Grade), Weight: weighted ? a.Weight ?? 0 : 1))
             .Where(x => x.Grade.HasValue && x.Weight > 0).ToArray();
@@ -105,6 +109,7 @@ public sealed class Analytics(AcademicDb db)
             gradeItems.Length, records.Length == 0 ? null : Round((decimal)completed / records.Length * 100),
             records.Length == 0 ? null : completed, records.Length == 0 ? null : records.Length - completed,
             records.Length, tracked.Length * data.Students.Length, activeAlerts, distribution, trend, data.Notice,
+            data.Evaluation.Length > 0 ? "Promedio de los dos parciales completos" :
             UsesWeights(data) ? "Normalizado a 10, ponderado por peso disponible" : "Normalizado a 10, peso igual por ítem");
     }
     public static TrendPoint[] Trend(CourseData data, IEnumerable<Activity> items) => items.Select(a =>

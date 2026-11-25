@@ -102,6 +102,12 @@ public sealed class ActivityRecord
     public DateTime? SubmittedAt { get; set; }
     public bool GradeKnown { get; set; }
 }
+public sealed class EvaluationSchema
+{
+    public int CourseId { get; set; }
+    public string Layout { get; set; } = "[]";
+    public string Fingerprint { get; set; } = "";
+}
 public sealed class MoodSettings
 {
     public int Id { get; set; } = 1;

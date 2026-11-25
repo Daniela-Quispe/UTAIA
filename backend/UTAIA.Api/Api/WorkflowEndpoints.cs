@@ -10,8 +10,15 @@ public sealed record StateInput(string? State,string? Action,string? Observation
 public sealed record TargetInput(int? StudentId);
 public static class WorkflowEndpoints
 {
-    public static object PublicAlert(Alert a,string? name=null) => new { a.Id,a.StudentId,student=name,a.Kind,rule=AlertEngine.RuleName(a.Kind),
-        a.State,a.Activity,a.ActivityId,a.Indicator,a.Observed,a.Threshold,a.Date,a.EvidenceDate,evidence=Json.Read<EvidenceValue[]>(a.Evidence) };
+    public static object PublicAlert(Alert a,string? name=null,bool hasPhoto=false,int? part=null)
+    {
+        var unit=AlertEngine.RuleKinds.First(x=>x.Kind==a.Kind).Unit;
+        var high=a.Kind is "promedio" or "finalizacion" ? a.Observed<=a.Threshold/2 : a.Observed>=a.Threshold*2;
+        var priority=high?"Alta":a.Kind=="pendientes"?"Informativa":"Moderada";
+        return new { a.Id,a.StudentId,student=name,hasPhoto,part,a.Kind,rule=AlertEngine.RuleName(a.Kind),
+            a.State,a.Activity,a.ActivityId,a.Indicator,a.Observed,a.Threshold,unit,priority,a.Date,a.EvidenceDate,
+            evidence=Json.Read<EvidenceValue[]>(a.Evidence)??[] };
+    }
     public static object PublicRecommendation(Recommendation r) => new { r.Id,r.StudentId,r.Activity,r.Action,r.Objective,
         evidence=Json.Read(r.Evidence),r.State,r.Observations,history=Json.Read(r.History),r.Origin,r.Date };
     public static void MapWorkflows(this RouteGroupBuilder api, bool alertsEndpoints, bool recommendationsEndpoints, bool reportsEndpoints, bool auditEndpoints)
@@ -29,8 +36,16 @@ public static class WorkflowEndpoints
                     (studentId==null||x.StudentId==studentId));
                 var rows=await query.OrderByDescending(x=>x.Date).ThenBy(x=>x.Id).Skip((p-1)*n).Take(n).ToArrayAsync(ct);
                 var ids=rows.Select(a=>a.StudentId).ToArray();
-                var names=await academic.Students.Where(s=>ids.Contains(s.Id)).ToDictionaryAsync(s=>s.Id,s=>s.Name,ct);
-                return new { items=rows.Select(a=>PublicAlert(a,names.GetValueOrDefault(a.StudentId))),total=await query.CountAsync(ct),page=p,size=n,
+                var names=await academic.Students.Where(s=>ids.Contains(s.Id)).ToDictionaryAsync(s=>s.Id,s=>new {s.Name,s.PhotoPath},ct);
+                var layout=await academic.Evaluations.AsNoTracking().Where(e=>e.CourseId==id).Select(e=>e.Layout).SingleOrDefaultAsync(ct);
+                var activities=rows.Select(x=>x.ActivityId).OfType<int>().Distinct().ToArray();
+                var keys=await academic.Activities.AsNoTracking().Where(x=>x.CourseId==id&&activities.Contains(x.Id)).ToDictionaryAsync(x=>x.Id,x=>x.RemoteKey,ct);
+                var parts=(layout==null?[]:Json.Read<EvaluationPart[]>(layout)??[]).SelectMany(p=>p.Components
+                    .SelectMany(c=>c.Items.Select(i=>(i.Key,p.Number)))).GroupBy(x=>x.Key).ToDictionary(x=>x.Key,x=>(int?)x.First().Number);
+                return new { items=rows.Select(a=>PublicAlert(a,names.GetValueOrDefault(a.StudentId)?.Name,
+                    names.GetValueOrDefault(a.StudentId)?.PhotoPath is { Length:>0 },
+                    a.ActivityId is int activity?parts.GetValueOrDefault(keys.GetValueOrDefault(activity)??""):null)),
+                    total=await query.CountAsync(ct),page=p,size=n,
                     data=Notice(course) };
             });
             app.MapGet("/cursos/{id:int}/alertas/reglas",async (int id,ClaimsPrincipal user,Access access,AlertEngine engine,CancellationToken ct) =>
@@ -153,12 +168,13 @@ public static class WorkflowEndpoints
                 var rows=await q.OrderByDescending(r=>r.Date).ThenBy(x=>x.Id).Skip((p-1)*n).Take(n).Select(x=>new { x.Id,x.Title,x.Date,x.StudentId }).ToListAsync(ct);
                 return new { items=rows,total=await q.CountAsync(ct),page=p,size=n };
             });
-            app.MapPost("/cursos/{id:int}/informes",async (int id,TargetInput target,ClaimsPrincipal user,Access access,ReportGenerator generator,AuditTrail audit,CancellationToken ct) =>
+            app.MapPost("/cursos/{id:int}/informes",async (int id,TargetInput target,ClaimsPrincipal user,Access access,ReportGenerator generator,IdentityDb identity,AuditTrail audit,CancellationToken ct) =>
             {
                 var course=await access.Course(user,id,ct);
                 if(target.StudentId.HasValue) await access.Student(id,target.StudentId.Value,ct);
                 var tick=System.Diagnostics.Stopwatch.StartNew();
-                var report=await generator.Generate(course,target.StudentId,ct);
+                var author=await identity.Accounts.Where(a=>a.Id==Access.UserId(user)).Select(a=>a.Name).SingleOrDefaultAsync(ct);
+                var report=await generator.Generate(course,target.StudentId,ct,author);
                 await audit.Record(Access.UserId(user),id,"Informes","Correcto","Informe académico generado.",tick.ElapsedMilliseconds,ct);
                 return Results.Created($"/api/informes/{report.Id}",new {report.Id,report.Title,report.Date});
             });

@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Utaia.Domain;
 using Utaia.Infrastructure;
@@ -76,6 +78,7 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
     public async Task Execute(SyncRun run, CancellationToken ct)
     {
         var errors = new List<string>();
+        int changedCourses = 0;
         run.Status = "En curso";
         run.Stage = "Consultando Moodle";
         await db.SaveChangesAsync(ct);
@@ -116,6 +119,7 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
                     run.Updated += result.Created ? 0 : 1;
                     run.Students += result.Students;
                     run.Grades += result.Grades;
+                    if (result.Changed) changedCourses++;
                     errors.AddRange(result.Warnings.Select(x => $"Curso #{id}: {x}"));
                 }
                 catch (MoodleFailure ex)
@@ -149,14 +153,15 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
         }
         run.Errors = Json.Write(errors.Take(100));
         run.Finished = DateTime.UtcNow;
-        run.Stage = "Finalizada";
+        run.Stage = run.Status == "Exitosa" && changedCourses == 0 && run.Processed > 0
+            ? "Toda la información está actualizada" : "Finalizada";
         await db.SaveChangesAsync(ct);
         await audit.Record(run.AccountId, run.CourseId, "Sincronización", run.Status,
             $"Cursos nuevos: {run.Created}; actualizados: {run.Updated}; omitidos: {run.Skipped}; incidencias: {errors.Count}.",
             (long)(run.Finished.Value - run.Started).TotalMilliseconds, ct);
     }
 
-    private async Task<(bool Created, int Students, int Grades, string[] Warnings)> ImportCourse(MoodSettings cfg, JsonElement remote,
+    private async Task<(bool Created, bool Changed, int Students, int Grades, string[] Warnings)> ImportCourse(MoodSettings cfg, JsonElement remote,
         HashSet<string> capabilities, Dictionary<int, string> categories, CancellationToken ct)
     {
         var id = remote.Int("id");
@@ -167,6 +172,9 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
         var snapshot = new Dictionary<string, Activity>();
         var keys = new Dictionary<int, string>();
         var rows = new Dictionary<(string Key, int Student), ActivityRecord>();
+        var gradeItems = new Dictionary<int, GradebookItem>();
+        var categoryTotals = new Dictionary<int, decimal>();
+        var openings = new Dictionary<string, DateTime>();
         var start = remote.Date("startdate");
         var finish = remote.Date("enddate");
 
@@ -187,6 +195,8 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
         }
 
         var contents = await Optional("core_course_get_contents", "Contenidos", ("courseid", id));
+        var gradeTree = capabilities.Contains("core_grades_get_grade_tree")
+            ? await Optional("core_grades_get_grade_tree", "Libro de calificaciones", ("courseid", id)) : default;
         foreach (var m in contents.Array().SelectMany(x => x.Array("modules")))
         {
             var cmid = m.Int("id");
@@ -215,6 +225,7 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
                 if (!keys.TryGetValue(assignment.Int("cmid"), out var key)) continue;
                 snapshot[key].Due = assignment.Date("duedate");
                 snapshot[key].Evaluated = assignment.Date("duedate");
+                if (assignment.Date("allowsubmissionsfromdate") is { } opens) openings[key] = opens;
             }
             var chunks = assignments.Where(x => x.Int("id") > 0 && keys.ContainsKey(x.Int("cmid"))).Chunk(20);
             foreach (var chunk in chunks)
@@ -243,7 +254,11 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
         {
             var response = await Optional("mod_quiz_get_quizzes_by_courses", "Fechas de cuestionarios", ("courseids[0]", id));
             foreach (var quiz in response.Array("quizzes"))
-                if (keys.TryGetValue(quiz.Int("coursemodule"), out var key)) snapshot[key].Due = quiz.Date("timeclose");
+                if (keys.TryGetValue(quiz.Int("coursemodule"), out var key))
+                {
+                    snapshot[key].Due = quiz.Date("timeclose");
+                    if (quiz.Date("timeopen") is { } opens) openings[key] = opens;
+                }
         }
         foreach (var student in students)
         {
@@ -256,7 +271,13 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
                     if (entry.Is("gradeishidden") || entry.Is("itemhidden")) continue;
                     var kind = entry.Text("itemtype");
                     var item = entry.Int("id");
-                    if (item <= 0 || kind == "category") continue;
+                    if (item <= 0) continue;
+                    if (kind == "category")
+                    {
+                        if (entry.Int("iteminstance") is var categoryId && categoryId > 0 && entry.Decimal("grademax") is { } categoryMax)
+                            categoryTotals[categoryId] = Math.Max(categoryTotals.GetValueOrDefault(categoryId), categoryMax);
+                        continue;
+                    }
                     var grade = entry.Decimal("graderaw");
                     if (entry.Text("graderaw") != "" && grade is null)
                     {
@@ -280,6 +301,11 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
                     activity.ScaleType = entry.Int("gradetype") == 2 ? "qualitative" : "numeric";
                     var weight = entry.Decimal("weight");
                     activity.Weight = weight is >= 0 ? weight : null;
+                    var bookWeight = entry.Decimal("weightraw");
+                    if (!gradeItems.TryGetValue(item, out var book))
+                        gradeItems[item] = new(key, item, bookWeight is > 0 ? bookWeight : null);
+                    else if (bookWeight is > 0 && (book.Weight == null || bookWeight < book.Weight))
+                        gradeItems[item] = book with { Weight = bookWeight };
                     var row = Row(key, studentId);
                     row.GradeKnown = true;
                     row.Grade = grade;
@@ -359,6 +385,25 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
             else academic.ImportedTeachers.Add(new ImportedTeacher { CourseId = course.Id, MoodleId = mid, Name = MoodleJson.Clean(teacher.Text("fullname"),180) });
         }
         var storedItems = await academic.Activities.Where(x => x.CourseId == course.Id).ToDictionaryAsync(x => x.RemoteKey, ct);
+        var saved = await academic.Evaluations.FindAsync([course.Id], ct);
+        if (saved == null)
+        {
+            saved = new EvaluationSchema { CourseId = course.Id };
+            academic.Evaluations.Add(saved);
+        }
+        if (gradeTree.ValueKind == JsonValueKind.Object && (!course.Partial || saved.Layout == "[]" && categoryTotals.Count != 0))
+        {
+            var layout = Evaluation.ReadTree(gradeTree, gradeItems, categoryTotals, openings);
+            if (layout.Length != 0 || !course.Partial) saved.Layout = Json.Write(layout);
+        }
+        var payload = Json.Write(new { course.Name, course.Code, course.Category, course.Starts, course.Ends, saved.Layout,
+            students=studentsDb.Values.OrderBy(s => s.MoodleId).Select(s => new { s.MoodleId,s.Name,s.AcademicCode,s.PhotoPath }),
+            teachers=teacherRows.OrderBy(t => t.Int("id")).Select(t => new { id=t.Int("id"),name=t.Text("fullname") }),
+            items=snapshot.OrderBy(x => x.Key).Select(x => x.Value),
+            grades=rows.OrderBy(x => x.Key.Key).ThenBy(x => x.Key.Student).Select(x => new { x.Key.Key,x.Key.Student,record=x.Value }) });
+        var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload)));
+        bool changed = saved.Fingerprint != fingerprint;
+        if (!course.Partial) saved.Fingerprint = fingerprint;
         if (warnings.Count == 0)
             foreach (var item in storedItems.Values.Where(x => !snapshot.ContainsKey(x.RemoteKey))) item.Available = false;
         foreach (var (key, item) in snapshot)
@@ -396,7 +441,7 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
 
         try { await alerts.Evaluate(course, ct); }
         catch (DbUpdateException) { warnings.Add("Las alertas requieren una nueva evaluación."); }
-        return (created, students.Length, rows.Count(x => x.Value.Grade is not null), warnings.Order().ToArray());
+        return (created, changed, students.Length, rows.Count(x => x.Value.Grade is not null), warnings.Order().ToArray());
 
         ActivityRecord Row(string key, int student)
         {

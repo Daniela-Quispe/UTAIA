@@ -8,6 +8,12 @@ import { Chart, profileLink } from './Academic'
 import { Avatar, Busy, Card, Dialog, Empty, ErrorBox, Feedback, Heading, Loading, Pager, Source, statusTone, Table, Tag } from './ui'
 import type { Alert, Notice, Page, Recommendation, Report, ReportDetail, Rule, Student } from './types'
 
+function alertValue(value:number,unit?:string){
+  if(unit==='puntos / 10')return num(value,2)+' / 10'
+  if(unit==='%')return num(value,Number.isInteger(value)?0:1)+' %'
+  return num(value,Number.isInteger(value)?0:1)+(unit?' '+unit:'')
+}
+
 export function Alerts() {
   const selection=useCourse(), c=selection.course, prefix=c?'/cursos/'+c.id+'/alertas':undefined
   const [search]=useSearchParams(), studentId=Number(search.get('estudiante'))||undefined
@@ -33,9 +39,13 @@ export function Alerts() {
     {error!==undefined&&<ErrorBox error={error}/>}
     {message&&<Feedback>{message}</Feedback>}
     {!c&&!selection.list.isPending?<Card><Empty title="Aún no hay cursos"/></Card>:res.isPending?<Loading/>:res.isError?<ErrorBox error={res.error}/>:<Card title="Señales del curso" description={res.data.total+' alertas con estos filtros'}>
-      {res.data.items.length?<Table head={['Estudiante','Regla y evidencia','Valor','Estado','Fecha','']}>{res.data.items.map(a=><tr key={a.id}>
-        <td><span className="person-cell"><Avatar name={a.student||'Estudiante'}/><Link to={profileLink(c!.id,a.studentId)}>{a.student||'Estudiante'}</Link></span></td>
-        <td><strong>{a.rule}</strong><small>{a.activity}</small></td><td>{num(a.observed)}</td><td><Tag tone={statusTone(a.state)}>{a.state}</Tag></td><td>{date(a.date)}</td>
+      {res.data.items.length?<Table head={['Estudiante','Curso y parcial','Regla y evidencia','Indicador detectado','Umbral','Prioridad','Estado','Detección','']}>{res.data.items.map(a=><tr key={a.id}>
+        <td><span className="person-cell"><Avatar name={a.student||'Estudiante'} src={a.hasPhoto?`/api/cursos/${c!.id}/estudiantes/${a.studentId}/foto`:undefined}/><Link to={profileLink(c!.id,a.studentId)}>{a.student||'Estudiante'}</Link></span></td>
+        <td>{c?.name}{a.part&&<small>{a.part===1?'Primer parcial':'Segundo parcial'}</small>}</td>
+        <td><strong>{a.rule}</strong><small>{a.activity}</small></td>
+        <td><strong>{alertValue(a.observed,a.unit)}</strong><small>{a.indicator}</small></td>
+        <td>{alertValue(a.threshold,a.unit)}</td><td><Tag tone={a.priority==='Alta'?'red':a.priority==='Moderada'?'gold':'gray'}>{a.priority??'Informativa'}</Tag></td>
+        <td><Tag tone={statusTone(a.state)}>{a.state}</Tag></td><td>{date(a.date,true)}</td>
         <td><button className="button subtle" onClick={()=>setDetail(a)}>Ver evidencia <ArrowRight size={14}/></button></td></tr>)}</Table>:<Empty title="Sin alertas para esta selección"/>}
       <Pager page={page} size={res.data.size} total={res.data.total} set={setPage}/><Source data={res.data.data}/>
     </Card>}
@@ -47,8 +57,10 @@ export function Alerts() {
         <label>{r.unit}<input aria-label={'Umbral '+r.name} name={r.kind} type="number" min=".1" step=".1" max={r.max} defaultValue={r.threshold} required/></label></div>)}
       {error!==undefined&&<ErrorBox error={error}/>}<button className="button primary" disabled={busy}>{busy?<Busy>Guardando reglas</Busy>:'Guardar reglas'}</button></form>}</Dialog>}
     {detail&&<Dialog title={detail.rule} close={()=>setDetail(null)}>
-      <p>{detail.student} · {detail.activity}</p><div className="evidence-summary"><span>{detail.indicator}</span><strong>{num(detail.observed)}</strong><span>Umbral {num(detail.threshold)}</span></div>
-      <Table head={['Actividad','Indicador','Valor','Fecha']}>{detail.evidence.map((e,i)=><tr key={i}><td>{e.activity}</td><td>{e.indicator}</td><td>{num(e.value)}</td><td>{date(e.date)}</td></tr>)}</Table>
+      <p>{detail.student} · {detail.activity}</p><div className="evidence-summary"><span>{detail.indicator}</span><strong>{alertValue(detail.observed,detail.unit)}</strong><span>Umbral {alertValue(detail.threshold,detail.unit)}</span></div>
+      <Table head={['Actividad','Evidencia','Dato','Fecha']}>{detail.evidence.map((e,i)=><tr key={i}><td>{e.activity}</td><td>{e.indicator}</td>
+        <td>{e.indicator.startsWith('Nota')||e.indicator.startsWith('Evaluación')?alertValue(e.value,'puntos / 10'):
+          e.indicator==='Estados disponibles'?alertValue(e.value,'actividades'):'—'}</td><td>{date(e.date)}</td></tr>)}</Table>
       {res.data?.data&&<Source data={res.data.data}/>}
       {error!==undefined&&<ErrorBox error={error}/>}
       <div className="dialog-actions"><button className="button secondary" disabled={busy} onClick={()=>update('/alertas/'+detail.id+'/estado','PATCH',{state:'Descartada'})}>Descartar</button>

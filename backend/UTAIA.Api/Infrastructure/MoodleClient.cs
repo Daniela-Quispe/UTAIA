@@ -16,7 +16,7 @@ public sealed class MoodleClient(HttpClient http, IConfiguration cfg, IDataProte
 {
     public static readonly string[] Required = ["core_webservice_get_site_info", "core_course_get_courses", "core_enrol_get_enrolled_users"];
     public static readonly string[] Academic = ["core_course_get_categories", "core_course_get_contents",
-        "gradereport_user_get_grade_items", "core_completion_get_activities_completion_status",
+        "gradereport_user_get_grade_items", "core_grades_get_grade_tree", "core_completion_get_activities_completion_status",
         "mod_assign_get_assignments", "mod_assign_get_submissions", "mod_quiz_get_quizzes_by_courses"];
     private readonly IDataProtector secrets = protection.CreateProtector("UTAIA.MoodleToken.v1");
 
@@ -65,6 +65,11 @@ public sealed class MoodleClient(HttpClient http, IConfiguration cfg, IDataProte
                 JsonElement json;
                 try { json = JsonSerializer.Deserialize<JsonElement>(bytes); }
                 catch (JsonException) { throw new MoodleFailure("La respuesta del servicio REST de Moodle no es válida."); }
+                if (function == "core_grades_get_grade_tree" && json.ValueKind == JsonValueKind.String)
+                {
+                    try { json = JsonSerializer.Deserialize<JsonElement>(json.GetString()!); }
+                    catch (JsonException) { throw new MoodleFailure("El árbol de calificaciones de Moodle no es válido."); }
+                }
                 if (json.Prop("exception").ValueKind == JsonValueKind.String || json.Prop("errorcode").ValueKind == JsonValueKind.String)
                 {
                     var code = json.Text("errorcode");

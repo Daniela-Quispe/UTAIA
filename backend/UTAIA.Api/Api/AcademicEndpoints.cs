@@ -77,7 +77,8 @@ public static class AcademicEndpoints
                 .Select(x=>new TrendPoint((x.R?.GradedAt ?? x.A.Evaluated ?? x.A.Due)!.Value,
                     Analytics.Round(Analytics.Normalize(x.A,x.R?.Grade)!.Value),1,x.A.Name)).OrderBy(x=>x.Date);
             return new { student, course=CourseDto(course), average=avg.HasValue ? Analytics.Round(avg.Value):(decimal?)null, scale=10,
-                official, activities, trend=points, states=activities.GroupBy(a=>a.State).ToDictionary(x=>x.Key,x=>x.Count()),
+                official, evaluation=Evaluation.Individual(data,student), activities, trend=points,
+                states=activities.GroupBy(a=>a.State).ToDictionary(x=>x.Key,x=>x.Count()),
                 alerts=signals.Select(a=>WorkflowEndpoints.PublicAlert(a,student.Name)), recommendations=recs.Select(WorkflowEndpoints.PublicRecommendation),
                 data=data.Notice, moodleLink=course.MoodleBase=="" ? null : $"{course.MoodleBase}/user/view.php?id={enrollment.Student.MoodleId}&course={course.MoodleId}" };
         });

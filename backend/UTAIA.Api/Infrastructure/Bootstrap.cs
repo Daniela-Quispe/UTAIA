@@ -30,6 +30,17 @@ public static class Bootstrap
         var academic = sp.GetRequiredService<AcademicDb>();
         foreach (var db in Contexts(sp))
             await db.Database.EnsureCreatedAsync();
+        if (academic.Database.IsSqlite())
+            await academic.Database.ExecuteSqlRawAsync("""
+                CREATE TABLE IF NOT EXISTS Evaluations (CourseId INTEGER NOT NULL PRIMARY KEY,
+                    Layout TEXT NOT NULL, Fingerprint TEXT NOT NULL, FOREIGN KEY (CourseId) REFERENCES Courses(Id) ON DELETE CASCADE);
+                """);
+        else if (academic.Database.IsSqlServer())
+            await academic.Database.ExecuteSqlRawAsync("""
+                IF OBJECT_ID(N'dbo.Evaluations', N'U') IS NULL
+                    CREATE TABLE dbo.Evaluations (CourseId int NOT NULL PRIMARY KEY, Layout nvarchar(max) NOT NULL, Fingerprint nvarchar(max) NOT NULL,
+                    FOREIGN KEY (CourseId) REFERENCES dbo.Courses(Id) ON DELETE CASCADE);
+                """);
         var passwords = sp.GetRequiredService<Sessions>();
         if (!await auth.Accounts.AnyAsync())
         {

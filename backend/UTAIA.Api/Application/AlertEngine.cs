@@ -77,6 +77,8 @@ public sealed class AlertEngine(AlertsDb db, Analytics analytics)
     public static IEnumerable<Alert> EvaluateStudent(CourseData data, StudentRow s, AlertRule[] rules, DateTime now)
     {
         var rows = data.Ordinary.Select(a => (A: a, R: data.Record(a,s))).ToArray();
+        var future = data.Evaluation.SelectMany(p=>p.Components.SelectMany(c=>c.Items))
+            .Where(i=>i.OpensAt>now).Select(i=>i.Key).ToHashSet();
         var grades = rows.Select(x => (x.A, x.R, Grade: Analytics.Normalize(x.A,x.R?.Grade), Date: x.R?.GradedAt ?? x.A.Evaluated ?? x.A.Due))
             .Where(x => x.Grade.HasValue && x.Date.HasValue).OrderBy(x => x.Date).ThenBy(x => x.A.Id).ToArray();
         foreach (var rule in rules)
@@ -90,13 +92,14 @@ public sealed class AlertEngine(AlertsDb db, Analytics analytics)
                     new(before.A.Id,before.A.Name,before.Grade.Value,before.Date,"Nota anterior"));
             }
             if (rule.Kind == "atraso")
-                foreach (var x in rows.Where(x => x.R?.Submitted == false && x.R?.Complete != true &&
+                foreach (var x in rows.Where(x => x.R?.Submitted == false && x.R?.Complete != true && x.R?.Grade == null &&
+                    string.IsNullOrEmpty(x.R?.DisplayGrade) && !future.Contains(x.A.RemoteKey) &&
                     x.A.Due is { } d && (decimal)(now - d).TotalDays >= rule.Threshold))
                     yield return Create("Días después de la fecha límite", Math.Floor((decimal)(now - x.A.Due!.Value).TotalDays),
                         new EvidenceValue(x.A.Id,x.A.Name,0,x.A.Due,"Entrega ausente confirmada"));
             if (rule.Kind == "finalizacion")
             {
-                var tracked = rows.Where(x => x.A.TrackCompletion && (x.A.Due == null || x.A.Due <= now)).ToArray();
+                var tracked = rows.Where(x => x.A.TrackCompletion && !future.Contains(x.A.RemoteKey) && (x.A.Due == null || x.A.Due <= now)).ToArray();
                 if (tracked.Length >= 2 && tracked.All(x => x.R?.Complete != null))
                 {
                     var percent = (decimal)tracked.Count(x => x.R!.Complete == true) * 100 / tracked.Length;
@@ -110,7 +113,8 @@ public sealed class AlertEngine(AlertsDb db, Analytics analytics)
                     grades[^1].Date,"Evaluación reciente"));
             if (rule.Kind == "pendientes")
             {
-                var pending = rows.Where(x => x.R?.Complete == false && x.A.Due is { } d && d <= now).Take(100).ToArray();
+                var pending = rows.Where(x => x.R?.Complete == false && x.R?.Grade==null && !future.Contains(x.A.RemoteKey) &&
+                    x.A.Due is { } d && d <= now).Take(100).ToArray();
                 if (pending.Length >= rule.Threshold)
                     yield return Create("Actividades pendientes", pending.Length, pending.Take(8)
                         .Select(x => new EvidenceValue(x.A.Id,x.A.Name,0,x.A.Due,"Finalización pendiente")).ToArray());
