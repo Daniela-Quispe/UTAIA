@@ -54,6 +54,9 @@ builder.Services.AddScoped<ReportGenerator>();
 builder.Services.AddScoped<AgentBridge>();
 builder.Services.AddScoped<StudyPrivacy>();
 builder.Services.AddScoped<StudyPlanner>();
+builder.Services.AddScoped<StudyDelivery>();
+builder.Services.AddSingleton<GmailSettings>();
+builder.Services.AddSingleton<IGmailSmtp,GmailSmtp>();
 builder.Services.AddHttpClient<MoodleClient>().ConfigurePrimaryHttpMessageHandler(() =>
     new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false, ConnectTimeout = TimeSpan.FromSeconds(5) });
 builder.Services.AddHttpClient("assistant", c => c.Timeout = Timeout.InfiniteTimeSpan)
@@ -191,7 +194,7 @@ if (local)
         options.SwaggerEndpoint("/api/openapi/v1.json", $"UTAIA · {role}");
     });
 if (Serves("identity")) { api.MapAuth(); api.MapUsers(); }
-if (Serves("academic")) { api.MapAcademic(); api.MapEvaluation(); api.MapAcademicAssistant(); api.MapAssistant(); api.MapStudyPlans(); }
+if (Serves("academic")) { api.MapAcademic(); api.MapEvaluation(); api.MapAcademicAssistant(); api.MapAssistant(); api.MapStudyPlans(); api.MapNotifications(); }
 if (Serves("moodle")) { api.MapMoodle(); api.MapMoodlePhoto(); }
 api.MapWorkflows(Serves("alerts"), Serves("academic"), Serves("reports"), Serves("audit"));
 app.MapFallback("/api/{**path}", () => Results.Problem(statusCode:404,detail:"Ruta de API no disponible."));

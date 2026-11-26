@@ -28,6 +28,9 @@ function StartLocal([string]$Exe,[string[]]$Arguments){
   $info.WorkingDirectory=$project
   $info.UseShellExecute=$false
   $info.CreateNoWindow=$true
+  foreach($name in 'UTAIA_SMTP_USER','UTAIA_SMTP_APP_PASSWORD','UTAIA_SMTP_TEST_TO'){
+    [void]$info.Environment.Remove($name)
+  }
   foreach($item in $Arguments){$info.ArgumentList.Add($item)}
   $owned.Add([Diagnostics.Process]::Start($info))
 }

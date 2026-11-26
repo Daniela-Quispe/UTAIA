@@ -186,13 +186,13 @@ async function main(){
       assert.equal(edited.summary.state,'Pendiente de revisión')
       await dlg.getByRole('button',{name:'Aprobar plan',exact:true}).click()
       await dlg.getByLabel('Comentarios de revisión').fill('Aprobado después de contrastar la evidencia de Moodle.')
-      const approval=await next(page,r=>r.url().endsWith('/revision'),()=>dlg.getByRole('button',{name:'Confirmar aprobación'}).click())
+      const approval=await next(page,r=>r.url().endsWith('/revision'),()=>dlg.getByRole('button',{name:'Aprobar sin enviar'}).click())
       assert.equal(approval.summary.state,'Aprobado')
       assert.ok(!approval.mailbox&&approval.summary.reviewed)
       approvalRevision=approval.summary.revision
       approvedState=approval.summary.state
       await api(page,'/planes/'+approval.summary.id+'/envio',400,{revision:approvalRevision,confirmed:false})
-      await dlg.getByRole('button',{name:'Simular envío',exact:true}).click()
+      await dlg.getByRole('button',{name:'Enviar por correo',exact:true}).click()
       const route='/planes/'+approval.summary.id+'/envio'
       const duplicate=page.waitForRequest(r=>r.url().endsWith(route)&&r.method()==='POST')
         .then(()=>api(page,route,200,{revision:approvalRevision,confirmed:true}))

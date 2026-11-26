@@ -2,9 +2,12 @@ https://localhost, https://127.0.0.1 {
   tls internal
   header {
     X-Content-Type-Options nosniff
-    X-Frame-Options DENY
     Referrer-Policy no-referrer
     Strict-Transport-Security "max-age=31536000"
   }
+  @planPreview path_regexp planPreview ^/api/planes/[0-9a-fA-F-]{36}/correo/pdf$
+  @other not path_regexp otherPlan ^/api/planes/[0-9a-fA-F-]{36}/correo/pdf$
+  header @planPreview X-Frame-Options SAMEORIGIN
+  header @other X-Frame-Options DENY
   reverse_proxy gateway-net:5190
 }

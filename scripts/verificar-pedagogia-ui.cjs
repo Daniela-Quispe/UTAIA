@@ -166,7 +166,7 @@ async function reviewAssistantPlan(page, courseId, roster, result) {
   await dialog.getByText(comment,{exact:false}).waitFor()
   const edit2=await edit(rejected,plan.document.proposal.text.diagnosis+' Acordar la tutoría al revisar el primer avance.')
   await dialog.getByRole('button',{name:'Aprobar plan',exact:true}).click()
-  const approved=await submit(page,'/revision',()=>dialog.getByRole('button',{name:'Confirmar aprobación'}).click())
+  const approved=await submit(page,'/revision',()=>dialog.getByRole('button',{name:'Aprobar sin enviar'}).click())
   assert.equal(approved.summary.state,'Aprobado')
   assert.equal(approved.attempts,0)
   assert.equal((await send(approved,false)).status(),400)
@@ -362,14 +362,14 @@ async function main(){
         let approved=draft
         if(approved.summary.state==='Pendiente de revisión'){
           await dialog.getByRole('button',{name:'Aprobar plan',exact:true}).click()
-          approved=await submit(page,'/revision',()=>dialog.getByRole('button',{name:'Confirmar aprobación'}).click())
+          approved=await submit(page,'/revision',()=>dialog.getByRole('button',{name:'Aprobar sin enviar'}).click())
         }
         const file=path.join(output,'plan-aprobado.pdf')
         const pdf=await renderPdf(page,dialog,file,rec,days,approved.summary.state==='Enviado')
         result.pdfPages=pdf.length
         let sent=approved
         if(sent.summary.state==='Aprobado'){
-          await dialog.getByRole('button',{name:'Simular envío',exact:true}).click()
+          await dialog.getByRole('button',{name:'Enviar por correo',exact:true}).click()
           sent=await submit(page,'/envio',()=>dialog.getByRole('button',{name:'Confirmar envío simulado'}).click())
         }
         assert.equal(sent.summary.state,'Enviado')

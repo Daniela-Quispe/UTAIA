@@ -10,6 +10,7 @@ if(Test-Path -LiteralPath $state){
   }
 }
 $env:UTAIA_MODE='demo'
+if(!$env:UTAIA_MAIL_MODE){$env:UTAIA_MAIL_MODE='simulated'}
 $env:UTAIA_DATA_DIR=if($DataDirectory){[IO.Path]::GetFullPath($DataDirectory)}else{Join-Path $runtime 'api-data'}
 $env:UTAIA_STATIC=Join-Path $project 'frontend/dist'
 $env:UTAIA_BACKEND_URL="http://127.0.0.1:$Port"
@@ -39,6 +40,11 @@ function Start-UtaiaProcess([string]$Exe,[string[]]$Arguments,[string]$Folder,[s
     $info.WorkingDirectory=$Folder
     $info.UseShellExecute=$false
     $info.CreateNoWindow=$true
+    if($Label -notin @('academic','Aplicación')){
+        foreach($name in 'UTAIA_SMTP_USER','UTAIA_SMTP_APP_PASSWORD','UTAIA_SMTP_TEST_TO'){
+            [void]$info.Environment.Remove($name)
+        }
+    }
     $Arguments|ForEach-Object { $info.ArgumentList.Add($_) }
     foreach($key in $Extra.Keys){$info.Environment[$key]=[string]$Extra[$key]}
     $process=[Diagnostics.Process]::Start($info)

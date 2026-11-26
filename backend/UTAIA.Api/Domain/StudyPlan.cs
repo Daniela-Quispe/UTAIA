@@ -29,4 +29,28 @@ public sealed class StudyPlan
     public int Attempts { get; set; }
     public string DeliveryError { get; set; } = "";
     public string ProtectedDelivery { get; set; } = "";
+    public string ProtectedApprovedPdf { get; set; } = "";
+}
+
+public sealed class StudyMailAttempt
+{
+    public Guid PlanId { get; set; }
+    public int Number { get; set; }
+    public DateTime Started { get; set; }
+    public DateTime? Finished { get; set; }
+    public string Mode { get; set; } = "";
+    public string Status { get; set; } = "";
+    public string Detail { get; set; } = "";
+    public string MessageId { get; set; } = "";
+}
+
+public sealed class SmtpCheck
+{
+    public Guid Id { get; set; }
+    public int AccountId { get; set; }
+    public string Kind { get; set; } = "";
+    public DateTime Started { get; set; }
+    public DateTime? Finished { get; set; }
+    public string Status { get; set; } = "";
+    public string Detail { get; set; } = "";
 }

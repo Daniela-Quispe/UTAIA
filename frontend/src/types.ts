@@ -59,7 +59,17 @@ export interface StudySummary extends StudyReference { seriesId:string; revision
   created:string; reviewed?:string; teacher:string; days:number; deliveryStatus:string; delivered?:string }
 export interface StudyDetail { summary:StudySummary; comments:string; attempted?:string; attempts:number; deliveryError:string;
   document:{course:string;period:string;student:string;teacher:string;proposal:StudyProposal};
-  mailbox?:{to:string;subject:string;body:string;filename:string;mode:string} }
+  mailbox?:StudyMail }
+export interface StudyMail {to:string;subject:string;body:string;html?:string;filename:string;mode:string;messageId?:string}
+export interface MailPreview {mode:string;canSend:boolean;reason:string;course:string;student:string;teacher:string;title:string;
+  duration:number;hasPhoto:boolean;measured?:string;message:StudyMail;token:string}
+export interface MailAttempt {number:number;started:string;finished?:string;mode:string;status:string;detail:string;messageId:string}
+export interface MailNotice {id:string;studentId:number;courseId:number;state:string;version:number;superseded:boolean;
+  attempts:number;deliveryStatus:string;deliveryError:string;date:string;student:string;course:string;teacher:string;email:string;
+  hasPhoto:boolean;mode?:string;hasMessage:boolean;subject:string}
+export interface SmtpCheck {started:string;finished?:string;status:string;detail:string}
+export interface SmtpState {mode:string;server:string;port:number;security:string;sender:string;credentialsAvailable:boolean;
+  requested:boolean;authorized:boolean;testAvailable:boolean;lastCheck?:SmtpCheck}
 export interface ReportDetail extends Report { payload:{course:string; period:string; student?:string; generated:string; data:Notice; metrics:Metrics;
   findings:string[]; alerts:string[]; recommendations:string[]; trend:Trend[]; edition?:{type:string;part?:number;charts:boolean;
     indicators:{label:string;value:string;coverage:string}[];sections:{code:string;title:string;notes:string[];

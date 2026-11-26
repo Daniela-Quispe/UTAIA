@@ -130,3 +130,12 @@ Consulta el informe de entrega para el estado de la infraestructura y las verifi
 | RF-11 y RNF-04 | Planes A4 con prioridad, evidencias y cronogramas hasta el día 28. Se revisaron todas las páginas de los ejemplares y la vista móvil de 390 px. | [Plan individual aprobado](evidencias/pedagogia-plan-aprobado.pdf) · [Plan de cuatro semanas](evidencias/pedagogia-plan-cuatro-semanas.pdf) · [Vista móvil](evidencias/pedagogia-vista-movil.png) |
 | RF-01 a RF-12 | Regresión de los tres sprints sobre servicios distribuidos, Moodle y Ollama. | [Resultados por criterio](evidencias/pedagogia-regresion.json) |
 | RNF-01, RNF-02 y RNF-08 | Rutas y permisos por API Gateway, estado persistido en SQLite, TLS local y destinos de red de Ollama. SQL Server y Caddy con Compose quedan pendientes de acceso al motor Docker. | [Verificación de infraestructura](evidencias/pedagogia-infraestructura.json) |
+
+## Verificación complementaria del correo
+
+| Alcance | Criterio | Verificación |
+|---|---|---|
+| RF-03, RF-06 y RNF-08 | Destinatario autorizado recuperado de Moodle por matrícula. | Comparación contra Moodle de laboratorio, sin modificar sus datos. |
+| RF-09 y RF-10 | El asistente consulta estados. Solo el docente propietario revisa y confirma el envío del plan. | Pruebas de intención, permisos y flujo en Chromium. |
+| RF-11 y RF-12 | El adjunto coincide con el PDF aprobado. Se registran aceptación, simulación, error y resultado incierto. | SHA-256 y persistencia del buzón, pruebas de reserva y respuestas SMTP con un doble controlado. |
+| RNF-01 y RNF-02 | Administrador comprueba conexión sin envío, modalidad real desactivada por defecto y credenciales fuera del repositorio. | [Manual y contrato del servicio](SMTP.md). |

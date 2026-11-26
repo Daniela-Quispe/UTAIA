@@ -71,6 +71,7 @@ List<RouteConfig> routes =
     Route("course-sync-status", "/api/cursos/{courseId:int}/sincronizaciones/{**remainder}", "moodle", "docente"),
     Route("photo", "/api/cursos/{courseId:int}/estudiantes/{studentId:int}/foto", "moodle", "docente"),
     Route("auditoria", "/api/auditoria/{**remainder}", "audit", "admin"),
+    Route("correo-administracion", "/api/correo/{**remainder}", "academic", "admin"),
     Route("curso-alertas", "/api/cursos/{courseId:int}/alertas/{**remainder}", "alerts", "docente"),
     Route("alerta", "/api/alertas/{**remainder}", "alerts", "docente"),
     Route("curso-informes", "/api/cursos/{courseId:int}/informes/{**remainder}", "reports", "docente"),

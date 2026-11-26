@@ -32,6 +32,8 @@ public sealed class AcademicDb(DbContextOptions<AcademicDb> options) : DbContext
     public DbSet<Recommendation> Recommendations => Set<Recommendation>();
     public DbSet<StudentContact> StudentContacts => Set<StudentContact>();
     public DbSet<StudyPlan> StudyPlans => Set<StudyPlan>();
+    public DbSet<StudyMailAttempt> StudyMailAttempts => Set<StudyMailAttempt>();
+    public DbSet<SmtpCheck> SmtpChecks => Set<SmtpCheck>();
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<Exchange> Exchanges => Set<Exchange>();
     public DbSet<AnalysisSettings> Analysis => Set<AnalysisSettings>();
@@ -78,6 +80,10 @@ public sealed class AcademicDb(DbContextOptions<AcademicDb> options) : DbContext
         m.Entity<StudyPlan>().Property(x => x.DeliveryStatus).HasMaxLength(20);
         m.Entity<StudyPlan>().HasOne<Enrollment>().WithMany()
             .HasForeignKey(x => new { x.CourseId, x.StudentId }).OnDelete(DeleteBehavior.NoAction);
+        m.Entity<StudyMailAttempt>().HasKey(x=>new {x.PlanId,x.Number});
+        m.Entity<StudyMailAttempt>().HasOne<StudyPlan>().WithMany().HasForeignKey(x=>x.PlanId).OnDelete(DeleteBehavior.NoAction);
+        m.Entity<SmtpCheck>().HasIndex(x=>new {x.Kind,x.Started});
+        m.Entity<SmtpCheck>().Property(x=>x.Kind).HasMaxLength(20);
         m.Entity<Conversation>().HasIndex(x => new { x.AccountId, x.Updated });
         m.Entity<Exchange>().HasIndex(x => new { x.ConversationId, x.Date });
         m.Entity<Exchange>().HasOne<Conversation>().WithMany().HasForeignKey(x => x.ConversationId);

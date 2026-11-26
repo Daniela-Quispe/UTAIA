@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Activity, ArrowRight, Bell, BookOpen, ChartNoAxesCombined, ChevronDown, CircleHelp, ClipboardList, DatabaseZap, FileText, GraduationCap,
-  LayoutDashboard, LogOut, Menu, PanelLeftClose, Search, Settings2, ShieldCheck, Sparkles, Users, X } from 'lucide-react'
+  LayoutDashboard, LogOut, Mail, Menu, PanelLeftClose, Search, Settings2, ShieldCheck, Sparkles, Users, X } from 'lucide-react'
 import {useForm} from 'react-hook-form'
 import {z} from 'zod'
 import { params, useApi, write } from './api'
@@ -12,20 +12,22 @@ import { Dashboard, Courses, Students, StudentProfile, Grades, Activities, Group
 import { Alerts, Recommendations, Reports } from './Workflows'
 import { AdminHome, MoodleConfig, SyncHistory, Audit, UsersAdmin, ProfileSettings, Help } from './Admin'
 import { Assistant } from './Assistant'
+import { Notifications, SmtpAdmin } from './Notifications'
 
 const Auth = createContext<AuthUser | null>(null)
 export const useUser = () => useContext(Auth)!
 const headName: Record<string,string> = {
   inicio:'Vista general', cursos:'Mis cursos', estudiantes:'Estudiantes', calificaciones:'Calificaciones', actividades:'Actividades', analitica:'Analítica grupal',
   alertas:'Alertas académicas', asistente:'UTAIA Assistant', recomendaciones:'Recomendaciones', informes:'Informes', admin:'Administración',
-  usuarios:'Usuarios y permisos', moodle:'Configuración Moodle', sincronizacion:'Sincronización', auditoria:'Auditoría', perfil:'Mi perfil', ayuda:'Ayuda'
+  usuarios:'Usuarios y permisos', moodle:'Configuración Moodle', sincronizacion:'Sincronización', auditoria:'Auditoría', perfil:'Mi perfil', ayuda:'Ayuda',
+  notificaciones:'Notificaciones', correo:'Configuración de correo'
 }
 const mainLinks = [
   ['inicio',LayoutDashboard],['cursos',BookOpen],['estudiantes',Users],['calificaciones',ClipboardList],
   ['actividades',Activity],['analitica',ChartNoAxesCombined],['alertas',Bell]
 ] as const
 const supportLinks=[['recomendaciones',GraduationCap],['informes',FileText]] as const
-const adminLinks=[['admin',ShieldCheck],['usuarios',Users],['moodle',Settings2],['sincronizacion',DatabaseZap],['auditoria',ClipboardList]] as const
+const adminLinks=[['admin',ShieldCheck],['usuarios',Users],['moodle',Settings2],['sincronizacion',DatabaseZap],['auditoria',ClipboardList],['correo',Mail]] as const
 
 export function useCourse() {
   const [search,setSearch]=useSearchParams()
@@ -77,6 +79,7 @@ export function App() {
       <Route path="/asistente" element={<Assistant/>}/>
       <Route path="/recomendaciones" element={<Recommendations/>}/>
       <Route path="/informes" element={<Reports/>}/>
+      <Route path="/notificaciones" element={user.data?.role==='Docente'?<Notifications/>:<Navigate to="/inicio" replace/>}/>
       <Route path="/perfil" element={<ProfileSettings/>}/>
       <Route path="/ayuda" element={<Help/>}/>
       {user.data&&<>
@@ -85,6 +88,7 @@ export function App() {
         <Route path="/moodle" element={permission(<MoodleConfig/>,user.data)}/>
         <Route path="/sincronizacion" element={permission(<SyncHistory/>,user.data)}/>
         <Route path="/auditoria" element={permission(<Audit/>,user.data)}/>
+        <Route path="/correo" element={permission(<SmtpAdmin/>,user.data)}/>
       </>}
       <Route path="*" element={<Empty title="Página no disponible" action={<Link className="button" to="/inicio">Volver al panel</Link>}/>}/>
     </Route>
@@ -125,6 +129,8 @@ function Shell() {
         <p className="nav-label">APOYO DOCENTE</p>
         <NavLink className={({isActive})=>'nav-item assistant-nav '+(isActive?'selected':'')} to={coursePath('asistente',course?.id)} title="UTAIA Assistant"><Sparkles size={18}/><span>UTAIA Assistant</span></NavLink>
         {links(supportLinks)}
+        {user.role==='Docente'&&<NavLink className={({isActive})=>'nav-item '+(isActive?'selected':'')} to={coursePath('notificaciones',course?.id)}>
+          <Mail size={18}/><span>Notificaciones</span></NavLink>}
         {user.role==='Administrador'&&<><p className="nav-label">ADMINISTRACIÓN</p>{links(adminLinks)}</>}
       </nav>
       <div className="side-bottom"><NavLink className="nav-item" to="/ayuda"><CircleHelp size={18}/><span>Ayuda y recursos</span></NavLink>
@@ -149,7 +155,8 @@ function Shell() {
           <div className="top-control"><button className="icon-button notif-button" aria-label="Notificaciones" aria-expanded={drop==='notifications'}
              onClick={()=>setDrop(drop==='notifications'?null:'notifications')}><Bell size={19}/></button>
             {drop==='notifications'&&<div className="popover notifications"><h3>Alertas vigentes</h3>
-              {notifications.isFetching?<Loading/>:notifications.data?.items.length?notifications.data.items.map(a=><Link key={a.id} to={coursePath('alertas',course?.id)}><Bell size={15}/><span>{a.rule}<small>{a.student}</small></span></Link>):<span>Sin alertas vigentes.</span>}</div>}</div>
+              {notifications.isFetching?<Loading/>:notifications.data?.items.length?notifications.data.items.map(a=><Link key={a.id} to={coursePath('alertas',course?.id)}><Bell size={15}/><span>{a.rule}<small>{a.student}</small></span></Link>):<span>Sin alertas vigentes.</span>}
+              {user.role==='Docente'&&<Link to={coursePath('notificaciones',course?.id)}><Mail size={15}/>Centro de notificaciones</Link>}</div>}</div>
           <div className="top-control"><button className="profile-button" aria-label="Menú de cuenta" aria-expanded={drop==='profile'} onClick={()=>setDrop(drop==='profile'?null:'profile')}><Avatar name={user.name}/>
             <span className="profile-label"><strong>{user.name}</strong><small>{user.role}</small></span><ChevronDown size={14}/></button>
             {drop==='profile'&&<div className="popover profile-menu"><Link to="/perfil"><Settings2 size={15}/>Mi perfil</Link><button onClick={go}><LogOut size={15}/>Cerrar sesión</button></div>}</div>

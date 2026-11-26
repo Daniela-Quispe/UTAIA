@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
@@ -10,9 +9,7 @@ using Utaia.Infrastructure;
 namespace Utaia.Application;
 
 public sealed record StudyReference(Guid Id,int StudentId,int Version,string Kind,string Student);
-public sealed record StudyMail(string To,string Subject,string Body,string Filename,string Attachment,string Mode="Simulado");
-
-public sealed class StudyPlanner(AcademicDb db,IdentityDb identity,Access access,AgentBridge agent,StudyPrivacy privacy,ReportGenerator reports,AuditTrail audit)
+public sealed class StudyPlanner(AcademicDb db,IdentityDb identity,Access access,AgentBridge agent,StudyDelivery delivery,AuditTrail audit)
 {
     public const string Pending="Pendiente de revisión", Approved="Aprobado", Rejected="Rechazado", Sent="Enviado";
     public static int Teacher(ClaimsPrincipal user)
@@ -48,13 +45,13 @@ public sealed class StudyPlanner(AcademicDb db,IdentityDb identity,Access access
     {
         var doc=Document(plan);
         return new {plan.Id,plan.SeriesId,plan.Version,plan.Revision,plan.CourseId,plan.StudentId,plan.Kind,plan.State,plan.Superseded,
-            plan.Created,plan.Reviewed,plan.DeliveryStatus,plan.Delivered,student=doc.Student,teacher=doc.Teacher,days=doc.Proposal.Options.Days};
+            plan.Created,plan.Reviewed,deliveryStatus=StudyDelivery.Status(plan),plan.Delivered,student=doc.Student,teacher=doc.Teacher,days=doc.Proposal.Options.Days};
     }
 
     public object Detail(StudyPlan plan)=>new
     {
         summary=Summary(plan),document=Document(plan),plan.Comments,plan.Attempted,plan.Attempts,plan.DeliveryError,
-        mailbox=Mailbox(plan) is { } mail?new {mail.To,mail.Subject,mail.Body,mail.Filename,mail.Mode}:null
+        mailbox=Mailbox(plan) is { } mail?StudyDelivery.PublicMail(mail):null
     };
 
     public async Task<StudyPlan> Generate(HttpContext ctx,int courseId,int studentId,StudyOptions options,StudyPlan? parent,CancellationToken ct)
@@ -152,78 +149,20 @@ public sealed class StudyPlanner(AcademicDb db,IdentityDb identity,Access access
         plan.State=decision;
         plan.Reviewed=DateTime.UtcNow;
         plan.Revision++;
+        if(decision==Approved&&plan.Kind=="plan")delivery.FreezePdf(plan);
         await db.SaveChangesAsync(ct);
         await audit.Record(Teacher(user),plan.CourseId,"Plan de estudio","Correcto",$"Versión {plan.Version} · {decision} · {plan.Id}.",ct:ct);
     }
 
-    public async Task<StudyPlan> Send(ClaimsPrincipal user,StudyPlan plan,int revision,bool confirmed,CancellationToken ct)
-    {
-        if(!confirmed)throw new ApiError(400,"Confirma el envío simulado de esta versión.");
-        if(plan.Superseded||plan.State is not (Approved or Sent)||plan.Kind!="plan")
-            throw new ApiError(409,"Solo se envía la versión vigente de un plan aprobado.");
-        if(plan.State==Sent)return plan;
-        Check(plan,revision);
-        await ActiveStudent(plan.CourseId,plan.StudentId,ct);
-        var contact=await db.StudentContacts.FindAsync([plan.CourseId,plan.StudentId],ct);
-        var address=contact==null?"":StudyPrivacy.NormalizeAddress(privacy.ReadAddress(contact.ProtectedAddress));
-        plan.Attempted=DateTime.UtcNow;
-        plan.Attempts++;
-        plan.Revision++;
-        plan.DeliveryStatus="Fallido";
-        plan.DeliveryError="Moodle no entregó un correo disponible. Sincroniza el curso y reintenta.";
-        if(address.Length>0)
-        {
-            var doc=Document(plan);
-            try
-            {
-                var mail=CreateMail(address,plan,doc);
-                // The simulated mailbox and state are committed together. There is no external side effect.
-                plan.ProtectedDelivery=privacy.ProtectMailbox(Json.Write(mail));
-                plan.DeliveryStatus="Simulado";
-                plan.DeliveryError="";
-                plan.Delivered=plan.Attempted;
-                plan.State=Sent;
-            }
-            catch(Exception ex) when(ex is IOException or InvalidOperationException or CryptographicException)
-            { plan.DeliveryError="El buzón local no pudo preparar el PDF. Reintenta el envío simulado."; }
-        }
-        try { await db.SaveChangesAsync(ct); }
-        catch(DbUpdateConcurrencyException)
-        {
-            db.ChangeTracker.Clear();
-            var current=await Owned(user,plan.Id,ct);
-            if(current.State==Sent&&!current.Superseded)return current;
-            throw;
-        }
-        await audit.Record(Teacher(user),plan.CourseId,"Envío de plan",plan.DeliveryStatus,$"Registro en el buzón de prueba · {plan.Id}.",ct:ct);
-        return plan;
-    }
-
-    private StudyMail CreateMail(string address,StudyPlan plan,StudyDocument doc)
-    {
-        var text=doc.Proposal.Text;
-        var schedule=text.Schedule.Select(d=>$"Día {d.Day} · {d.Minutes} min. {d.Session?.Topic??d.Activity}. {d.Session?.Instructions} Comprobación: {d.Check}");
-        var followUp=text.Recommendations.Any(r=>r.Intervention!=null)?
-            text.Recommendations.Select(r=>$"{r.Activity} · {r.Indicator}"):text.FollowUp;
-        var body=string.Join("\n",new[] {$"Hola, {doc.Student}:",$"Comparto el plan de estudio aprobado para {doc.Course}.","",
-            text.Diagnosis,"","Objetivos",string.Join("\n",text.Objectives),"","Cronograma",string.Join("\n\n",schedule),"",
-            "Seguimiento",string.Join("\n",followUp),"",$"Atentamente,\n{doc.Teacher}"});
-        return new(address,$"Plan de estudio aprobado · {doc.Course}",body,FileName(plan),
-            Convert.ToBase64String(StudyPdf(plan)));
-    }
-
-    public StudyMail? Mailbox(StudyPlan plan)
-    {
-        var json=privacy.ReadMailbox(plan.ProtectedDelivery);
-        return json.Length==0?null:Json.Read<StudyMail>(json);
-    }
-
-    public byte[] StudyPdf(StudyPlan plan)=>reports.Pdf(StudyReport.AsReport(plan,Document(plan)));
+    public StudyMail? Mailbox(StudyPlan plan)=>delivery.Mailbox(plan);
+    public byte[] StudyPdf(StudyPlan plan)=>delivery.Pdf(plan);
     public static string FileName(StudyPlan plan)=>$"UTAIA-plan-{plan.SeriesId.ToString()[..8]}-v{plan.Version}.pdf";
 
     public static void Check(StudyPlan plan,int revision)
     {
         if(plan.Superseded||plan.Revision!=revision)
             throw new ApiError(409,"La propuesta cambió. Abre la versión vigente antes de continuar.");
+        if(plan.DeliveryStatus is StudyDelivery.Sending or MailResult.Unknown)
+            throw new ApiError(409,"El envío anterior requiere una comprobación antes de modificar la versión.");
     }
 }

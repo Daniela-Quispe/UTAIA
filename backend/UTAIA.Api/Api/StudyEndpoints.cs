@@ -7,8 +7,8 @@ namespace Utaia.Api;
 public sealed record StudyCreate(int StudentId,StudyOptions? Options);
 public sealed record StudyEdit(int Revision,StudyText? Text);
 public sealed record StudyRegenerate(int Revision,StudyOptions? Options);
-public sealed record StudyReview(int Revision,string? Decision,string? Comments);
-public sealed record StudySend(int Revision,bool Confirmed);
+public sealed record StudyReview(int Revision,string? Decision,string? Comments,bool Send=false,string? Token=null);
+public sealed record StudySend(int Revision,bool Confirmed,string? Token=null);
 
 public static class StudyEndpoints
 {
@@ -58,7 +58,10 @@ public static class StudyEndpoints
             return Results.Created($"/api/planes/{plan.Id}",planner.Detail(plan));
         }).RequireRateLimiting("assistant");
         plans.MapGet("/planes/{id:guid}",async (HttpContext ctx,Guid id,StudyPlanner service,CancellationToken ct)=>
-            service.Detail(await service.Owned(ctx.User,id,ct)));
+        {
+            ctx.Response.Headers.CacheControl="no-store";
+            return service.Detail(await service.Owned(ctx.User,id,ct));
+        });
         plans.MapPatch("/planes/{id:guid}",async (HttpContext ctx,Guid id,StudyEdit edit,StudyPlanner service,CancellationToken ct)=>
         {
             var row=await service.Owned(ctx.User,id,ct);
@@ -74,26 +77,53 @@ public static class StudyEndpoints
             var plan=await planner.Generate(ctx,row.CourseId,row.StudentId,options,row,ct);
             return Results.Created($"/api/planes/{plan.Id}",planner.Detail(plan));
         }).RequireRateLimiting("assistant");
-        plans.MapPost("/planes/{id:guid}/revision",async (HttpContext ctx,Guid id,StudyReview request,StudyPlanner service,CancellationToken ct)=>
+        plans.MapGet("/planes/{id:guid}/correo",async (HttpContext ctx,Guid id,StudyPlanner service,StudyDelivery delivery,Access access,CancellationToken ct)=>
+        {
+            ctx.Response.Headers.CacheControl="no-store";
+            var plan=await service.Owned(ctx.User,id,ct);
+            return await delivery.Preview(plan,await access.Course(ctx.User,plan.CourseId,ct),ct);
+        });
+        plans.MapGet("/planes/{id:guid}/intentos",async (HttpContext ctx,Guid id,StudyPlanner service,StudyDelivery delivery,CancellationToken ct)=>
+            await delivery.History(await service.Owned(ctx.User,id,ct),ct));
+        plans.MapPost("/planes/{id:guid}/revision",async (HttpContext ctx,Guid id,StudyReview request,StudyPlanner service,StudyDelivery delivery,Access access,CancellationToken ct)=>
         {
             var plan=await service.Owned(ctx.User,id,ct);
+            string? address=null;
+            if(request.Send)
+            {
+                if(request.Decision!=StudyPlanner.Approved||plan.Kind!="plan")
+                    throw new ApiError(409,"Solo un plan puede aprobarse con envío.");
+                if(plan.State==StudyPlanner.Sent||plan.DeliveryStatus is StudyDelivery.Sending or MailResult.Unknown)
+                    return service.Detail(plan);
+                address=await delivery.Confirm(plan,request.Token,ct);
+            }
             await service.Review(ctx.User,plan,request.Revision,request.Decision,request.Comments,ct);
+            if(address!=null)
+                plan=await delivery.Send(ctx.User,plan,await access.Course(ctx.User,plan.CourseId,ct),plan.Revision,true,null,ct,address);
             return service.Detail(plan);
         });
-        plans.MapPost("/planes/{id:guid}/envio",async (HttpContext ctx,Guid id,StudySend request,StudyPlanner service,CancellationToken ct)=>
+        plans.MapPost("/planes/{id:guid}/envio",async (HttpContext ctx,Guid id,StudySend request,StudyPlanner service,StudyDelivery delivery,Access access,CancellationToken ct)=>
         {
             var plan=await service.Owned(ctx.User,id,ct);
-            return service.Detail(await service.Send(ctx.User,plan,request.Revision,request.Confirmed,ct));
+            return service.Detail(await delivery.Send(ctx.User,plan,await access.Course(ctx.User,plan.CourseId,ct),request.Revision,request.Confirmed,request.Token,ct));
         });
         plans.MapGet("/planes/{id:guid}/pdf",async (HttpContext ctx,Guid id,StudyPlanner service,CancellationToken ct)=>
         {
+            ctx.Response.Headers.CacheControl="no-store";
             var plan=await service.Owned(ctx.User,id,ct);
             return Results.File(service.StudyPdf(plan),"application/pdf",StudyPlanner.FileName(plan));
         });
+        plans.MapGet("/planes/{id:guid}/correo/pdf",async (HttpContext ctx,Guid id,StudyPlanner service,CancellationToken ct)=>
+        {
+            ctx.Response.Headers.CacheControl="no-store";
+            var plan=await service.Owned(ctx.User,id,ct);
+            return Results.File(service.StudyPdf(plan),"application/pdf",enableRangeProcessing:true);
+        });
         plans.MapGet("/planes/{id:guid}/adjunto",async (HttpContext ctx,Guid id,StudyPlanner service,CancellationToken ct)=>
         {
+            ctx.Response.Headers.CacheControl="no-store";
             var plan=await service.Owned(ctx.User,id,ct);
-            var mail=service.Mailbox(plan)??throw new ApiError(404,"El buzón de prueba todavía no contiene el adjunto.");
+            var mail=service.Mailbox(plan)??throw new ApiError(404,"El historial todavía no contiene el adjunto.");
             return Results.File(Convert.FromBase64String(mail.Attachment),"application/pdf",mail.Filename);
         });
     }

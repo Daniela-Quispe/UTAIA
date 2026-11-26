@@ -71,9 +71,16 @@ services:
     environment:
       <<: *api-environment
       UTAIA_SERVICE: academic
+      UTAIA_MAIL_MODE: ${UTAIA_MAIL_MODE:-simulated}
+      UTAIA_SMTP_ENABLE_REAL: ${UTAIA_SMTP_ENABLE_REAL:-0}
+      UTAIA_SMTP_USER: ${UTAIA_SMTP_USER:-}
+      UTAIA_SMTP_APP_PASSWORD: ${UTAIA_SMTP_APP_PASSWORD:-}
+      UTAIA_SMTP_TEST_TO: ${UTAIA_SMTP_TEST_TO:-}
+      UTAIA_MAIL_UTA_BRAND: ${UTAIA_MAIL_UTA_BRAND:-0}
     depends_on:
       api:
         condition: service_healthy
+    networks: [internal, mail-egress]
   moodle:
     <<: *api-service
     environment:
@@ -145,6 +152,7 @@ networks:
     internal: true
   moodle-egress:
   model-egress:
+  mail-egress:
 volumes:
   gateway-data:
   api-data:

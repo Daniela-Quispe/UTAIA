@@ -79,6 +79,8 @@ function AnswerCard({question,value,exchangeId}: {question:string;value:Answer;e
         <Sparkles size={15}/>{plan.kind==='plan'?'Revisar plan':'Revisar refuerzo'} · {plan.student} · v{plan.version}
       </Link>)}</div>}
     <div className="chat-actions">
+      {value.academic?.intent==='notifications'&&<Link className="button secondary" to={coursePath('notificaciones',value.courseId)}>
+        <Bell size={15}/>Ver Notificaciones</Link>}
       <Link className="button subtle" to={coursePath('inicio',value.courseId)}><BookOpen size={15}/>Ver curso</Link>
       {value.studentId&&<Link className="button subtle" to={'/cursos/'+value.courseId+'/estudiantes/'+value.studentId}><Users size={15}/>Ver perfil</Link>}
       <Link className="button subtle" to={coursePath('alertas',value.courseId,value.studentId)}><Bell size={15}/>Ver alertas</Link>

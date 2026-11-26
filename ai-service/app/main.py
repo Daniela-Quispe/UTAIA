@@ -927,6 +927,9 @@ async def solve(req, authorization, emit=None):
         return validated(Draft(answer=answer),
             {"request":req,"facts":{},"sources":[],"traces":[],"tables":[],"charts":[]}, conversational=True)
     try:
+        from . import notifications
+        if notice:=notifications.intent(req):
+            return await notifications.respond(req,authorization,app.state.http,BACKEND,MODEL,notice,emit)
         from .study import intent as study_plan
         if target:=study_plan(req):
             return await study_response(req,authorization,target,emit)

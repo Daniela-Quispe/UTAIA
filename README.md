@@ -49,4 +49,6 @@ En Windows, **scripts/verificar-sql-compose.ps1 -Start** inicia los contenedores
 
 El despliegue institucional requiere cuentas SQL de alcance limitado, certificado institucional y un servicio web Moodle autorizado. Los originales de los Sprints están en [docs/originales](docs/originales). El diseño y la operación se describen en [Arquitectura y API](docs/ARQUITECTURA.md).
 
+El [manual de Gmail SMTP](docs/SMTP.md) explica la configuración de una cuenta exclusiva y la autorización del envío real. En el laboratorio, **Notificaciones** y **Configuración de correo** usan el modo simulado de forma predeterminada.
+
 Documentación de operación. [Manuales](docs/MANUALES.md) · [UTAIA Assistant](docs/ASISTENTE.md) · [Seguridad, pruebas y rendimiento](docs/SEGURIDAD_PRUEBAS_RENDIMIENTO.md).

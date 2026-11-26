@@ -5,7 +5,7 @@ import { date, num, params, useApi, write } from './api'
 import { Chart, profileLink } from './Academic'
 import { gradePoint, PartialBreakdown } from './Evaluation'
 import { Avatar, Busy, Card, Dialog, Empty, ErrorBox, Feedback, Loading, Pager, Source, Table, Tag } from './ui'
-import type { Course, Page, Profile, Student, StudyDetail, StudyEvidence, StudyExercise, StudyOptions, StudySummary, StudyText } from './types'
+import type { Course, MailPreview, Page, Profile, Student, StudyDetail, StudyEvidence, StudyExercise, StudyMail, StudyOptions, StudySummary, StudyText } from './types'
 import './StudyPlans.css'
 
 export const studyStates=['Pendiente de revisión','Aprobado','Rechazado','Enviado']
@@ -126,13 +126,15 @@ function StudySettings({options}: {options:StudyOptions}) {
   </div>
 }
 
-function PlanDialog({id,onClose,changed}: {id:string;onClose:()=>void;changed:(id:string)=>Promise<void>}) {
+export function PlanDialog({id,onClose,changed}: {id:string;onClose:()=>void;changed:(id:string)=>Promise<void>}) {
   const url='/planes/'+id
   const resource=useApi<StudyDetail>(url)
   const item=resource.data
   const [editing,setEditing]=useState<StudyText>(),[regenerate,setRegenerate]=useState<StudyOptions>()
   const [action,setAction]=useState<'Aprobado'|'Rechazado'|'envío'>()
   const [comments,setComments]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState<unknown>()
+  const mailPreview=useApi<MailPreview>(action&&action!=='Rechazado'&&item?.summary.kind==='plan'?
+    url+'/correo'+params({revision:item.summary.revision}):undefined)
   async function mutate(path:string,method:string,body:object) {
     setBusy(true);setError(undefined)
     try{
@@ -160,34 +162,72 @@ function PlanDialog({id,onClose,changed}: {id:string;onClose:()=>void;changed:(i
       }} busy={busy} close={()=>setEditing(undefined)}/>:
         <PlanPreview item={item}/>}
       {item.deliveryError&&<Feedback>{item.deliveryError}</Feedback>}
-      {item.mailbox&&<details className="study-detail"><summary>Correo simulado · {date(info.delivered,true)}</summary>
+      {item.mailbox&&<details className="study-detail"><summary>{item.mailbox.mode==='Simulado'?'Correo simulado':'Mensaje SMTP'} · {info.deliveryStatus}</summary>
         <p><strong>Destinatario</strong> {item.mailbox.to}</p><p><strong>Asunto</strong> {item.mailbox.subject}</p>
-        <p className="study-mail">{item.mailbox.body}</p><a className="button secondary" href={'/api'+url+'/adjunto'}><Download size={15}/>Adjunto aprobado</a>
+        <MessagePreview mail={item.mailbox}/><a className="button secondary" href={'/api'+url+'/adjunto'}><Download size={15}/>Adjunto aprobado</a>
       </details>}
-      {!info.superseded&&!editing&&<div className="study-actions">
+      {!info.superseded&&!editing&&!['En proceso','Incierto'].includes(info.deliveryStatus)&&<div className="study-actions">
         <button type="button" className="button secondary" onClick={()=>{setEditing(doc.proposal.text);setRegenerate(undefined);setAction(undefined)}}>Editar contenido</button>
         <button type="button" className="button secondary" onClick={()=>{setRegenerate(doc.proposal.options);setAction(undefined)}}>Regenerar propuesta</button>
         {info.state===studyStates[0]&&<>
           <button type="button" className="button primary" onClick={()=>{setAction('Aprobado');setRegenerate(undefined)}}>{info.kind==='plan'?'Aprobar plan':'Aprobar propuesta'}</button>
           <button type="button" className="button secondary" onClick={()=>{setAction('Rechazado');setRegenerate(undefined)}}>{info.kind==='plan'?'Rechazar plan':'Rechazar propuesta'}</button>
         </>}
-        {info.state==='Aprobado'&&info.kind==='plan'&&<button type="button" className="button primary" onClick={()=>{setAction('envío');setRegenerate(undefined)}}><Mail size={15}/>{info.deliveryStatus==='Fallido'?'Reintentar envío simulado':'Simular envío'}</button>}
+        {info.state==='Aprobado'&&info.kind==='plan'&&<button type="button" className="button primary" onClick={()=>{setAction('envío');setRegenerate(undefined)}}><Mail size={15}/>{info.deliveryStatus==='Fallido'?'Reintentar envío':'Enviar por correo'}</button>}
       </div>}
+      {info.deliveryStatus==='Incierto'&&<Feedback>El resultado del envío no se pudo confirmar. Consulta el historial y la cuenta remitente antes de tomar otra acción.</Feedback>}
       {regenerate&&<form className="study-confirm" onSubmit={event=>{
         event.preventDefault();void mutate('/regenerar','POST',{revision:info.revision,options:readSettings(event.currentTarget,regenerate.kind)})
       }}><StudySettings options={regenerate}/>
         <button type="submit" className="button primary" disabled={busy}>Generar nueva versión</button></form>}
-      {action&&<form className="study-confirm form" onSubmit={(event:FormEvent)=>{event.preventDefault();void (action==='envío'?
-        mutate('/envio','POST',{revision:info.revision,confirmed:true}):mutate('/revision','POST',{revision:info.revision,decision:action,comments}))}}>
-        {action==='envío'?<p>Confirma el registro del plan aprobado v{info.version} en el buzón local para {info.student}.</p>:
-          <label>Comentarios de revisión<textarea aria-label="Comentarios de revisión" value={comments} onChange={e=>setComments(e.target.value)} rows={3} maxLength={1200} required={action==='Rechazado'}/></label>}
-        <div className="study-actions"><button type="submit" className="button primary" disabled={busy}>{action==='envío'?'Confirmar envío simulado':action==='Aprobado'?'Confirmar aprobación':'Confirmar rechazo'}</button>
-          <button type="button" className="button secondary" onClick={()=>setAction(undefined)}>Cancelar</button></div>
+      {action&&<form className="study-confirm form" onSubmit={(event:FormEvent<HTMLFormElement>)=>{
+        event.preventDefault()
+        const send=(event.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='send'
+        if(action==='envío'&&!send||send&&!mailPreview.data?.canSend)return
+        void (action==='envío'?mutate('/envio','POST',{revision:info.revision,confirmed:true,token:mailPreview.data?.token}):
+          mutate('/revision','POST',{revision:info.revision,decision:action,comments,send,token:send?mailPreview.data?.token:undefined}))
+      }}>
+        {info.kind==='plan'&&action!=='Rechazado'&&<>
+          <h3>{action==='Aprobado'?'Confirmar aprobación del plan':'Confirmar envío del plan aprobado'}</h3>
+          {mailPreview.isPending?<Loading/>:mailPreview.isError?<ErrorBox error={mailPreview.error}/>:mailPreview.data&&
+            <MailApproval preview={mailPreview.data} path={url} photo={mailPreview.data.hasPhoto?'/api/cursos/'+info.courseId+'/estudiantes/'+info.studentId+'/foto':undefined}/>}
+        </>}
+        {action!=='envío'&&<label>Comentarios de revisión<textarea aria-label="Comentarios de revisión" value={comments}
+          onChange={e=>setComments(e.target.value)} rows={3} maxLength={1200} required={action==='Rechazado'}/></label>}
+        <div className="study-actions">
+          {action!=='envío'&&<button type="submit" value="review" className={'button '+(info.kind==='plan'&&action==='Aprobado'?'secondary':'primary')} disabled={busy}>
+            {action==='Rechazado'?'Confirmar rechazo':info.kind==='plan'?'Aprobar sin enviar':'Confirmar aprobación'}</button>}
+          {info.kind==='plan'&&action!=='Rechazado'&&<button type="submit" value="send" className="button primary" disabled={busy||!mailPreview.data?.canSend}>
+            {action==='Aprobado'?'Aprobar y enviar por correo':mailPreview.data?.mode==='SMTP'?'Confirmar envío SMTP':'Confirmar envío simulado'}</button>}
+          <button type="button" className="button subtle" onClick={()=>setAction(undefined)} disabled={busy}>Cancelar</button></div>
       </form>}
       <div className="study-actions"><a className="button secondary" href={'/api'+url+'/pdf'}><Download size={15}/>Descargar PDF</a>
         {busy&&<span role="status"><Busy>Procesando la solicitud</Busy></span>}</div>
     </>}
   </Dialog>
+}
+
+export function MessagePreview({mail}:{mail:StudyMail}) {
+  return <>{mail.html?<iframe sandbox="" className="study-mail-frame" title="Vista previa del correo" srcDoc={mail.html}/>:null}
+    <details className="study-detail" open={!mail.html}><summary>Versión de texto plano</summary>
+      <p className="study-mail">{mail.body}</p></details></>
+}
+
+function MailApproval({preview,path,photo}:{preview:MailPreview;path:string;photo?:string}) {
+  return <div className="study-mail-approval">
+    <div className="study-person"><Avatar name={preview.student} src={photo} large/><div><strong>{preview.student}</strong>
+      <p>{preview.message.to||'Correo no disponible en Moodle'}</p>
+      {preview.measured&&<small>Sincronización de Moodle · {date(preview.measured,true)}</small>}</div>
+      <Tag tone={preview.mode==='SMTP'?'red':'gold'}>{preview.mode==='SMTP'?'Gmail SMTP':'Modo simulado'}</Tag></div>
+    <dl className="study-mail-meta"><div><dt>Asignatura</dt><dd>{preview.course}</dd></div><div><dt>Docente responsable</dt><dd>{preview.teacher}</dd></div>
+      <div><dt>Plan</dt><dd>{preview.title} · {preview.duration} días</dd></div><div><dt>Asunto</dt><dd>{preview.message.subject}</dd></div></dl>
+    {preview.reason&&<Feedback>{preview.reason}</Feedback>}
+    <details className="study-detail" open><summary>Vista previa del mensaje</summary><MessagePreview mail={preview.message}/></details>
+    <details className="study-detail"><summary>Vista previa del PDF adjunto</summary>
+      <a className="button secondary" href={'/api'+path+'/correo/pdf'} target="_blank" rel="noreferrer">Abrir PDF en otra pestaña</a>
+      <iframe loading="lazy" className="study-mail-frame study-pdf-frame" title="Vista previa del PDF adjunto" src={'/api'+path+'/correo/pdf'}/>
+    </details>
+  </div>
 }
 
 function ResourceList({ids,evidence,suggestion}:{ids:string[];evidence:StudyEvidence[];suggestion?:string}) {

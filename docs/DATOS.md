@@ -13,6 +13,8 @@ erDiagram
   Enrollment ||--o| StudentContact : contacto_protegido
   Enrollment ||--o{ StudyPlan : historial
   Account ||--o{ StudyPlan : revisa
+  StudyPlan ||--o{ StudyMailAttempt : registra
+  Account ||--o{ SmtpCheck : ejecuta
   Course ||--o{ AlertRule : configura
   AlertRule ||--o{ Alert : genera
   Course ||--o{ Recommendation : justifica
@@ -27,5 +29,6 @@ erDiagram
 - Alertas conservan tipo, umbral, valor, fecha, estado y evidencia estructurada. Las recomendaciones e informes referencian el curso y opcionalmente al estudiante.
 - Consultas y respuestas se guardan por conversación. Las ejecuciones de herramientas registran nombre, alcance, cantidad de evidencias, estado y duración en auditoría.
 - El token Moodle se cifra con ASP.NET Core Data Protection. La base y el anillo de claves tienen ciclos de respaldo independientes y ambos se necesitan para restaurar credenciales.
+- **StudyPlans.ProtectedApprovedPdf** conserva los bytes del documento aprobado. **StudyMailAttempts** registra por versión y número la reserva, el resultado, la modalidad y el identificador de mensaje. **SmtpChecks** guarda el historial administrativo. La migración **0005-AcademicDb.sql** agrega el esquema de forma aditiva.
 
 [database/migrations](../database/migrations/) contiene el esquema inicial SQL Server generado por EF Core para las seis bases lógicas. Esos archivos se aplican a bases nuevas, cada uno en su base correspondiente. Los datos ficticios se cargan únicamente en modo demo. Los respaldos SQL se realizan con herramientas del motor. Para SQLite, detén los escritores y conserva el directorio completo de datos junto con el anillo de claves antes de usarlo como respaldo.

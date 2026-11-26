@@ -90,3 +90,6 @@ Las lecturas usan **GET** y la paginación acepta **page** y **size** donde corr
 El perfil de producción requiere una conexión SQL por módulo y restringir el acceso al puerto interno. Conserva juntos los respaldos de las bases y del anillo de claves de Data Protection. Antes de restaurar, detén los escritores locales y restaura en una infraestructura de prueba.
 
 Referencias técnicas. [JWT en ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/authentication/configure-jwt-bearer-authentication?view=aspnetcore-10.0) · [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) · [Ollama](https://docs.ollama.com/capabilities/structured-outputs).
+## Notificaciones y SMTP
+
+El servicio académico conserva la propiedad de los planes, la comprobación de matrícula y la aprobación. Gestiona el correo en el mismo contexto para reservar intentos con el token de concurrencia de cada versión. Esta decisión permite conservar los seis servicios existentes. YARP exige rol administrativo para **/api/correo** y el servicio vuelve a validarlo. El contenedor académico es el único que recibe las credenciales de Gmail. El asistente usa un resumen de solo lectura a través del gateway. [Contrato de correo](SMTP.md).

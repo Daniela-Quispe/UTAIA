@@ -23,6 +23,7 @@ Para iniciar con los datos de la demostración preparada, agrega `-DataDirectory
 | Alertas | Revisa la regla, el valor observado y su fecha. Puedes administrar el estado y los umbrales en el curso asignado. |
 | Asistente | Elige curso y, si procede, estudiante. Envía la pregunta y consulta los valores, gráficos y fuentes. Puedes detener la respuesta y pedir un desglose con el contexto de la conversación. Los botones E abren la evidencia. |
 | Recomendaciones | En **Por curso**, revisa y ajusta las propuestas del grupo. En **Por estudiante**, consulta el expediente y genera, edita, aprueba o rechaza un plan. El buzón de prueba exige aprobación y confirmación. [Guía de planes](PLANES_ESTUDIO.md). |
+| Notificaciones | Filtra por nombre, curso, fechas, estado o modalidad. Abre el mensaje y el historial de intentos. En la vista previa del plan, revisa el correo de Moodle, el mensaje y el PDF. Elige **Aprobar sin enviar**, **Aprobar y enviar por correo** o **Cancelar**. |
 | Informes | Selecciona curso, modalidad y parcial. Personaliza las secciones e incluye gráficos o propuestas de IA. Revisa la vista previa y descarga desde el historial. [Guía de informes](INFORMES.md). |
 
 ## Manual administrativo
@@ -32,6 +33,7 @@ Para iniciar con los datos de la demostración preparada, agrega `-DataDirectory
 3. Ejecuta la sincronización global o por curso. Abre el historial y examina advertencias, cantidades de importación y el curso que originó cada error.
 4. Desde **Usuarios y permisos**, asigna a cada docente los cursos que puede consultar. Confirma la asignación antes de compartir la cuenta de trabajo.
 5. Usa **Auditoría** para filtrar accesos, sincronizaciones, uso del asistente e informes. Mantén los respaldos de bases y claves bajo el mismo control de acceso.
+6. En **Configuración de correo**, usa **Probar conexión SMTP** para validar la autenticación. La opción de correo de prueba requiere habilitación, una dirección autorizada y confirmación. [Manual SMTP](SMTP.md).
 
 ## Solución de problemas
 

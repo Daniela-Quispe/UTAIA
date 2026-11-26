@@ -8,6 +8,8 @@ public sealed class StudyPrivacy(IDataProtectionProvider provider)
 {
     private readonly IDataProtector address = provider.CreateProtector("UTAIA.StudyAddress.v1");
     private readonly IDataProtector mailbox = provider.CreateProtector("UTAIA.StudyMailbox.v1");
+    private readonly IDataProtector approvedPdf = provider.CreateProtector("UTAIA.ApprovedPlanPdf.v1");
+    private readonly ITimeLimitedDataProtector preview = provider.CreateProtector("UTAIA.StudyMailPreview.v1").ToTimeLimitedDataProtector();
 
     public static string NormalizeAddress(string value)
     {
@@ -20,6 +22,10 @@ public sealed class StudyPrivacy(IDataProtectionProvider provider)
     public string ReadAddress(string value) => Unprotect(address,value);
     public string ProtectMailbox(string value) => mailbox.Protect(value);
     public string ReadMailbox(string value) => Unprotect(mailbox,value);
+    public string ProtectPdf(byte[] value) => approvedPdf.Protect(Convert.ToBase64String(value));
+    public byte[] ReadPdf(string value) => Convert.FromBase64String(approvedPdf.Unprotect(value));
+    public string ConfirmMail(string value) => preview.Protect(value,TimeSpan.FromMinutes(12));
+    public string ReadConfirmation(string value) => Unprotect(preview,value);
 
     private static string Unprotect(IDataProtector protector,string value)
     {
