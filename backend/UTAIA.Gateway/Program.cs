@@ -23,7 +23,7 @@ foreach (var service in new[] { "identity", "academic", "moodle", "alerts", "rep
     clusters.Add(new ClusterConfig
     {
         ClusterId = service,
-        HttpRequest = service=="academic"?new ForwarderRequestConfig {ActivityTimeout=TimeSpan.FromSeconds(275)}:null,
+        HttpRequest = service=="academic"?new ForwarderRequestConfig {ActivityTimeout=TimeSpan.FromSeconds(500)}:null,
         Destinations = new Dictionary<string, DestinationConfig> { [service] = new() { Address = uri.AbsoluteUri } }
     });
 }

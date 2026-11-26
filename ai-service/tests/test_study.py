@@ -24,6 +24,9 @@ def test_natural_plan_group_and_revision():
     assert ape.ids == (5,) and not ape.name and ape.options["component"] == "APE"
     assert intent(Request(courseId=2, question="Crea un plan de estudio para Ana Luna durante cuatro semanas.")).options["days"]==28
     assert intent(Request(courseId=2, question="Genera recomendaciones pedagógicas grupales.")).filters()=={"group":"true"}
+    assert intent(Request(courseId=2, question="Dame recomendaciones pedagógicas para Ana Luna.")).name=="Ana Luna"
+    follow=intent(Request(courseId=2, question="¿Y las recomendaciones?",history=[history]))
+    assert follow.ids==(5,) and follow.options["kind"]=="analysis"
 
 
 def evidence(ref, activity, description=None):

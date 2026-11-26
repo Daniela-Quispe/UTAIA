@@ -386,11 +386,11 @@ def project(kind: str, data: dict, question: str = "") -> tuple[list[tuple[str, 
     return [(clean(label), value) for label, value in facts if value is not None], tables, charts
 
 
-async def model(s: State, *, schema: dict, tokens: int = 380, context: int = 4096) -> dict:
+async def model(s: State, *, schema: dict, tokens: int = 380, context: int = 4096, stream: bool = False) -> dict:
     body = {"model": MODEL, "messages": s["messages"], "stream": False, "think": False, "format": schema, "keep_alive": "10m",
             "options": {"temperature": 0, "num_ctx": context, "num_predict": tokens, "num_thread": 8}}
     emit = s.get("emit")
-    if emit:
+    if emit or stream:
         body["stream"] = True
         async with s["client"].stream("POST", OLLAMA + "/api/chat", json=body, timeout=90) as result:
             if result.status_code == 404:
@@ -407,7 +407,7 @@ async def model(s: State, *, schema: dict, tokens: int = 380, context: int = 409
                 chunk = frame.get("message",{}).get("content","")
                 if chunk:
                     chunks.append(chunk)
-                    if not emitted:
+                    if emit and not emitted:
                         await emit("phase", "Redactando con las evidencias verificadas.")
                         emitted = True
             return {"content": "".join(chunks)}
@@ -803,7 +803,7 @@ async def study_response(req, authorization, target, emit):
     groups = []
     course = data.get("course",{})
     for profile in profiles:
-        if time.monotonic()-stamp>405:
+        if time.monotonic()-stamp>1200:
             failures.append({"studentId":profile["id"],"message":"El tiempo de generación del lote finalizó. Vuelve a intentarlo con menos estudiantes."})
             continue
         if emit:
@@ -866,7 +866,8 @@ async def study_response(req, authorization, target, emit):
         "model":MODEL if drafts or groups else "Sin propuesta de IA","modelApplied":bool(drafts or groups),
         "courseId":req.courseId,"studentId":ids[0] if len(ids)==1 else None,
         "studyProposals":drafts,"studyGroup":groups,"studyFailures":failures,"studyRevision":target.revision,
-        "academic":{"courseId":req.courseId,"studentIds":ids,"intent":"study_"+options["kind"],"scope":"individual" if len(ids)==1 else "students",
+        "academic":{"courseId":req.courseId,"studentIds":ids,"intent":"study_"+options["kind"],
+        "scope":"course" if options.get("group") else "individual" if len(ids)==1 else "students",
         "component":options.get("component"),"studyDays":options["days"] if options["kind"]=="plan" else None,
         "studyMinutes":options["minutes"] if options["kind"]=="plan" else None}}
 
@@ -882,8 +883,16 @@ async def study_content(study, course, profile, options, emit):
         for attempt in range(2):
             try:
                 result=await asyncio.wait_for(model({"client":app.state.http,"emit":emit,"messages":messages},
-                    schema=study.SCHEMA,tokens=1350,context=8192),timeout=125)
-            except (HTTPException,httpx.HTTPError,KeyError,asyncio.TimeoutError):
+                    schema=study.SCHEMA,tokens=1350,context=6144,stream=True),timeout=235)
+            except (httpx.ConnectError,httpx.ConnectTimeout):
+                return None,"Qwen3 no está disponible en Ollama. Vuelve a generar cuando el servicio esté activo."
+            except HTTPException as error:
+                if error.status_code==503:
+                    return None,"Qwen3 no está disponible en Ollama. Vuelve a generar cuando el modelo esté activo."
+                return None,"Qwen3 interrumpió la generación. Vuelve a generar la propuesta."
+            except (httpx.TimeoutException,asyncio.TimeoutError):
+                return None,"Qwen3 superó el tiempo de generación. Vuelve a generar la propuesta."
+            except (httpx.HTTPError,KeyError):
                 return None,"Qwen3 no pudo completar la generación. Vuelve a generar la propuesta."
             try:
                 return study.validate(profile,result["content"]),None

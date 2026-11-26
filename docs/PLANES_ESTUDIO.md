@@ -30,6 +30,7 @@ El cronograma distribuye los pasos del modelo por días y agrega práctica, revi
 | Operación | Ruta |
 |---|---|
 | Evidencias de una matrícula, nombre o rango autorizado | `GET /api/cursos/{id}/planes/evidencias` |
+| Generar propuestas con datos agregados del curso | `POST /api/cursos/{id}/recomendaciones/generar?pedagogica=true` |
 | Listar y filtrar por estudiante, tipo o estado | `GET /api/cursos/{id}/planes` |
 | Generar y persistir una propuesta pendiente | `POST /api/cursos/{id}/planes` |
 | Abrir o editar una versión | `GET /api/planes/{id}` y `PATCH /api/planes/{id}` |
@@ -58,3 +59,13 @@ Tras detener y volver a iniciar el laboratorio, otra sesión docente abrió las 
 - [Pruebas .NET](evidencias/planes-net.trx) y [regresión de los sprints](evidencias/planes-regresion.json). También pasaron 16 pruebas Python, 2 de Vitest y 3 recorridos de navegación en Playwright.
 
 La comprobación del esquema aditivo se ejecutó en SQLite mediante el laboratorio de servicios distribuidos. Windows denegó el acceso al motor Docker desde Codex y la ejecución de la migración contra SQL Server queda pendiente.
+
+## Actualización de la calidad pedagógica
+
+El flujo anterior pedía al modelo elegir una evidencia y un método de una lista fija. El código componía el texto y el cronograma, lo que repetía instrucciones entre actividades y permitía que la selección del modelo desplazara la prioridad calculada. El flujo nuevo mantiene el orden del backend y da a Qwen3 la responsabilidad de redactar las acciones específicas, el propósito, el entregable y su comprobación.
+
+El caso de Ana Luna se contrastó con el libro de calificaciones del laboratorio. Historias de usuario conserva el cero y el aporte se calcula con la ponderación de Moodle. Prototipo y validación e Informe autónomo registran 4,815 sobre 10, mostrados como 4,82. El servicio de laboratorio entrega descripciones genéricas para esas actividades y no expone la lectura de rúbricas. Las prácticas propuestas se identifican como sugerencias. La importación de una rúbrica publicada y de una devolución visible se verificó con el contrato de Moodle en la suite .NET.
+
+La generación usa una conexión de Ollama por fragmentos. La primera prueba con el tiempo de espera anterior agotó el plazo. Una consulta diagnóstica a Qwen3 produjo las tres intervenciones en 202 segundos en este equipo. La duración puede variar según el hardware y la cantidad de actividades. El agente descarta una respuesta incompleta y deja habilitada la regeneración.
+
+Pasaron 20 pruebas .NET, 18 pruebas Python, 2 pruebas Vitest, 3 recorridos de Chromium y 14 casos de regresión sobre perfiles, alertas, permisos, recomendaciones anteriores, PDF y auditoría. El recorrido pedagógico reproducible se ejecuta con `node scripts/verificar-pedagogia-ui.cjs` sobre el laboratorio. SQL Server continúa pendiente por la denegación de acceso al motor Docker.

@@ -18,7 +18,7 @@ async function api(page, route) {
 }
 
 async function submit(page, suffix, trigger, method='POST') {
-  const response = page.waitForResponse(r=>r.url().endsWith(suffix)&&r.request().method()===method, {timeout:275000})
+  const response = page.waitForResponse(r=>r.url().endsWith(suffix)&&r.request().method()===method, {timeout:505000})
   await trigger()
   const result = await response
   assert.ok(result.ok(), String(result.status())+' '+(await result.text()).slice(0,500))
@@ -127,11 +127,26 @@ async function main(){
       const student=roster.find(s=>s.name===name)
       const profile=await api(page,prefix+'/estudiantes/'+student.id+'/seguimiento')
       const source=(await api(page,prefix+'/planes/evidencias?students='+student.id)).profiles[0]
-      await page.goto(origin+'/recomendaciones?curso='+course.id+'&modalidad=individual')
-      await page.getByRole('button',{name,exact:true}).click()
-      await page.getByLabel('Duración',{exact:true}).selectOption(String(days))
-      if(i===2)await page.getByLabel('Minutos por día').fill('25')
-      const draft=await submit(page,prefix+'/planes',()=>page.getByRole('button',{name:'Generar plan de estudio personalizado'}).click())
+      let draft
+      if(i===2){
+        await page.goto(origin+'/asistente?curso='+course.id)
+        const question='Genera un plan de estudio para '+name+' durante cuatro semanas con 25 minutos diarios.'
+        await page.getByRole('textbox',{name:'Pregunta para UTAIA Assistant'}).fill(question)
+        await page.getByRole('button',{name:'Enviar pregunta'}).click()
+        const exchange=page.locator('article.chat-exchange').filter({has:page.getByText(question,{exact:true})})
+        const link=exchange.getByRole('link',{name:/Revisar plan.*Ariel Soto/})
+        await link.waitFor({timeout:505000})
+        const planId=new URL(await link.getAttribute('href'),origin).searchParams.get('plan')
+        draft=await api(page,'/planes/'+planId)
+        assert.equal(draft.document.proposal.options.minutes,25)
+        await link.click()
+        result.assistant={streamedInInterface:true,savedPlan:true,days,minutes:25}
+      }else{
+        await page.goto(origin+'/recomendaciones?curso='+course.id+'&modalidad=individual')
+        await page.getByRole('button',{name,exact:true}).click()
+        await page.getByLabel('Duración',{exact:true}).selectOption(String(days))
+        draft=await submit(page,prefix+'/planes',()=>page.getByRole('button',{name:'Generar plan de estudio personalizado'}).click())
+      }
       result.students.push(grounding(draft,profile,source,days))
       await dialog.getByText('Contenido generado con Qwen3',{exact:true}).waitFor()
       assert.ok(await dialog.getByRole('heading',{name:'Por qué se recomienda',exact:true}).first().isVisible())
