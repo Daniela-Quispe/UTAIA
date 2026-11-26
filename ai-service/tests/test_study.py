@@ -1,5 +1,12 @@
+import asyncio
+import json
+
+import pytest
+
 from app.main import AcademicContext, Recent, Request
-from app.study import document, intent, selection, topic
+from app.study import document, intent, topic, validate
+from app import main, study
+from fastapi import HTTPException
 
 
 def test_natural_plan_group_and_revision():
@@ -15,6 +22,8 @@ def test_natural_plan_group_and_revision():
     assert updated.options["days"] == 5 and updated.options["minutes"] == 30
     ape = intent(Request(courseId=2, question="¿Qué actividades debería realizar para mejorar su rendimiento en APE?", history=[history]))
     assert ape.ids == (5,) and not ape.name and ape.options["component"] == "APE"
+    assert intent(Request(courseId=2, question="Crea un plan de estudio para Ana Luna durante cuatro semanas.")).options["days"]==28
+    assert intent(Request(courseId=2, question="Genera recomendaciones pedagógicas grupales.")).filters()=={"group":"true"}
 
 
 def evidence(ref, activity, description=None):
@@ -25,33 +34,90 @@ def evidence(ref, activity, description=None):
 def profile(identifier, activity):
     anchor = evidence(f"A{identifier}", activity)
     return {"id":identifier,"name":f"Estudiante {identifier}","focus":[anchor],"strengths":[],"alerts":[],
-            "reference":dict(anchor,id=f"S{identifier}"),"summary":{"progress":50}}
+            "reference":dict(anchor,id=f"S{identifier}",normalized=None,grade=None),"summary":{"progress":50},
+            "threshold":7}
 
 
-def test_model_cannot_choose_invented_activity_or_cross_student_evidence():
-    profiles=[profile(5,"Historias de usuario"),profile(6,"Práctica Scrum")]
-    selected=selection(profiles,[{"student":5,"evidence":"A6","method":"worked"},
-                                 {"student":6,"evidence":"A6","method":"una acción inventada"},
-                                 {"student":6,"evidence":"A6","method":"practice"}])
-    assert selected=={6:("A6","practice")}
+def authored(ref, theme="historias"):
+    return {"id":ref,"titulo":f"Construir {theme} que permitan comprobar el objetivo",
+        "objetivo":f"Relacionar las {theme} con una necesidad verificable.",
+        "estrategia":f"Construir un caso breve y conectar las {theme} con los roles implicados.",
+        "docente":"Pedir que muestre un caso donde el criterio cambie al variar el rol.",
+        "entregable":"Ficha con dos criterios comprobables y una versión comentada.",
+        "indicador":"Los dos criterios indican qué se comprueba y cuándo se cumple.",
+        "material":"Una hoja con un ejemplo propio y espacio para anotar la pregunta del docente.",
+        "pasos":[f"Elige un caso y anota quién usaría las {theme}.",
+            "Escribe dos criterios que puedan observarse en el caso elegido.",
+            "Cambia el rol y comprueba qué criterio sigue siendo aplicable."]}
+
+
+def validate_bits(profile, *bits):
+    return validate(profile,json.dumps({"recomendaciones":bits}))
+
+
+def test_model_cannot_cross_student_evidence_or_use_unverified_claims():
+    p=profile(5,"Historias de usuario")
+    with pytest.raises(ValueError,match="ids"):
+        validate_bits(p,authored("A6"))
+    wrong=authored("A5")
+    wrong["estrategia"]="La rúbrica exige cinco entrevistas antes del próximo viernes."
+    with pytest.raises(ValueError,match="contenido concreto"):
+        validate_bits(p,wrong)
+
+
+def test_repeated_strategy_with_different_activity_title_is_rejected():
+    p=profile(5,"Historias de usuario")
+    p["focus"].append(evidence("A8","Construcción de historias en equipos"))
+    with pytest.raises(ValueError,match="repetidos"):
+        validate_bits(p,authored("A5"),authored("A8"))
 
 
 def test_different_evidence_yields_different_exercises_and_correct_day_count():
     plan = intent(Request(courseId=2, question="Genera un plan de estudio de cinco días para Ana Luna.")).options
     source={"source":"Moodle"}
-    a=document(profile(5,"Historias de usuario"),plan,source,("A5","worked"))
-    b=document(profile(6,"Práctica Scrum"),plan,source,("A6","practice"))
-    assert len(a["text"]["schedule"])==len(b["text"]["schedule"])==5
+    course={"name":"Curso de prueba","period":"Período de prueba"}
+    p=profile(5,"Historias de usuario")
+    a=document(course,p,plan,source,validate_bits(p,authored("A5")),"qwen3")
+    b_profile=profile(6,"Práctica Scrum")
+    b=document(course,b_profile,{**plan,"days":28},source,validate_bits(b_profile,authored("A6","Scrum")),"qwen3")
+    assert len(a["text"]["schedule"])==5 and len(b["text"]["schedule"])==28
     assert "Historias de usuario" in a["text"]["schedule"][0]["activity"]
     assert "Práctica Scrum" in b["text"]["schedule"][0]["activity"]
     assert a["text"]["recommendations"][0]["exercise"] != b["text"]["recommendations"][0]["exercise"]
-    assert all(day["evidence"]==["A5"] for day in a["text"]["schedule"])
+    assert all(day["evidence"]==["A5","S5"] for day in a["text"]["schedule"])
+    assert b["text"]["schedule"][0]["session"]["instructions"]!=b["text"]["schedule"][7]["session"]["instructions"]
+    assert a["modelApplied"] and a["generation"]=="qwen3"
 
 
 def test_generic_title_uses_explicit_moodle_topic_or_discloses_missing_detail():
     assert topic(evidence("A1","Examen 1","Actividad ficticia")) is None
     assert topic(evidence("A1","Examen 1","Tema: Mockups y accesibilidad. Consigna.")) == "Mockups y accesibilidad"
     plan=intent(Request(courseId=2,studentId=1,question="Genera un plan de estudio.")).options
-    draft=document(profile(1,"Examen 1"),plan,{"source":"Moodle"},None)
-    assert "Moodle no detalla el tema" in draft["text"]["limitation"]
+    p=profile(1,"Examen 1")
+    draft=document({"name":"Curso","period":"Período"},p,plan,{"source":"Moodle"},[authored("A1")],"qwen3")
+    assert "Moodle no proporcionó consigna detallada, retroalimentación, rúbrica" in draft["text"]["limitation"]
     assert draft["text"]["topics"]==[]
+
+
+def test_generation_retries_invalid_content_and_never_substitutes_templates(monkeypatch):
+    p=profile(5,"Historias de usuario")
+    options=intent(Request(courseId=2,studentId=5,question="Genera un plan de estudio.")).options
+    monkeypatch.setattr(main,"MODEL","qwen3:4b-instruct")
+    monkeypatch.setattr(main.app.state,"http",object(),raising=False)
+    prompts=[]
+
+    async def generate(state, **kwargs):
+        prompts.append(state["messages"][-1]["content"])
+        return {"content":json.dumps({"recomendaciones":[authored("A6" if len(prompts)==1 else "A5")]})}
+
+    monkeypatch.setattr(main,"model",generate)
+    content,failure=asyncio.run(main.study_content(study,{"name":"Curso","period":"Período"},p,options,None))
+    assert content[0]["id"]=="A5" and failure is None
+    assert "Corrige" in prompts[1] and "ids de foco" in prompts[1]
+
+    async def unavailable(*args, **kwargs):
+        raise HTTPException(503,"Modelo desconectado")
+
+    monkeypatch.setattr(main,"model",unavailable)
+    content,failure=asyncio.run(main.study_content(study,{},p,options,None))
+    assert content is None and "Vuelve a generar" in failure

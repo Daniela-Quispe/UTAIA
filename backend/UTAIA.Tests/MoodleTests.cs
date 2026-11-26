@@ -38,7 +38,12 @@ public sealed class MoodleTests
         Assert.Equal("Con errores",run.Status);
         Assert.Contains(Json.Read<string[]>(run.Errors)!, warning=>warning.Contains("ítem #21",StringComparison.Ordinal));
         Assert.Single(await academic.Courses.ToListAsync());
-        Assert.Equal(8m,(await academic.Records.SingleAsync()).Grade);
+        var grade=await academic.Records.SingleAsync();
+        Assert.Equal(8m,grade.Grade);
+        Assert.Equal("Justifica la decisión con el resultado observado.",grade.Feedback);
+        var assignment=await academic.Activities.SingleAsync(x=>x.Type=="assign");
+        Assert.Contains("Contrasta dos hipótesis",assignment.Rubric,StringComparison.Ordinal);
+        Assert.DoesNotContain("Criterio borrador",assignment.Rubric,StringComparison.Ordinal);
         Assert.True((await academic.Courses.SingleAsync()).Partial);
         Assert.Contains(await audit.Events.ToListAsync(), evt=>evt.Type=="Sincronización" && evt.Result=="Con errores");
     }
@@ -82,14 +87,21 @@ public sealed class MoodleTests
             {
                 "core_webservice_get_site_info" => """
                     {"functions":[{"name":"core_webservice_get_site_info"},{"name":"core_course_get_courses"},
-                    {"name":"core_enrol_get_enrolled_users"},{"name":"core_course_get_contents"},{"name":"gradereport_user_get_grade_items"}]}
+                    {"name":"core_enrol_get_enrolled_users"},{"name":"core_course_get_contents"},{"name":"gradereport_user_get_grade_items"},
+                    {"name":"mod_assign_get_assignments"},{"name":"core_grading_get_definitions"}]}
                     """,
                 "core_course_get_courses" => """[{"id":2,"fullname":"Curso ficticio","shortname":"LAB"}]""",
                 "core_enrol_get_enrolled_users" => """[{"id":10,"fullname":"Estudiante ficticio","roles":[{"shortname":"student"}]}]""",
-                "core_course_get_contents" => "[]",
+                "core_course_get_contents" => """[{"modules":[{"id":51,"instance":7,"name":"Contrastar hipótesis","modname":"assign","visible":1}]}]""",
+                "mod_assign_get_assignments" => """{"courses":[{"assignments":[]}]}""",
+                "core_grading_get_definitions" => """
+                    {"areas":[{"cmid":51,"definitions":[{"status":10,"method":"rubric","rubric":{"rubric_criteria":[{"description":"Criterio borrador"}]}},
+                    {"status":20,"method":"rubric","rubric":{"rubric_criteria":[{"description":"<b>Contrasta dos hipótesis</b>","levels":[{"definition":"Registra resultados comparables"}]}]}}]}]}
+                    """,
                 "gradereport_user_get_grade_items" => """
                     {"usergrades":[{"userid":10,"gradeitems":[{"id":21,"itemtype":"manual","itemname":"Dato inválido","graderaw":"invalido","grademax":10},
-                    {"id":22,"itemtype":"manual","itemname":"Prueba válida","graderaw":8,"grademax":10}]}]}
+                    {"id":22,"itemtype":"manual","itemname":"Prueba válida","graderaw":8,"grademax":10,
+                    "feedback":"<p>Justifica la decisión con el resultado observado.</p>"}]}]}
                     """,
                 _ => throw new InvalidOperationException("Función fuera del contrato de prueba.")
             };

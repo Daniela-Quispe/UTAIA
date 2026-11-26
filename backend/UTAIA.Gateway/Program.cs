@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Yarp.ReverseProxy.Configuration;
+using Yarp.ReverseProxy.Forwarder;
 
 var builder = WebApplication.CreateBuilder(args);
 var settings = builder.Configuration;
@@ -22,6 +23,7 @@ foreach (var service in new[] { "identity", "academic", "moodle", "alerts", "rep
     clusters.Add(new ClusterConfig
     {
         ClusterId = service,
+        HttpRequest = service=="academic"?new ForwarderRequestConfig {ActivityTimeout=TimeSpan.FromSeconds(275)}:null,
         Destinations = new Dictionary<string, DestinationConfig> { [service] = new() { Address = uri.AbsoluteUri } }
     });
 }

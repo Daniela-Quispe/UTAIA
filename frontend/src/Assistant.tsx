@@ -4,6 +4,7 @@ import { Activity, ArrowUp, Bell, BookOpen, ChartNoAxesCombined, Clipboard, Down
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { date, num, params, streamAnswer, useApi, write } from './api'
 import { CoursePicker, coursePath, useCourse, useUser } from './App'
+import { PedagogicalCard } from './StudyPlans'
 import { Avatar, Busy, Dialog, Empty, ErrorBox, Feedback, Heading, Loading, Table, Tag } from './ui'
 import type { AgentHealth, Answer, Cell, Chat, Evidence, Message, Page, Student } from './types'
 
@@ -64,6 +65,9 @@ function AnswerCard({question,value,exchangeId}: {question:string;value:Answer;e
         <span className="evidence-links">{item.evidence.map(id=><button key={id} type="button" onClick={()=>openEvidence(id)} aria-label={'Consultar evidencia '+id}>{id}</button>)}</span>
       </li>)}</ul></section>)}
     {value.uncertainty&&<Feedback>{value.uncertainty}</Feedback>}
+    {value.studyGroup?.map(group=><section className="answer-block" key={group.text.diagnosis}><h3>Intervenciones del curso</h3>
+      {group.text.recommendations.map((r,index)=><PedagogicalCard key={r.activity} item={r} evidence={group.evidence} expanded={index===0}/>)}
+    </section>)}
     {value.charts.map((chart,i)=><AnswerChart key={i} chart={chart}/>)}
     {value.tables.map((t,i)=>{
       const columns=[...new Set(t.rows.flatMap(row=>Object.keys(row)))]

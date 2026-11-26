@@ -33,24 +33,32 @@ export interface Profile { student:Student; course:Course; average:number|null; 
   trend:Trend[]; states:Record<string,number>; alerts:Alert[]; recommendations:Recommendation[]; data:Notice; moodleLink?:string; evaluation?:EvaluationScore;
   progress?:number|null; pending?:number; late?:number }
 export interface Recommendation { id:string; studentId?:number; activity:string; action:string; objective:string; evidence:{
-  activity:string; indicator:string; value:number; unit:string; date:string; source:string; alertId?:string
+  activity:string; indicator:string; value:number; unit:string; date:string; source:string; alertId?:string;
+  pedagogy?:StudyExercise; references?:StudyEvidence[]; limitation?:string
 }; state:string; observations:string; history:{date:string;state:string;by:number;observations:string;action:string}[]; origin:string; date:string }
 export interface Group { items:ActivityMetric[]; trend:Trend[]; scale:number; lowThreshold:number; minimumGrades:number; data:Notice; distribution:Bucket[];
   students:number; heatmap:{id:number;name:string;average:number|null;coverage:number;completion:number|null}[] }
 export interface Report { id:string; title:string; date:string; studentId?:number }
 export interface StudyOptions { kind:'plan'|'analysis'; days:number; minutes:number; instructions:string; component?:string|null }
 export interface StudyEvidence { id:string; activity:string; observation:string; component?:string; part?:number;
-  grade?:number; max?:number; description?:string; url?:string; date?:string; status:string }
-export interface StudyExercise { activity:string; action:string; exercise:string; objective:string; indicator:string; evidence:string[] }
-export interface StudyDay { day:number; minutes:number; objective:string; activity:string; check:string; evidence:string[] }
+  grade?:number; max?:number; normalized?:number; description?:string; url?:string; date?:string; status:string;
+  feedback?:string; rubric?:string; points?:number; contribution?:number; due?:string; submittedAt?:string; late?:boolean }
+export interface StudyIntervention { title:string; context:string; problem:string; why:string; strategy:string; studentSteps:string[];
+  teacher:string; resources:string[]; resourceSuggestion?:string; minutes:number; expected:string;
+  priority:'Alta'|'Media'|'Baja'; priorityReason:string }
+export interface StudyExercise { activity:string; action:string; exercise:string; objective:string; indicator:string; evidence:string[];
+  intervention?:StudyIntervention }
+export interface StudySession { topic:string; instructions:string; product:string; teacher:string; resources:string[]; resourceSuggestion?:string }
+export interface StudyDay { day:number; minutes:number; objective:string; activity:string; check:string; evidence:string[]; session?:StudySession }
 export interface StudyText { diagnosis:string; strengths:string[]; difficulties:string[]; topics:string[]; objectives:string[];
   strategies:string[]; outcomes:string[]; followUp:string[]; recommendations:StudyExercise[]; schedule:StudyDay[]; limitation?:string }
 export interface StudyReference { id:string; studentId:number; version:number; kind:'plan'|'analysis'; student:string }
+export interface StudyProposal { options:StudyOptions; text:StudyText; evidence:StudyEvidence[];source:Notice;modelApplied:boolean;
+  generation?:string; model?:string }
 export interface StudySummary extends StudyReference { seriesId:string; revision:number; courseId:number; state:string; superseded:boolean;
   created:string; reviewed?:string; teacher:string; days:number; deliveryStatus:string; delivered?:string }
 export interface StudyDetail { summary:StudySummary; comments:string; attempted?:string; attempts:number; deliveryError:string;
-  document:{course:string;period:string;student:string;teacher:string;proposal:{options:StudyOptions;text:StudyText;
-    evidence:StudyEvidence[];source:Notice;modelApplied:boolean}};
+  document:{course:string;period:string;student:string;teacher:string;proposal:StudyProposal};
   mailbox?:{to:string;subject:string;body:string;filename:string;mode:string} }
 export interface ReportDetail extends Report { payload:{course:string; period:string; student?:string; generated:string; data:Notice; metrics:Metrics;
   findings:string[]; alerts:string[]; recommendations:string[]; trend:Trend[]; edition?:{type:string;part?:number;charts:boolean;
@@ -69,6 +77,6 @@ export interface Answer { answer:string; facts:Evidence[]; inferences:{text:stri
   evidence:Evidence[]; tools:{name:string;ok:boolean;durationMs:number;evidenceCount:number}[];
   tables:{title:string;rows:Record<string,Cell>[]}[]; charts:{title:string;unit:string;series:{label:string;value:number|null;comparison?:number|null}[];kind?:'bars'|'line'|'grouped';maximum?:number;legend?:string}[];
   academic?:{intent:string;scope:string;studentIds:number[];part?:number;component?:string};
-  model:string; courseId:number; studentId?:number; savedPlans?:StudyReference[] }
+  model:string; courseId:number; studentId?:number; savedPlans?:StudyReference[]; studyGroup?:StudyProposal[] }
 export interface Chat { id:string; courseId:number; studentId?:number; title:string; updated:string }
 export interface Message { id:string; question:string; response:Answer; date:string }

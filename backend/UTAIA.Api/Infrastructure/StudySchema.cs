@@ -25,6 +25,12 @@ internal static class StudySchema
             var described = await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM pragma_table_info('Activities') WHERE name='Description'").SingleAsync();
             if (described == 0)
                 await db.Database.ExecuteSqlRawAsync("ALTER TABLE Activities ADD COLUMN Description TEXT NOT NULL DEFAULT '';");
+            var rubrics = await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM pragma_table_info('Activities') WHERE name='Rubric'").SingleAsync();
+            if (rubrics == 0)
+                await db.Database.ExecuteSqlRawAsync("ALTER TABLE Activities ADD COLUMN Rubric TEXT NOT NULL DEFAULT '';");
+            var feedback = await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM pragma_table_info('Records') WHERE name='Feedback'").SingleAsync();
+            if (feedback == 0)
+                await db.Database.ExecuteSqlRawAsync("ALTER TABLE Records ADD COLUMN Feedback TEXT NOT NULL DEFAULT '';");
         }
         else if (db.Database.IsSqlServer())
         {
@@ -35,6 +41,10 @@ internal static class StudySchema
     internal const string SqlServer = """
         IF COL_LENGTH(N'dbo.Activities', N'Description') IS NULL
             ALTER TABLE dbo.Activities ADD Description nvarchar(max) NOT NULL DEFAULT N'';
+        IF COL_LENGTH(N'dbo.Activities', N'Rubric') IS NULL
+            ALTER TABLE dbo.Activities ADD Rubric nvarchar(max) NOT NULL DEFAULT N'';
+        IF COL_LENGTH(N'dbo.Records', N'Feedback') IS NULL
+            ALTER TABLE dbo.Records ADD Feedback nvarchar(max) NOT NULL DEFAULT N'';
         IF OBJECT_ID(N'dbo.StudentContacts', N'U') IS NULL
             CREATE TABLE dbo.StudentContacts (
                 CourseId int NOT NULL, StudentId int NOT NULL, ProtectedAddress nvarchar(max) NOT NULL,

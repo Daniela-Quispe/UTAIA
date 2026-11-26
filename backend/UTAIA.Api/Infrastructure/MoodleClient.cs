@@ -17,7 +17,8 @@ public sealed class MoodleClient(HttpClient http, IConfiguration cfg, IDataProte
     public static readonly string[] Required = ["core_webservice_get_site_info", "core_course_get_courses", "core_enrol_get_enrolled_users"];
     public static readonly string[] Academic = ["core_course_get_categories", "core_course_get_contents",
         "gradereport_user_get_grade_items", "core_grades_get_grade_tree", "core_completion_get_activities_completion_status",
-        "mod_assign_get_assignments", "mod_assign_get_submissions", "mod_quiz_get_quizzes_by_courses"];
+        "mod_assign_get_assignments", "mod_assign_get_submissions", "mod_quiz_get_quizzes_by_courses",
+        "core_grading_get_definitions"];
     private readonly IDataProtector secrets = protection.CreateProtector("UTAIA.MoodleToken.v1");
 
     public string Protect(string token) => secrets.Protect(token);

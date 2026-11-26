@@ -1,27 +1,31 @@
 # Recomendaciones individuales y planes de estudio
 
-Esta extensión experimental se añade a UTAIA después de los tres sprints. Las recomendaciones por curso conservan su revisión anterior.
+Este módulo amplía las recomendaciones de los tres sprints y conserva el historial de revisión individual y grupal.
 
 ## Uso docente
 
 1. Abre **Recomendaciones**, elige un curso y entra en **Por estudiante**. Busca una matrícula por nombre. Revisa el perfil, la fecha de sincronización, las notas por componente, las entregas pendientes, las alertas y la evolución.
-2. Usa **Generar recomendaciones personalizadas** para obtener diagnóstico, fortalezas, temas identificables, ejercicios y evidencias. Usa **Generar plan de estudio personalizado** para añadir un cronograma de 3, 5, 7 o 14 días. Elige la dedicación diaria y añade indicaciones opcionales.
+2. Usa **Generar recomendaciones personalizadas** para obtener intervenciones con justificación, acciones del estudiante y del docente, recursos, objetivo, entregable y criterio de seguimiento. Usa **Generar plan de estudio personalizado** para añadir un cronograma de una a cuatro semanas. Los planes breves de 3 y 5 días siguen disponibles. Elige la dedicación diaria y añade indicaciones opcionales.
 3. Usa **Editar contenido** o **Regenerar propuesta** para crear una versión pendiente. El historial conserva las versiones anteriores. Puedes filtrar por estado y revisar o descargar cada versión desde **Informes → Plan de estudio personalizado**.
 4. Usa **Aprobar plan** y **Confirmar aprobación** después de revisar las evidencias. **Rechazar plan** exige un comentario. La versión aprobada queda habilitada para **Simular envío** y requiere una segunda confirmación. La pantalla muestra el destinatario importado, el mensaje y el PDF adjunto en el buzón local.
 
-Desde UTAIA Assistant puedes solicitar un plan por nombre, pedir planes para los estudiantes con menor nota disponible o ajustar la dedicación del plan anterior. La conversación guarda un enlace a cada propuesta pendiente. El docente aprueba desde el módulo de recomendaciones.
+Desde UTAIA Assistant puedes solicitar un plan por nombre, pedir planes para los estudiantes con menor nota disponible o ajustar la dedicación del plan anterior. La conversación guarda un enlace a cada propuesta pendiente. En **Por curso → Generar recomendaciones grupales** se guardan intervenciones con resultados agregados, cobertura y evidencia de cada actividad. El docente aprueba desde el módulo de recomendaciones.
 
 ## Evidencias y generación
 
-El servicio académico obtiene calificaciones, entregas, descripciones importadas, alertas y enlaces de actividades autorizadas. Presenta recursos visibles del mismo curso como relacionados cuando coinciden términos con la evidencia de la actividad. Las actividades con títulos genéricos requieren una descripción de Moodle que identifique el tema. Si falta, el plan indica la limitación.
+El servicio académico obtiene calificaciones originales y ponderadas, estados y plazos de entrega, parciales, componentes, fortalezas, alertas, descripciones, retroalimentación y enlaces autorizados. Las rúbricas activas publicadas de tareas se importan si el servicio Moodle expone `core_grading_get_definitions`. La retroalimentación se lee del libro de calificaciones para la matrícula correspondiente. El historial muestra el rendimiento recuperado por fecha de actividad. Las propuestas grupales usan promedios, cobertura y cantidad de calificaciones bajo el umbral, sin retroalimentación individual.
 
-FastAPI usa Qwen3 local para priorizar evidencias y elegir ejercicios pedagógicos permitidos. Solo acepta referencias reales del estudiante correspondiente. El cronograma, el diagnóstico y las citas se ensamblan con valores comprobados y actividades vinculadas a esas evidencias. Si el modelo está ocupado o falla, la vista identifica la priorización basada en registros.
+El backend ordena las actividades con la distancia al umbral del curso y su equivalente ponderado, los ceros registrados, la entrega vencida, las alertas vinculadas, el descenso entre componentes completos y los prerrequisitos identificados explícitamente. Una entrega pendiente de calificar se conserva como estado. Cada intervención muestra los factores efectivos de su prioridad. Se seleccionan hasta tres focos, con consolidación o verificación de cobertura cuando no hay señal de refuerzo.
+
+Qwen3 local redacta el contenido pedagógico con el contexto autorizado. El validador revisa la correspondencia de identificadores, el contenido de cada campo, el vocabulario temático y la repetición entre estrategias, acciones e indicadores. Si la respuesta falla, solicita una corrección una vez. Si Qwen3 está ocupado, no está configurado o no alcanza los criterios, el docente recibe el motivo y puede regenerar. Las propuestas nuevas no recurren a plantillas. El registro de origen diferencia la generación de Qwen3, la edición docente y el formato histórico.
+
+El cronograma distribuye los pasos del modelo por días y agrega práctica, revisión y transferencia según la duración. Cada sesión indica qué producir y cómo comprobarlo. Los recursos vinculados se limitan a materiales visibles del curso. Si Moodle solo incluye el título y la nota, aparecen los campos sin cobertura y los materiales se marcan como prácticas sugeridas. La nota, el aporte, los plazos y los enlaces se toman de evidencias verificadas.
 
 ## Persistencia y operaciones
 
 `StudyPlans` guarda cada versión con la matrícula, su docente responsable, fechas, evidencia, contenido y comentarios. `SeriesId` y `Version` identifican la versión. `Revision` es el token de concurrencia. `Superseded` marca una versión histórica y la excluye de revisión o envío. Las revisiones previas y sus adjuntos siguen consultables. El envío registra fecha, cantidad de intentos, estado y una copia cifrada del mensaje y su PDF.
 
-`StudentContacts` usa la clave del curso y del estudiante. El correo se toma del campo autorizado de Moodle y se cifra con ASP.NET Data Protection. El servicio académico y Moodle usan el almacenamiento de claves del despliegue existente. `Activities.Description` incorpora la descripción visible. `0003-AcademicDb.sql` describe el esquema aditivo SQL Server y el arranque aplica el equivalente para SQLite.
+`StudentContacts` usa la clave del curso y del estudiante. El correo se toma del campo autorizado de Moodle y se cifra con ASP.NET Data Protection. El servicio académico y Moodle usan el almacenamiento de claves del despliegue existente. `Activities.Description` incorpora la descripción visible. La migración aditiva `0004-AcademicDb.sql` incorpora la rúbrica de cada actividad y la retroalimentación por matrícula. El arranque aplica el equivalente para SQLite.
 
 | Operación | Ruta |
 |---|---|

@@ -56,7 +56,7 @@ builder.Services.AddScoped<StudyPrivacy>();
 builder.Services.AddScoped<StudyPlanner>();
 builder.Services.AddHttpClient<MoodleClient>().ConfigurePrimaryHttpMessageHandler(() =>
     new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false, ConnectTimeout = TimeSpan.FromSeconds(5) });
-builder.Services.AddHttpClient("assistant", c => c.Timeout = TimeSpan.FromSeconds(115))
+builder.Services.AddHttpClient("assistant", c => c.Timeout = Timeout.InfiniteTimeSpan)
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false });
 if (Serves("moodle") && env["UTAIA_SYNC_WORKER"] != "0") builder.Services.AddHostedService<SyncWorker>();
 builder.Services.AddAuthorization(o => o.AddPolicy(Roles.Admin, p => p.RequireRole(Roles.Admin)));

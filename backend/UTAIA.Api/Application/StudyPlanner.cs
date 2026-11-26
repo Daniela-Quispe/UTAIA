@@ -62,10 +62,11 @@ public sealed class StudyPlanner(AcademicDb db,IdentityDb identity,Access access
         var teacher=Teacher(ctx.User);
         var course=await access.Course(ctx.User,courseId,ct);
         await ActiveStudent(courseId,studentId,ct);
-        options=options.Validated();
+        options=(options with {Group=false}).Validated();
         var output=await agent.Query(ctx,courseId,studentId,"Prepara una propuesta pedagógica individual.",[],ct,study:options);
         var proposal=StudyValidation.Proposals(output).SingleOrDefault(p=>p.StudentId==studentId&&p.Options==options)
-            ??throw new ApiError(422,"El asistente no devolvió una propuesta para el estudiante seleccionado.");
+            ??throw new ApiError(422,output.Array("studyFailures").FirstOrDefault().Text("message") is {Length:>0} message
+                ?message:"El asistente no devolvió una propuesta para el estudiante seleccionado.");
         var student=await ActiveStudent(courseId,studentId,ct);
         var doc=new StudyDocument(course.Name,course.Period,student.Student.Name,await TeacherName(teacher,ct),proposal);
         var created=Add(teacher,courseId,studentId,doc,parent);
@@ -77,6 +78,7 @@ public sealed class StudyPlanner(AcademicDb db,IdentityDb identity,Access access
     public async Task<JsonElement> CaptureAssistant(ClaimsPrincipal user,int courseId,int? pinned,JsonElement response,
         Exchange[] history,CancellationToken ct)
     {
+        StudyValidation.Group(response);
         var proposals=StudyValidation.Proposals(response);
         if(proposals.Length==0)return response;
         var teacher=Teacher(user);
@@ -131,8 +133,9 @@ public sealed class StudyPlanner(AcademicDb db,IdentityDb identity,Access access
         Check(plan,revision);
         await ActiveStudent(plan.CourseId,plan.StudentId,ct);
         var doc=Document(plan);
-        var updated=StudyValidation.Text(text,doc.Proposal.Options,doc.Proposal.Evidence);
-        var row=Add(plan.TeacherId,plan.CourseId,plan.StudentId,doc with {Proposal=doc.Proposal with {Text=updated}},plan);
+        var updated=StudyValidation.Text(text,doc.Proposal.Options,doc.Proposal.Evidence,doc.Proposal.Generation is "qwen3" or "qwen3-edited");
+        var proposal=doc.Proposal with {Text=updated,Generation=doc.Proposal.Generation=="qwen3"?"qwen3-edited":doc.Proposal.Generation};
+        var row=Add(plan.TeacherId,plan.CourseId,plan.StudentId,doc with {Proposal=proposal},plan);
         await db.SaveChangesAsync(ct);
         await audit.Record(Teacher(user),plan.CourseId,"Plan de estudio","Correcto",$"Nueva versión editada · {row.Id}.",ct:ct);
         return row;
@@ -198,10 +201,12 @@ public sealed class StudyPlanner(AcademicDb db,IdentityDb identity,Access access
     private StudyMail CreateMail(string address,StudyPlan plan,StudyDocument doc)
     {
         var text=doc.Proposal.Text;
-        var schedule=text.Schedule.Select(d=>$"Día {d.Day} · {d.Minutes} min. {d.Activity} Comprobación: {d.Check}");
+        var schedule=text.Schedule.Select(d=>$"Día {d.Day} · {d.Minutes} min. {d.Session?.Topic??d.Activity}. {d.Session?.Instructions} Comprobación: {d.Check}");
+        var followUp=text.Recommendations.Any(r=>r.Intervention!=null)?
+            text.Recommendations.Select(r=>$"{r.Activity} · {r.Indicator}"):text.FollowUp;
         var body=string.Join("\n",new[] {$"Hola, {doc.Student}:",$"Comparto el plan de estudio aprobado para {doc.Course}.","",
             text.Diagnosis,"","Objetivos",string.Join("\n",text.Objectives),"","Cronograma",string.Join("\n\n",schedule),"",
-            "Seguimiento",string.Join("\n",text.FollowUp),"",$"Atentamente,\n{doc.Teacher}"});
+            "Seguimiento",string.Join("\n",followUp),"",$"Atentamente,\n{doc.Teacher}"});
         return new(address,$"Plan de estudio aprobado · {doc.Course}",body,FileName(plan),
             Convert.ToBase64String(StudyPdf(plan)));
     }

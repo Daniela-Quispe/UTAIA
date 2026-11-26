@@ -5,7 +5,7 @@ import { date, num, params, useApi, write } from './api'
 import { Chart, profileLink } from './Academic'
 import { gradePoint, PartialBreakdown } from './Evaluation'
 import { Avatar, Busy, Card, Dialog, Empty, ErrorBox, Feedback, Loading, Pager, Source, Table, Tag } from './ui'
-import type { Course, Page, Profile, Student, StudyDetail, StudyOptions, StudySummary, StudyText } from './types'
+import type { Course, Page, Profile, Student, StudyDetail, StudyEvidence, StudyExercise, StudyOptions, StudySummary, StudyText } from './types'
 import './StudyPlans.css'
 
 export const studyStates=['Pendiente de revisión','Aprobado','Rechazado','Enviado']
@@ -117,7 +117,8 @@ function readSettings(form:HTMLFormElement,kind:StudyOptions['kind']):StudyOptio
 function StudySettings({options}: {options:StudyOptions}) {
   return <div className="study-settings">
     <label>Duración<select aria-label="Duración" name="days" defaultValue={options.days}>
-      {[3,5,7,14].map(d=><option value={d} key={d}>{d} días</option>)}</select></label>
+      {[7,14,21,28].map((d,i)=><option value={d} key={d}>{i+1} {i===0?'semana':'semanas'} · {d} días</option>)}
+      <optgroup label="Planes breves">{[3,5].map(d=><option value={d} key={d}>{d} días</option>)}</optgroup></select></label>
     <label>Minutos por día<input name="minutes" type="number" min={10} max={120} required defaultValue={options.minutes}/></label>
     <label>Componente<select aria-label="Componente" name="component" defaultValue={options.component??''}>
       <option value="">Todos los componentes</option><option>ACD</option><option>APE</option><option value="AA">Aprendizaje autónomo</option></select></label>
@@ -189,27 +190,73 @@ function PlanDialog({id,onClose,changed}: {id:string;onClose:()=>void;changed:(i
   </Dialog>
 }
 
+function ResourceList({ids,evidence,suggestion}:{ids:string[];evidence:StudyEvidence[];suggestion?:string}) {
+  const resources=evidence.filter(e=>ids.includes(e.id))
+  return resources.length?<ul>{resources.map(e=><li key={e.id}>{e.url?<a href={e.url} target="_blank" rel="noreferrer">{e.activity}</a>:e.activity}
+    <small> · Moodle · {e.id}</small></li>)}</ul>:suggestion?<p><strong>Práctica sugerida.</strong> {suggestion}</p>:<p>No se identificó un material de Moodle para esta sesión.</p>
+}
+
+function EvidenceRows({evidence}:{evidence:StudyEvidence[]}) {
+  return <ul className="study-evidence">{evidence.map(e=><li key={e.id}>
+    <strong>{e.id} · {e.activity}</strong><p>{e.observation}{e.grade!=null&&' · '+num(e.grade,2)+' / '+num(e.max,0)}{e.date&&' · '+date(e.date)}</p>
+    {e.contribution!=null&&<p>Aporte al parcial {num(e.points,2)} / {num(e.contribution,2)} puntos</p>}
+    {e.due&&<p>Vencimiento {date(e.due,true)}{e.submittedAt&&' · Entrega '+date(e.submittedAt,true)}{e.late&&' · Atrasada'}</p>}
+    {e.description&&<p>{e.description}</p>}{e.feedback&&<p><strong>Retroalimentación docente.</strong> {e.feedback}</p>}
+    {e.rubric&&<p><strong>Rúbrica de Moodle.</strong> {e.rubric}</p>}
+    {e.url&&<a href={e.url} target="_blank" rel="noreferrer">Consultar registro en Moodle</a>}
+  </li>)}</ul>
+}
+
+export function PedagogicalCard({item:r,evidence,expanded=false}:{item:StudyExercise;evidence:StudyEvidence[];expanded?:boolean}) {
+  const detail=r.intervention
+  if(!detail)return <details className="study-detail" open={expanded}><summary>{r.activity}</summary>
+    <p>{r.action}</p><p>{r.exercise}</p><p>{r.objective}</p><p>{r.indicator}</p><small>Evidencias · {r.evidence.join(', ')}</small></details>
+  const lead=evidence.find(e=>e.id===r.evidence[0])
+  const grade=lead?.normalized==null?lead?.status:((lead.status==='Promedio grupal'?'Promedio ':'')+num(lead.normalized,2)+' / 10')
+  return <details className="study-detail study-intervention" open={expanded}>
+    <summary><span>{detail.title}<small>{r.activity}{grade&&' · '+grade}</small></span>
+      <Tag tone={detail.priority==='Alta'?'red':detail.priority==='Media'?'gold':'gray'}>{detail.priority}</Tag></summary>
+    <div className="study-intervention-grid">
+      <div><h4>Contexto académico</h4><p>{detail.context}</p></div>
+      <div><h4>Problema identificado</h4><p>{detail.problem}</p></div>
+      <div><h4>Por qué se recomienda</h4><p>{detail.why}</p></div>
+      <div><h4>Justificación de la prioridad</h4><p>{detail.priorityReason}</p></div>
+      <div><h4>En qué consiste</h4><p>{detail.strategy}</p></div>
+      <div><h4>Objetivo de aprendizaje</h4><p>{r.objective}</p></div>
+      <div><h4>Acciones del estudiante · {detail.minutes} min estimados</h4><ol>{detail.studentSteps.map((s,j)=><li key={j}>
+        {s} <small>({Math.floor(detail.minutes/3)+(j<detail.minutes%3?1:0)} min)</small></li>)}</ol></div>
+      <div><h4>Acompañamiento docente</h4><p>{detail.teacher}</p></div>
+      <div><h4>Recursos de aprendizaje</h4><ResourceList ids={detail.resources} evidence={evidence} suggestion={detail.resourceSuggestion}/></div>
+      <div><h4>Resultado esperado</h4><p>{detail.expected}</p><h4>Indicador de seguimiento</h4><p>{r.indicator}</p></div>
+    </div>
+    <details className="study-detail"><summary>Evidencias de la intervención ({r.evidence.length})</summary>
+      <EvidenceRows evidence={evidence.filter(e=>r.evidence.includes(e.id))}/></details>
+  </details>
+}
+
 function PlanPreview({item}: {item:StudyDetail}) {
-  const {text,evidence,modelApplied}=item.document.proposal
+  const {text,evidence,generation,model}=item.document.proposal
+  const weeks=Array.from({length:Math.ceil(text.schedule.length/7)},(_,i)=>text.schedule.slice(i*7,i*7+7))
   return <div className="study-preview">
+    <div className="study-generation"><Tag tone={generation?'green':'gray'}>{generation==='qwen3-edited'?'Qwen3 · edición docente':
+      generation==='qwen3'?'Contenido generado con Qwen3':'Formato de generación histórico'}</Tag>
+      {model&&<span className="muted">{model}</span>}</div>
     <section><h3>Diagnóstico académico</h3><p>{text.diagnosis}</p>{text.limitation&&<Feedback>{text.limitation}</Feedback>}</section>
     <div className="study-copy">{sections.map(([key,label])=>text[key].length>0&&<section key={key}>
       <h3>{label}</h3><ul>{text[key].map((s,i)=><li key={i}>{s}</li>)}</ul>
     </section>)}</div>
-    <section><h3>Recomendaciones personalizadas</h3>{text.recommendations.map((r,i)=><details className="study-detail" key={i} open={i===0}>
-      <summary>{r.activity}</summary><p>{r.action}</p><p>{r.exercise}</p><p>{r.objective}</p><p>{r.indicator}</p>
-      <small>Evidencias · {r.evidence.join(', ')}</small>
-    </details>)}</section>
-    {text.schedule.length>0&&<section><h3>Cronograma diario</h3><ol className="study-schedule">{text.schedule.map(d=><li key={d.day}>
+    <section><h3>Recomendaciones personalizadas</h3>{text.recommendations.map((r,i)=><PedagogicalCard key={i} item={r} evidence={evidence} expanded={i===0}/>)}</section>
+    {!!weeks.length&&<section><h3>Cronograma de estudio</h3>{weeks.map((sessions,week)=><details className="study-detail study-week" key={week} open={week===0}>
+      <summary>Semana {week+1} <small>{sessions.length} sesiones · {sessions.reduce((sum,d)=>sum+d.minutes,0)} min</small></summary>
+      <ol className="study-schedule">{sessions.map(d=><li key={d.day}>
       <div><strong>Día {d.day}</strong><small>{d.minutes} min</small></div>
-      <div>{d.activity}<small>{d.objective}</small></div>
-      <div><strong>Comprobación</strong><p>{d.check}</p><small>Evidencias · {d.evidence.join(', ')}</small></div>
-    </li>)}</ol></section>}
-    <details className="study-detail"><summary>Evidencias y recursos de Moodle ({evidence.length})</summary><ul>{evidence.map(e=><li key={e.id}>
-      <strong>{e.id} · {e.activity}</strong><p>{e.observation}{e.grade!=null&&' · '+num(e.grade,2)+' / '+num(e.max,0)}{e.date&&' · '+date(e.date)}</p>
-      {e.description&&<p>{e.description}</p>}{e.url&&<a href={e.url} target="_blank" rel="noreferrer">Consultar actividad en Moodle</a>}
-    </li>)}</ul></details>
-    <small className="muted">{modelApplied?'Priorización local de UTAIA Assistant':'Priorización basada en los registros disponibles'}</small>
+      <div><strong>{d.session?.topic??d.activity}</strong><small>{d.objective}</small>{d.session&&<>
+        <p>{d.session.instructions}</p><ResourceList ids={d.session.resources} evidence={evidence} suggestion={d.session.resourceSuggestion}/></>}</div>
+      <div>{d.session&&<><strong>Evidencia a presentar</strong><p>{d.session.product}</p></>}<strong>Criterio de evaluación</strong>
+        <p>{d.check}</p>{d.session&&<><strong>Seguimiento docente</strong><p>{d.session.teacher}</p></>}
+        <small>Registros · {d.evidence.join(', ')}</small></div>
+      </li>)}</ol></details>)}</section>}
+    <details className="study-detail"><summary>Evidencias y recursos de Moodle ({evidence.length})</summary><EvidenceRows evidence={evidence}/></details>
   </div>
 }
 
@@ -223,15 +270,32 @@ function StudyEditor({value,change,save,close,busy}: {
     {sections.map(([key,label])=><label key={key}>{label}<textarea rows={3} value={value[key].join('\n')}
       onChange={e=>change({...value,[key]:e.target.value.split('\n')})}/></label>)}
     {value.recommendations.map((r,i)=><fieldset key={i}><legend>Recomendación {i+1} · {r.activity}</legend>
-      {([['action','Acción'],['exercise','Ejercicio'],['objective','Objetivo'],['indicator','Indicador']] as const).map(([key,label])=>
+      {(r.intervention?([['objective','Objetivo'],['indicator','Indicador']] as const):
+        ([['action','Acción'],['exercise','Ejercicio'],['objective','Objetivo'],['indicator','Indicador']] as const)).map(([key,label])=>
         <label key={key}>{label}<textarea rows={2} required maxLength={650} value={r[key]} onChange={e=>change({...value,
           recommendations:value.recommendations.map((existing,index)=>index===i?{...existing,[key]:e.target.value}:existing)})}/></label>)}
+      {r.intervention&&<>
+        {([['title','Título'],['strategy','Estrategia'],['teacher','Acompañamiento docente'],['expected','Resultado esperado'],
+          ['resourceSuggestion','Práctica sugerida']] as const).map(([key,label])=>
+          <label key={key}>{label}<textarea rows={2} maxLength={650} required={key!=='resourceSuggestion'} value={r.intervention?.[key]??''}
+            onChange={e=>{const input=e.target.value;change({...value,recommendations:value.recommendations.map((x,n)=>
+              n===i&&x.intervention?{...x,intervention:{...x.intervention,[key]:input},action:key==='title'?input:x.action,
+                exercise:key==='strategy'?input:x.exercise}:x)})}}/></label>)}
+        {r.intervention.studentSteps.map((step,j)=><label key={j}>Acción {j+1}<textarea rows={2} required value={step} maxLength={650}
+          onChange={e=>{const input=e.target.value;change({...value,recommendations:value.recommendations.map((x,n)=>
+            n===i&&x.intervention?{...x,intervention:{...x.intervention,studentSteps:x.intervention.studentSteps.map((s,k)=>k===j?input:s)}}:x)})}}/></label>)}
+      </>}
     </fieldset>)}
     {value.schedule.map((d,i)=><fieldset key={d.day}><legend>Día {d.day}</legend>
       <label>Minutos<input name={'minutes-'+d.day} type="number" min={10} max={120} required defaultValue={d.minutes}/></label>
       {([['objective','Objetivo'],['activity','Actividad'],['check','Comprobación']] as const).map(([key,label])=>
         <label key={key}>{label}<textarea rows={2} required maxLength={650} value={d[key]} onChange={e=>change({...value,
           schedule:value.schedule.map((x,n)=>n===i?{...x,[key]:e.target.value}:x)})}/></label>)}
+      {d.session&&([['topic','Tema'],['instructions','Instrucciones'],['product','Evidencia a presentar'],
+        ['teacher','Seguimiento docente'],['resourceSuggestion','Práctica sugerida']] as const).map(([key,label])=>
+        <label key={key}>{label}<textarea rows={2} maxLength={650} required={key!=='resourceSuggestion'} value={d.session?.[key]??''}
+          onChange={e=>{const input=e.target.value;change({...value,schedule:value.schedule.map((x,n)=>
+            n===i&&x.session?{...x,session:{...x.session,[key]:input}}:x)})}}/></label>)}
     </fieldset>)}
     <div className="study-actions"><button type="submit" className="button primary" disabled={busy}>Guardar nueva versión</button>
       <button type="button" className="button secondary" onClick={close}>Cancelar edición</button></div>

@@ -89,6 +89,7 @@ public sealed class Activity
     public bool OfficialTotal { get; set; }
     public string ResourceUrl { get; set; } = "";
     public string Description { get; set; } = "";
+    public string Rubric { get; set; } = "";
 }
 public sealed class ActivityRecord
 {
@@ -102,6 +103,7 @@ public sealed class ActivityRecord
     public bool? Submitted { get; set; }
     public DateTime? SubmittedAt { get; set; }
     public bool GradeKnown { get; set; }
+    public string Feedback { get; set; } = "";
 }
 public sealed class EvaluationSchema
 {

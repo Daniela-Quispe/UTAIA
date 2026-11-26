@@ -57,7 +57,7 @@ public sealed class AgentBridge(IHttpClientFactory factory,IConfiguration cfg, A
             call.Headers.Authorization=AuthenticationHeaderValue.Parse(requestToken);
             call.Content=JsonContent.Create(new { courseId=course,studentId=student,question,history,study });
             using var limit=CancellationTokenSource.CreateLinkedTokenSource(ct);
-            limit.CancelAfter(TimeSpan.FromSeconds(115));
+            limit.CancelAfter(TimeSpan.FromSeconds(study!=null?270:650));
             using var response=await http.SendAsync(call,emit==null?HttpCompletionOption.ResponseContentRead:
                 HttpCompletionOption.ResponseHeadersRead,limit.Token);
             if(!response.IsSuccessStatusCode)

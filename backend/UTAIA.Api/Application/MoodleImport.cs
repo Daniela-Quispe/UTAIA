@@ -75,6 +75,19 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
     }
 
     private static bool Warned(JsonElement j) => j.Array("warnings").Length > 0;
+    internal static string ReadRubric(JsonElement area)
+    {
+        var rubric=area.Array("definitions").FirstOrDefault(d=>d.Text("method")=="rubric"&&d.Int("status")==20);
+        var lines=rubric.Prop("rubric").Array("rubric_criteria").Select(c=>
+        {
+            var criterion=MoodleJson.Clean(c.Text("description"),280);
+            var levels=c.Array("levels").Select(l=>MoodleJson.Clean(l.Text("definition"),160))
+                .Where(x=>x.Length>0).Take(5);
+            return string.Join(" · ",new[]{criterion}.Concat(levels).Where(x=>x.Length>0));
+        }).Where(x=>x.Length>0).Take(12);
+        return MoodleJson.Clean(string.Join(" | ",lines),2400);
+    }
+
     public async Task Execute(SyncRun run, CancellationToken ct)
     {
         var errors = new List<string>();
@@ -227,6 +240,10 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
                 snapshot[key].Evaluated = assignment.Date("duedate");
                 var intro=MoodleJson.Clean(assignment.Text("intro"),1200);
                 if(intro.Length>0)snapshot[key].Description=intro;
+                var files=assignment.Array("introattachments").Select(f=>MoodleJson.Clean(f.Text("filename"),140))
+                    .Where(s=>s.Length>0).Distinct().Take(8).ToArray();
+                if(files.Length>0)
+                    snapshot[key].Description=MoodleJson.Clean(snapshot[key].Description+" Adjuntos de la consigna: "+string.Join(", ",files),1600);
                 if (assignment.Date("allowsubmissionsfromdate") is { } opens) openings[key] = opens;
             }
             var chunks = assignments.Where(x => x.Int("id") > 0 && keys.ContainsKey(x.Int("cmid"))).Chunk(20);
@@ -252,6 +269,19 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
                 }
             }
         }
+        if(capabilities.Contains("core_grading_get_definitions"))
+        {
+            foreach(var batch in snapshot.Values.Where(a=>a.Type=="assign"&&a.ModuleId.HasValue).Select(a=>a.ModuleId!.Value).Chunk(20))
+            {
+                var args=batch.Select((id,index)=>($"cmids[{index}]",(object)id)).ToList();
+                args.Add(("areaname","submissions"));
+                args.Add(("activeonly",1));
+                var definitions=await Optional("core_grading_get_definitions","Rúbricas de tareas",args.ToArray());
+                foreach(var area in definitions.Array("areas"))
+                    if(keys.TryGetValue(area.Int("cmid"),out var key))
+                        snapshot[key].Rubric=ReadRubric(area);
+            }
+        }
         if (snapshot.Values.Any(x => x.Type == "quiz"))
         {
             var response = await Optional("mod_quiz_get_quizzes_by_courses", "Fechas de cuestionarios", ("courseids[0]", id));
@@ -259,6 +289,8 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
                 if (keys.TryGetValue(quiz.Int("coursemodule"), out var key))
                 {
                     snapshot[key].Due = quiz.Date("timeclose");
+                    var intro=MoodleJson.Clean(quiz.Text("intro"),1200);
+                    if(intro.Length>0)snapshot[key].Description=intro;
                     if (quiz.Date("timeopen") is { } opens) openings[key] = opens;
                 }
         }
@@ -315,6 +347,7 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
                     var row = Row(key, studentId);
                     row.GradeKnown = true;
                     row.Grade = grade;
+                    row.Feedback = MoodleJson.Clean(entry.Text("feedback"),1500);
                     row.DisplayGrade = activity.ScaleType == "qualitative" && row.Grade.HasValue ? MoodleJson.Clean(entry.Text("gradeformatted"),100) : "";
                     row.GradedAt = entry.Date("gradedategraded");
                     if (activity.Evaluated == null || row.GradedAt < activity.Evaluated) activity.Evaluated = row.GradedAt ?? activity.Evaluated;
@@ -442,6 +475,7 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
                     item.Due ??= stored.Due;
                     item.Evaluated ??= stored.Evaluated;
                     if(item.Description.Length==0)item.Description=stored.Description;
+                    if(item.Rubric.Length==0)item.Rubric=stored.Rubric;
                 }
                 academic.Entry(stored).CurrentValues.SetValues(item);
             }
@@ -457,7 +491,7 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
             if (storedRows.TryGetValue((record.ActivityId,record.StudentId),out var stored))
             {
                 if (!record.GradeKnown && course.Partial)
-                { record.Grade = stored.Grade; record.DisplayGrade = stored.DisplayGrade; record.GradeKnown = stored.GradeKnown; record.GradedAt = stored.GradedAt; }
+                { record.Grade = stored.Grade; record.DisplayGrade = stored.DisplayGrade; record.GradeKnown = stored.GradeKnown; record.GradedAt = stored.GradedAt; record.Feedback = stored.Feedback; }
                 if (course.Partial) { record.Complete ??= stored.Complete; if (!record.Submitted.HasValue) { record.Submitted = stored.Submitted; record.SubmittedAt = stored.SubmittedAt; } }
                 academic.Entry(stored).CurrentValues.SetValues(record);
                 storedRows.Remove((record.ActivityId,record.StudentId));

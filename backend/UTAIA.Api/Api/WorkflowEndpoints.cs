@@ -91,6 +91,32 @@ public static class WorkflowEndpoints
                 Analytics analytics,AuditTrail audit,AgentBridge agent,CancellationToken ct) =>
             {
                 var c=await access.Course(ctx.User,id,ct);
+                if(ctx.Request.Query["pedagogica"]=="true")
+                {
+                    var teacher=StudyPlanner.Teacher(ctx.User);
+                    if(body.StudentId.HasValue)throw new ApiError(400,"Usa el perfil del estudiante para la propuesta individual.");
+                    var result=await agent.Query(ctx,id,null,"Prepara propuestas pedagógicas grupales para el curso.",[],ct,study:new("analysis",Group:true));
+                    var group=StudyValidation.Group(result);
+                    if(group==null)
+                    {
+                        if(result.Array("studyFailures").Length>0)throw new ApiError(422,result.Text("answer"));
+                        return Results.Ok(new {count=0,message=result.Text("answer")});
+                    }
+                    var rows=group.Text.Recommendations.Select(r=>
+                    {
+                        var e=group.Evidence.First(x=>x.Id==r.Evidence[0]);
+                        var refs=r.Evidence.Concat(r.Intervention!.Resources).ToHashSet();
+                        return new Recommendation {CourseId=id,Activity=r.Activity,Action=r.Exercise,Objective=r.Objective,
+                            Origin="Qwen3 · "+group.Model,Key=$"pedagogica:{Guid.NewGuid():N}",
+                            Evidence=Json.Write(new {activity=e.Activity,indicator="Promedio de la actividad",value=e.Grade,unit="puntos / 10",
+                                date=e.Date??group.Source.Synced,source=group.Source.Source,graded=e.Records,pedagogy=r,
+                                references=group.Evidence.Where(x=>refs.Contains(x.Id)),limitation=group.Text.Limitation})};
+                    }).ToArray();
+                    db.Recommendations.AddRange(rows);
+                    await db.SaveChangesAsync(ct);
+                    await audit.Record(teacher,id,"Recomendaciones","Correcto",$"Intervenciones grupales validadas: {rows.Length}.",ct:ct);
+                    return Results.Ok(new {count=rows.Length,message="Intervenciones grupales guardadas para revisión docente."});
+                }
                 if(body.StudentId.HasValue) await access.Student(id,body.StudentId.Value,ct);
                 var data=await analytics.Load(c,ct,body.StudentId);
                 if(c.Partial||c.Synced==null) return Results.Ok(new { count=0,message="Datos insuficientes. Actualiza el curso antes de generar recomendaciones." });

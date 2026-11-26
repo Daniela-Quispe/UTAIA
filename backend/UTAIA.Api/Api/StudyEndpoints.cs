@@ -15,7 +15,7 @@ public static class StudyEndpoints
     public static void MapStudyPlans(this RouteGroupBuilder api)
     {
         var plans=api.MapGroup("").RequireAuthorization().WithTags("Planes de estudio");
-        plans.MapGet("/cursos/{id:int}/planes/evidencias",async (HttpContext ctx,int id,string? students,string? person,int? lowest,string? component,
+        plans.MapGet("/cursos/{id:int}/planes/evidencias",async (HttpContext ctx,int id,string? students,string? person,int? lowest,string? component,bool? group,
             Access access,Analytics analytics,AlertsDb alerts,AcademicDb db,StudyPlanner planner,CancellationToken ct)=>
         {
             StudyPlanner.Teacher(ctx.User);
@@ -32,6 +32,8 @@ public static class StudyEndpoints
                 foreach(var student in ids)await planner.ActiveStudent(id,student,ct);
             }
             var settings=await AcademicEndpoints.GroupSettings(db,id,ct);
+            if(group==true)
+                return await StudyEvidence.Group(course,analytics,settings.LowThreshold,settings.MinimumGrades,ct);
             return await StudyEvidence.Build(course,analytics,alerts,ids,person,lowest,component,settings.LowThreshold,ct);
         });
         plans.MapGet("/cursos/{id:int}/planes",async (HttpContext ctx,int id,int? studentId,string? state,string? kind,int? page,int? size,

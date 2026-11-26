@@ -208,11 +208,15 @@ public sealed class ReportGenerator(Analytics analytics,AlertsDb alerts,Academic
         }
         IEnumerable<string> Wrap(string value,XFont font,double? limit=null)
         {
+            foreach(var paragraph in value.Replace("\r\n","\n").Replace('\r','\n').Split('\n'))
+                foreach(var line in WrapLine(paragraph,font,limit??w-88))yield return line;
+        }
+        IEnumerable<string> WrapLine(string value,XFont font,double space)
+        {
             var line="";
-            foreach(var word in value.Replace("\r"," ").Replace("\n"," ").Split(' ',StringSplitOptions.RemoveEmptyEntries))
+            foreach(var word in value.Split(' ',StringSplitOptions.RemoveEmptyEntries))
             {
                 var combined=line.Length==0?word:$"{line} {word}";
-                var space=limit??w-88;
                 if(g.MeasureString(combined,font).Width<=space){line=combined;continue;}
                 if(line.Length>0)yield return line;
                 line="";

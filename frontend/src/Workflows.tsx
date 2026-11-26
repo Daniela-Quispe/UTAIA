@@ -5,7 +5,7 @@ import { ArrowRight, Bell, Check, ClipboardList, Download, FileText, RefreshCw, 
 import { date, num, params, useApi, write } from './api'
 import { CoursePicker, coursePath, useCourse } from './App'
 import { Chart, profileLink } from './Academic'
-import { StudyWorkspace } from './StudyPlans'
+import { PedagogicalCard, StudyWorkspace } from './StudyPlans'
 import { Avatar, Busy, Card, Dialog, Empty, ErrorBox, Feedback, Heading, Loading, Pager, Source, statusTone, Table, Tag } from './ui'
 import type { Alert, Course, Notice, Page, Recommendation, Report, ReportDetail, Rule, Student, StudySummary } from './types'
 
@@ -108,14 +108,21 @@ function LegacyRecommendations({course:c,studentId:sid}: {course?:Course;student
   return <>
     <div className="filters"><select aria-label="Estado" value={state} onChange={e=>{setState(e.target.value);setPage(1)}}><option value="">Todos los estados</option>
       {['Propuesta','Aceptada','Ajustada','Descartada'].map(x=><option key={x}>{x}</option>)}</select>
-      <label className="tick"><input type="checkbox" disabled={!assistant.data?.available} checked={assisted} onChange={e=>setAssisted(e.target.checked)}/>Con apoyo de IA</label>
-      <button className="button primary" disabled={!prefix||busy} onClick={()=>update(prefix+'/generar'+params({asistida:assisted}),'POST',{studentId:sid})}>{busy?<Busy>Generando</Busy>:<><Sparkles size={16}/>Generar propuestas</>}</button></div>
+      {!sid&&<button className="button primary" disabled={!prefix||busy} onClick={()=>update(prefix+'/generar?pedagogica=true','POST',{})}>
+        {busy?<Busy>Generando intervenciones</Busy>:<><Sparkles size={16}/>Generar recomendaciones grupales</>}</button>}
+      {sid&&<label className="tick"><input type="checkbox" disabled={!assistant.data?.available} checked={assisted} onChange={e=>setAssisted(e.target.checked)}/>Con apoyo de IA</label>}
+      <button className="button secondary" disabled={!prefix||busy} onClick={()=>update(prefix+'/generar'+params({asistida:assisted}),'POST',{studentId:sid})}>
+        {sid?'Generar propuestas':'Generar propuestas por indicadores'}</button></div>
     {message&&<Feedback>{message}</Feedback>}{error!==undefined&&<ErrorBox error={error}/>}
     {!c?<Card><Empty title="Aún no hay cursos"/></Card>:result.isPending?<Loading/>:result.isError?<ErrorBox error={result.error}/>:<>
       {!result.data.items.length?<Card><Empty title="Aún no hay propuestas" message="Genera propuestas a partir de los indicadores y alertas disponibles."/></Card>:<div className="recommendations-list">
         {result.data.items.map(r=><Card key={r.id}><div className="recommend-heading"><span className="metric-icon gold"><Sparkles size={19}/></span><div><h2>{r.activity}</h2><small>{r.origin} · {date(r.date)}</small></div><Tag tone={statusTone(r.state)}>{r.state}</Tag></div>
-          <p>{r.action}</p><div className="rec-evidence"><ClipboardList size={17}/><span>{r.evidence.indicator} <strong>{num(r.evidence.value)} {r.evidence.unit}</strong> · {date(r.evidence.date)}</span></div>
-          <p className="muted">Objetivo: {r.objective}</p><div className="card-bottom">{r.studentId&&<Link to={profileLink(c!.id,r.studentId)}>Perfil del estudiante</Link>}
+          {r.evidence.pedagogy?.intervention?<><PedagogicalCard item={{...r.evidence.pedagogy,
+            intervention:{...r.evidence.pedagogy.intervention,strategy:r.action}}} evidence={r.evidence.references??[]}/>
+            {r.evidence.limitation&&<small>{r.evidence.limitation}</small>}</>:<>
+            <p>{r.action}</p><div className="rec-evidence"><ClipboardList size={17}/><span>{r.evidence.indicator} <strong>{num(r.evidence.value)} {r.evidence.unit}</strong> · {date(r.evidence.date)}</span></div>
+            <p className="muted">Objetivo: {r.objective}</p></>}
+          <div className="card-bottom">{r.studentId&&<Link to={profileLink(c!.id,r.studentId)}>Perfil del estudiante</Link>}
             <button className="button secondary" onClick={()=>setSelected(r)}>Revisar propuesta <ArrowRight size={14}/></button></div></Card>)}
       </div>}
       <Pager page={page} size={result.data.size} total={result.data.total} set={setPage}/><Source data={result.data.data}/>
