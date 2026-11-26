@@ -251,13 +251,13 @@ def moodle_import():
     pic=teacher.call(prefix+f"/estudiantes/{person['id']}/foto",binary=True)
     require(pic.startswith(b"\xff\xd8") or pic.startswith(b"\x89PNG"))
     outsider.call(prefix+f"/estudiantes/{person['id']}/foto",expected=403)
-    (ROOT/"docs/evidencias/moodle.json").write_text(json.dumps({"state":state["state"],"lastRun":synced,
+    (agent_evidence_dir()/"moodle.json").write_text(json.dumps({"state":state["state"],"lastRun":synced,
         "course":c,"students":roster["total"],"photoBytes":len(pic)},ensure_ascii=False,indent=2),encoding="utf-8")
     return f"Moodle {state['state']['version']}, avatares autorizados, {synced['grades']} notas"
 
 
 def lab_evidence():
-    path = ROOT/"docs/evidencias/moodle.json"
+    path = agent_evidence_dir()/"moodle.json"
     require(path.exists(), "Ejecuta primero el caso Moodle.")
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -298,8 +298,12 @@ def lab_profile(name="Ana Luna", course_id=None):
 
 
 def lab_graded():
-    rows = [x for x in lab_profile()["activities"] if x["grade"] is not None]
-    require(len(rows)==4 and {x["max"] for x in rows}=={10,20})
+    profile = lab_profile()
+    rows = [x for x in profile["activities"] if x["grade"] is not None]
+    require(bool(rows) and all(0 <= x["grade"] <= x["max"] == 10 for x in rows))
+    items = [x for part in profile["evaluation"]["parts"] for component in part["components"] for x in component["items"]]
+    require(bool(items) and all(x["max"] == 10 for x in items))
+    require(any(x["grade"] == 0 and x["points"] == 0 for x in items))
 
 
 def lab_missing():
@@ -354,7 +358,7 @@ def moodle_change():
     require(restored==old)
     info={"course":course["name"],"before":old,"after":new,"restored":restored,
           "changeSyncMs":run["durationMs"],"restoreSyncMs":restoration["durationMs"]}
-    (ROOT/"docs/evidencias/actualizacion-moodle.json").write_text(json.dumps(info,ensure_ascii=False,indent=2),encoding="utf-8")
+    (agent_evidence_dir()/"actualizacion-moodle.json").write_text(json.dumps(info,ensure_ascii=False,indent=2),encoding="utf-8")
     return "Cambio de 0 a 3, actualización de indicadores y restauración verificados."
 
 

@@ -59,7 +59,8 @@ public static class StudyReport
         sections.Add(new("evidencias","Evidencias y recursos de Moodle",[],new(["Referencia","Registro o recurso"],
             proposal.Evidence.Select(e=>new [] {e.Id,
                 string.Join(" · ",new[]{e.Activity,e.Observation,e.Grade.HasValue?$"{e.Grade:0.##} / {e.Max:0.##}":null,
-                    e.Contribution.HasValue?$"Aporte {e.Points:0.##} / {e.Contribution:0.##} puntos":null,
+                    e.Contribution.HasValue?(e.Points.HasValue?$"Aporte {e.Points:0.##} / {e.Contribution:0.##} puntos":
+                        $"Aporte máximo {e.Contribution:0.##} puntos · Aporte obtenido pendiente"):null,
                     e.Date?.ToString("dd/MM/yyyy"),e.Due.HasValue?$"Vencimiento {e.Due:dd/MM/yyyy}":null,
                     e.SubmittedAt.HasValue?$"Entrega {e.SubmittedAt:dd/MM/yyyy}":null,e.Late?"Atrasada":null,e.Description,
                     e.Feedback!=null?"Retroalimentación docente. "+e.Feedback:null,e.Rubric!=null?"Rúbrica de Moodle. "+e.Rubric:null,

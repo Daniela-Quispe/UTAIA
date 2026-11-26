@@ -1,0 +1,48 @@
+{
+  "gateway": "UTAIA Gateway",
+  "services": [
+    "identity",
+    "academic",
+    "moodle",
+    "alerts",
+    "reports",
+    "audit"
+  ],
+  "moodle": {
+    "login": 200,
+    "integration": "lectura"
+  },
+  "agent": {
+    "model": "qwen3:4b-instruct",
+    "withoutInternalKey": 403,
+    "observedLoopbackTargets": [
+      "GET 127.0.0.1:11435",
+      "GET 127.0.0.1:5189",
+      "POST 127.0.0.1:11435"
+    ]
+  },
+  "persistence": "SQLite con seis bases locales",
+  "https": {
+    "gateway": "Kestrel/YARP",
+    "tls": "TLSv1.3",
+    "verifiedCertificate": true,
+    "untrustedCertificateRejected": true,
+    "routes": {
+      "health": 200,
+      "frontend": 200,
+      "login": 200,
+      "session": 200,
+      "courses": 200,
+      "anon": 401,
+      "auditForTeacher": 403
+    },
+    "secureCookie": true,
+    "usesTestCertificate": true
+  },
+  "sqlServer": {
+    "composeConfiguration": "válida",
+    "engineExecution": "pendiente",
+    "docker": "acceso al motor denegado",
+    "localDb": "acceso al registro de la instancia denegado"
+  }
+}

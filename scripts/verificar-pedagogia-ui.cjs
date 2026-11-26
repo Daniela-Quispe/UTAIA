@@ -116,12 +116,110 @@ async function renderPdf(page, dialog, file, rec, days, reuse=false) {
   return pdf
 }
 
+async function reviewAssistantPlan(page, courseId, roster, result) {
+  const student=roster.find(s=>s.name==='Ariel Soto')
+  const threads=await api(page,'/agente/conversaciones')
+  let plan
+  for(const thread of threads.filter(t=>t.courseId===courseId&&t.title.startsWith('Genera un plan de estudio para Ariel Soto'))){
+    const conversation=await api(page,'/agente/conversaciones/'+thread.id)
+    for(const message of conversation.messages){
+      const link=message.response.savedPlans?.find(x=>x.studentId===student.id)
+      if(!link)continue
+      const candidate=await api(page,'/planes/'+link.id)
+      if(!candidate.summary.superseded&&candidate.document.proposal.text.recommendations.some(r=>r.intervention?.coverageOnly)){
+        plan=candidate
+        break
+      }
+    }
+    if(plan)break
+  }
+  assert.ok(plan?.summary.state==='Pendiente de revisión','Falta el plan pendiente generado desde UTAIA Assistant.')
+  const url=origin+'/recomendaciones?curso='+courseId+'&estudiante='+student.id+'&plan='
+  const dialog=page.getByRole('dialog')
+  const send=async (row,confirmed)=>page.request.post(origin+'/api/planes/'+row.summary.id+'/envio',
+    {data:{revision:row.summary.revision,confirmed}})
+  const edit=async (row,diagnosis)=>{
+    await dialog.getByRole('button',{name:'Editar contenido',exact:true}).click()
+    await dialog.getByLabel('Diagnóstico',{exact:true}).fill(diagnosis)
+    const changed=await submit(page,'/planes/'+row.summary.id,
+      ()=>dialog.getByRole('button',{name:'Guardar nueva versión'}).click(),'PATCH')
+    assert.equal(changed.summary.version,row.summary.version+1)
+    assert.equal(changed.summary.state,'Pendiente de revisión')
+    assert.equal(changed.document.proposal.generation,'qwen3-edited')
+    assert.equal(changed.document.proposal.text.diagnosis,diagnosis)
+    assert.deepEqual(changed.document.proposal.evidence,row.document.proposal.evidence)
+    await page.waitForURL(url+changed.summary.id)
+    await dialog.getByText('Qwen3 · edición docente',{exact:true}).waitFor()
+    return changed
+  }
+  await page.goto(url+plan.summary.id)
+  const pending=await send(plan,true)
+  assert.equal(pending.status(),409)
+  const edit1=await edit(plan,plan.document.proposal.text.diagnosis+' Revisar el boceto inicial durante la tutoría.')
+  await dialog.getByRole('button',{name:'Rechazar plan',exact:true}).click()
+  const comment='Falta acordar el momento de verificación con el estudiante.'
+  await dialog.getByLabel('Comentarios de revisión').fill(comment)
+  const rejected=await submit(page,'/revision',()=>dialog.getByRole('button',{name:'Confirmar rechazo'}).click())
+  assert.equal(rejected.summary.state,'Rechazado')
+  assert.equal(rejected.comments,comment)
+  assert.equal((await send(rejected,true)).status(),409)
+  await dialog.getByText(comment,{exact:false}).waitFor()
+  const edit2=await edit(rejected,plan.document.proposal.text.diagnosis+' Acordar la tutoría al revisar el primer avance.')
+  await dialog.getByRole('button',{name:'Aprobar plan',exact:true}).click()
+  const approved=await submit(page,'/revision',()=>dialog.getByRole('button',{name:'Confirmar aprobación'}).click())
+  assert.equal(approved.summary.state,'Aprobado')
+  assert.equal(approved.attempts,0)
+  assert.equal((await send(approved,false)).status(),400)
+  const pdf=await renderPdf(page,dialog,path.join(output,'asistente-aprobado.pdf'),
+    approved.document.proposal.text.recommendations[0],28)
+  assert.ok(pdf.some(p=>p.includes('Acordar la tutoría al revisar el primer avance.')))
+  const row=await api(page,'/planes/'+approved.summary.id)
+  assert.equal(row.summary.state,'Aprobado')
+  assert.equal(row.attempts,0)
+  result.assistant={...result.assistant,edited:true,approved:true,rejected:true,pendingSend:409,
+    rejectedSend:409,unconfirmedSend:400,approvedPdfPages:pdf.length,series:row.summary.seriesId}
+}
+
+async function reviewGroup(page,course,result) {
+  const prefix='/cursos/'+course.id
+  const data=await api(page,prefix+'/planes/evidencias?group=true')
+  const ground=new Map(data.profiles[0].focus.map(e=>[e.activity,e]))
+  const saved=(await api(page,prefix+'/recomendaciones?size=25')).items
+  const group=Array.from(ground.keys(),activity=>saved.find(row=>row.activity===activity&&row.evidence.pedagogy))
+  assert.equal(group.length,3)
+  await page.goto(origin+'/recomendaciones?curso='+course.id)
+  for(const row of group){
+    assert.ok(row&&!row.studentId)
+    const {pedagogy,references,value,graded}=row.evidence
+    const detail=pedagogy.intervention
+    const source=ground.get(row.activity)
+    assert.equal(value,source.grade)
+    assert.equal(graded,source.records)
+    assert.equal(detail.priority,source.priority)
+    assert.equal(detail.priorityReason,source.priorityReason)
+    assert.ok(references.every(r=>!r.id.startsWith('S')&&!r.feedback))
+    assert.ok(detail.why&&detail.problem&&detail.expected&&detail.studentSteps.length===3&&pedagogy.indicator)
+    const card=page.locator('.recommendations-list .study-intervention').filter({hasText:detail.title}).first()
+    await card.locator('summary').first().click()
+    for(const name of ['Por qué se recomienda','Problema identificado','Objetivo de aprendizaje','Acompañamiento docente','Resultado esperado','Indicador de seguimiento']){
+      assert.ok(await card.getByRole('heading',{name,exact:true}).isVisible(),name)
+    }
+  }
+  assert.equal(new Set(group.map(r=>r.evidence.pedagogy.intervention.studentSteps[1])).size,group.length)
+  result.group={count:group.length,aggregate:group[0].evidence.graded,hasStudentFeedback:false,
+    verified:group.map(r=>({activity:r.activity,average:r.evidence.value,records:r.evidence.graded,
+      title:r.evidence.pedagogy.intervention.title}))}
+}
+
 async function main(){
   const browser=await chromium.launch()
   const records=path.join(output,'resultados.json')
   const previous=fs.existsSync(records)?JSON.parse(fs.readFileSync(records,'utf8')):null
+  const review=process.argv.includes('--revision-asistente')
+  const persistence=process.argv.includes('--persistencia-final')
+  const groups=process.argv.includes('--grupos-guardados')
   if(onlyAriel)assert.ok(previous?.group&&previous?.delivery,'Primero ejecuta el recorrido completo.')
-  const result=onlyAriel?{...previous,students:previous.students.filter(s=>s.student!=='Ariel Soto')}:{students:[]}
+  const result=review||persistence||groups?previous:onlyAriel?{...previous,students:previous.students.filter(s=>s.student!=='Ariel Soto')}:{students:[]}
   const save=()=>fs.writeFileSync(records,JSON.stringify(result,null,2)+'\n')
   try {
     const context=await browser.newContext({viewport:{width:1400,height:960},acceptDownloads:true})
@@ -134,6 +232,66 @@ async function main(){
     await Promise.all([page.waitForURL('**/cursos'),page.getByRole('button',{name:'Ingresar',exact:true}).click()])
     const course=(await api(page,'/cursos?size=100')).items.find(c=>c.code==='LAB-AGIL')
     const prefix='/cursos/'+course.id
+    if(groups){
+      assert.ok(result?.group?.count)
+      await reviewGroup(page,course,result)
+      assert.deepEqual(errors,[])
+      save()
+      console.log('APROBADO contenido, referencias y cobertura de las tres recomendaciones grupales')
+      return
+    }
+    if(persistence){
+      assert.ok(result?.assistant?.savedPlan&&result.delivery.simulated)
+      const history=(await api(page,prefix+'/planes?size=100')).items
+      let series=result.assistant.series
+      if(!series){
+        for(const row of history.filter(p=>p.student==='Ariel Soto'&&p.days===28&&p.version===3&&p.state==='Aprobado')){
+          const review=await api(page,'/planes/'+row.id)
+          if(review.document.proposal.text.diagnosis.includes('Acordar la tutoría al revisar el primer avance.')){
+            series=row.seriesId
+            break
+          }
+        }
+      }
+      assert.ok(series,'Falta la serie probada mediante revisión docente.')
+      const versions=history.filter(row=>row.seriesId===series).sort((a,b)=>a.version-b.version)
+      assert.deepEqual(versions.map(row=>row.state),['Pendiente de revisión','Rechazado','Aprobado'])
+      const sent=history.find(row=>row.student==='Ana Luna'&&row.days===7&&row.state==='Enviado'&&!row.superseded)
+      assert.ok(sent)
+      const receipt=await api(page,'/planes/'+sent.id)
+      assert.equal(receipt.attempts,1)
+      assert.equal(receipt.mailbox.mode,'Simulado')
+      await page.goto(origin+'/recomendaciones?curso='+course.id+'&estudiante='+sent.studentId+'&plan='+sent.id)
+      await page.getByRole('dialog').getByText('Correo simulado',{exact:false}).waitFor()
+      const approved=await api(page,'/planes/'+versions.at(-1).id)
+      const rejected=await api(page,'/planes/'+versions[1].id)
+      const original=await api(page,'/planes/'+versions[0].id)
+      assert.equal(rejected.comments,'Falta acordar el momento de verificación con el estudiante.')
+      assert.deepEqual(approved.document.proposal.evidence,original.document.proposal.evidence)
+      const send=(row,confirmed)=>page.request.post(origin+'/api/planes/'+row.summary.id+'/envio',
+        {data:{revision:row.summary.revision,confirmed}})
+      const [pendingSend,rejectedSend,unconfirmedSend]=await Promise.all([send(original,true),send(rejected,true),send(approved,false)])
+      assert.deepEqual([pendingSend.status(),rejectedSend.status(),unconfirmedSend.status()],[409,409,400])
+      await page.goto(origin+'/recomendaciones?curso='+course.id+'&estudiante='+approved.summary.studentId+'&plan='+approved.summary.id)
+      const approvedPdf=await renderPdf(page,page.getByRole('dialog'),path.join(output,'asistente-aprobado.pdf'),
+        approved.document.proposal.text.recommendations[0],28)
+      assert.ok(approvedPdf.some(p=>p.includes('Acordar la tutoría al revisar el primer avance.')))
+      result.assistant={...result.assistant,series,edited:true,approved:true,rejected:true,
+        pendingSend:409,rejectedSend:409,unconfirmedSend:400,approvedPdfPages:approvedPdf.length}
+      result.persistence={verified:true,assistantVersions:versions.length,simulatedDeliveries:receipt.attempts}
+      save()
+      console.log('APROBADO persistencia de versiones, revisión y buzón tras reiniciar')
+      return
+    }
+    if(review){
+      assert.ok(result?.assistant?.savedPlan)
+      const roster=(await api(page,prefix+'/estudiantes?size=100')).items
+      await reviewAssistantPlan(page,course.id,roster,result)
+      assert.deepEqual(errors,[])
+      save()
+      console.log('APROBADO revisión, edición, rechazo, aprobación y PDF de un plan de UTAIA Assistant')
+      return
+    }
     if(process.argv.includes('--sin-sincronizar')){
       assert.equal(previous?.synchronization.status,'Exitosa')
       result.synchronization=previous.synchronization
@@ -152,10 +310,12 @@ async function main(){
       const profile=await api(page,prefix+'/estudiantes/'+student.id+'/seguimiento')
       const source=(await api(page,prefix+'/planes/evidencias?students='+student.id)).profiles[0]
       let draft
-      if(resume&&i<2){
+      if(resume&&(i<2||process.argv.includes('--solo-exportar'))){
         const history=(await api(page,prefix+'/planes?studentId='+student.id+'&size=100')).items
-        for(const version of history.filter(v=>v.kind==='plan'&&v.days===days&&!v.superseded)){
+        for(const version of history.filter(v=>v.kind==='plan'&&v.days===days&&(!v.superseded||i===2))){
           const saved=await api(page,'/planes/'+version.id)
+          if(i===2&&(!saved.document.proposal.text.recommendations.some(r=>r.intervention?.coverageOnly)||
+            saved.document.proposal.text.recommendations.some(r=>r.intervention?.priorityReason.includes('dos parciales completos'))))continue
           if(saved.document.proposal.generation==='qwen3'&&saved.document.proposal.text.recommendations.every(r=>
             r.intervention?.teacher?.split(/\s+/u).length>=6&&
             !/\b(?:oficial(?:es)?|autorizad[oa]s?|publicad[oa]s?|moodle)\b/i.test(r.intervention.resourceSuggestion??''))){
@@ -182,7 +342,7 @@ async function main(){
         draft=await api(page,'/planes/'+planId)
         assert.equal(draft.document.proposal.options.minutes,25)
         await link.click()
-        result.assistant={streamedInInterface:true,savedPlan:true,days,minutes:25}
+        result.assistant={...result.assistant,streamedInInterface:true,savedPlan:true,days,minutes:25}
       }else{
         await page.goto(origin+'/recomendaciones?curso='+course.id+'&modalidad=individual')
         await page.getByRole('button',{name,exact:true}).click()
@@ -234,6 +394,7 @@ async function main(){
         await dialog.getByText('Semana 4',{exact:false}).click()
         assert.ok(await dialog.getByText('Día 28',{exact:true}).isVisible())
         result.longPdfPages=(await renderPdf(page,dialog,path.join(output,'plan-cuatro-semanas.pdf'),rec,days)).length
+        assert.match(readPdf(path.join(output,'plan-cuatro-semanas.pdf')).join(' '), /Aporte obtenido\s+pendiente/u)
         await page.setViewportSize({width:390,height:844})
         await dialog.getByText('Recomendaciones personalizadas',{exact:true}).scrollIntoViewIfNeeded()
         assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
@@ -252,15 +413,7 @@ async function main(){
     await page.goto(origin+'/recomendaciones?curso='+course.id)
     const group=await submit(page,'/generar?pedagogica=true',()=>page.getByRole('button',{name:'Generar recomendaciones grupales'}).click())
     assert.ok(group.count>0)
-    const recommendations=(await api(page,prefix+'/recomendaciones?size=12')).items.filter(r=>r.evidence.pedagogy)
-    assert.ok(recommendations.length>=group.count)
-    const one=recommendations[0]
-    assert.ok(one.evidence.graded>0&&one.studentId==null)
-    assert.ok(one.evidence.references.every(r=>!r.id.startsWith('S')&&!r.feedback))
-    const card=page.locator('.recommendations-list .study-intervention').first()
-    await card.locator('summary').first().click()
-    assert.ok(await card.getByRole('heading',{name:'Por qué se recomienda'}).isVisible())
-    result.group={count:group.count,aggregate:one.evidence.graded,hasStudentFeedback:false}
+    await reviewGroup(page,course,result)
     assert.deepEqual(errors,[])
     save()
     console.log('APROBADO alcance del curso, revisión, PDF y envío simulado')

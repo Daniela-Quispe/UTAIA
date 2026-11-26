@@ -34,6 +34,8 @@ Los cambios de esta entrega se concentran en `ai-service/app/academic.py` y `ai-
 
 ## Ejecución observada
 
+La verificación más reciente incluye 69 casos de regresión, tres planes pedagógicos individuales, tres intervenciones grupales y un flujo de revisión completo para un plan generado en UTAIA Assistant. Se probó la persistencia en SQLite después del reinicio y se conservó un solo envío simulado. Para HTTPS se probó TLS 1.3 y cookies Secure con un certificado de confianza limitada al cliente de pruebas. El despliegue de Caddy junto a SQL Server sigue pendiente. [Guía y resultados de planes](PLANES_ESTUDIO.md) · [Regresión](evidencias/pedagogia-regresion.json) · [Infraestructura](evidencias/pedagogia-infraestructura.json).
+
 | Componente | Dirección local |
 |---|---|
 | UTAIA y puerta de enlace .NET con YARP | http://127.0.0.1:5189 |

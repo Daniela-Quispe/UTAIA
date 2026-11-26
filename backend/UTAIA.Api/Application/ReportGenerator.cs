@@ -78,6 +78,9 @@ public sealed class ReportGenerator(Analytics analytics,AlertsDb alerts,Academic
             if(GlobalFontSettings.FontResolver==null) GlobalFontSettings.FontResolver=new ReportFonts();
         }
         var r=Json.Read<ReportPayload>(report.Payload)!;
+        var studyReport=r.Edition?.Type is "plan-estudio" or "refuerzo";
+        var rowSpacing=studyReport?11:12;
+        var rowPadding=studyReport?5:6;
         using var doc=new PdfDocument();
         doc.Info.Title=report.Title;
         doc.Info.Author="UTAIA · Proyecto académico";
@@ -239,7 +242,7 @@ public sealed class ReportGenerator(Analytics analytics,AlertsDb alerts,Academic
         {
             var heading=Wrap(item.Title,section).Count()*22+item.Notes.Sum(n=>Wrap(n,body).Count()*16)+13;
             var firstBlock=showGraph&&item.Graph is { Values.Length:>0 } graphToKeep?graphToKeep.Values.Length*30+42:
-                item.Table is { Rows.Length:>0 } keep?27+Math.Min(630,RowLines(keep.Rows[0],Widths(keep.Headers.Length))*12+6):0;
+                item.Table is { Rows.Length:>0 } keep?27+Math.Min(630,RowLines(keep.Rows[0],Widths(keep.Headers.Length))*rowSpacing+rowPadding):0;
             if(y>79&&y+heading+firstBlock>781)Page();
             Block(item.Title,item.Notes);
             if(showGraph&&item.Graph is { Values.Length:>0 } graph) DrawGraph(graph);
@@ -270,7 +273,7 @@ public sealed class ReportGenerator(Analytics analytics,AlertsDb alerts,Academic
         {
             double[] fractions=columns switch
             {
-                2=>[.19,.81],3=>[.36,.26,.38],4=>[.38,.19,.18,.25],
+                2=>studyReport?[.155,.845]:[.19,.81],3=>[.36,.26,.38],4=>[.38,.19,.18,.25],
                 6=>[.29,.14,.11,.15,.13,.18],_=>Enumerable.Repeat(1d/columns,columns).ToArray()
             };
             return fractions.Select(f=>(w-88)*f).ToArray();
@@ -300,18 +303,18 @@ public sealed class ReportGenerator(Analytics analytics,AlertsDb alerts,Academic
                 var cells=row.Select((value,i)=>Wrap(value,small,widths[i]-9).ToArray()).ToArray();
                 var total=Math.Max(1,cells.Max(x=>x.Length));
                 var offset=0;
-                var rowHeight=total*12+6;
+                var rowHeight=total*rowSpacing+rowPadding;
                 if(rowHeight<=670&&y+rowHeight>781){Page();Header();}
                 while(offset<total)
                 {
-                    if(y+Math.Min(total-offset,4)*12+6>781){Page();Header();}
-                    int visible=Math.Min(total-offset,(int)((781-y-6)/12));
-                    var height=visible*12+6;
+                    if(y+Math.Min(total-offset,4)*rowSpacing+rowPadding>781){Page();Header();}
+                    int visible=Math.Min(total-offset,(int)((781-y-rowPadding)/rowSpacing));
+                    var height=visible*rowSpacing+rowPadding;
                     if(index%2==1)g.DrawRectangle(bg,44,y,w-88,height);
                     double x=48;
                     for(int i=0;i<cells.Length;i++)
                     {
-                        for(int j=0;j<visible&&offset+j<cells[i].Length;j++)g.DrawString(cells[i][offset+j],small,ink,new XPoint(x,y+12+j*12));
+                        for(int j=0;j<visible&&offset+j<cells[i].Length;j++)g.DrawString(cells[i][offset+j],small,ink,new XPoint(x,y+rowSpacing+j*rowSpacing));
                         x+=widths[i];
                     }
                     y+=height;

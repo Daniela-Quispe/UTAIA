@@ -1,4 +1,4 @@
-param([string]$ToolsRoot)
+param([string]$ToolsRoot,[switch]$RecordNetwork)
 $ErrorActionPreference='Stop'
 $project=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if(!$ToolsRoot){$ToolsRoot=Join-Path (Split-Path (Split-Path $project)) 'work'}
@@ -63,7 +63,7 @@ try{
   } else {
     $extra=@{}
     if(!(PortOpen 11435)){$extra.PortableOllama=$ollama}
-    & (Join-Path $PSScriptRoot 'start.ps1') -Distributed -Port 5192 -GatewayPort 5189 -AssistantPort 8002 -OllamaPort 11435 -DataDirectory (Join-Path $runtime 'api-live') @extra
+    & (Join-Path $PSScriptRoot 'start.ps1') -Distributed -Port 5192 -GatewayPort 5189 -AssistantPort 8002 -OllamaPort 11435 -DataDirectory (Join-Path $runtime 'api-live') -RecordNetwork:$RecordNetwork @extra
   }
 } finally {
   if($startedDatabase){

@@ -1,0 +1,193 @@
+{
+  "students": [
+    {
+      "student": "Ana Luna",
+      "priorities": [
+        {
+          "activity": "Historias de usuario",
+          "title": "Crear historia de usuario con usuario real",
+          "note": 0,
+          "reason": "Hay un cero registrado. La brecha equivale a 1,05 puntos ponderados respecto al umbral (aporte máximo 1,5).",
+          "why": "La nota quedó 7,00 puntos por debajo del umbral. La intervención permite comprobar y practicar la competencia asociada. Si la dificultad se confirma y persiste, podría afectar el desempeño en ejercicios relacionados.",
+          "steps": [
+            "Diagnostica un problema real que enfrenta un grupo de usuarios.",
+            "Aplica un modelo de historia de usuario con usuario, escenario y objetivo.",
+            "Transfiere el modelo a un caso hipotético y lo comproba con un compañero."
+          ]
+        },
+        {
+          "activity": "AA · Informe autónomo",
+          "title": "Analizar problema y proponer solución",
+          "note": 4.82,
+          "reason": "La nota está 2,19 puntos por debajo del umbral del curso. La brecha equivale a 0,33 puntos ponderados respecto al umbral (aporte máximo 1,5). El componente bajó entre dos parciales completos.",
+          "why": "La nota quedó 2,19 puntos por debajo del umbral. La intervención permite comprobar y practicar la competencia asociada. Si la dificultad se confirma y persiste, podría afectar el desempeño en ejercicios relacionados.",
+          "steps": [
+            "Diagnostica un problema en el entorno académico con datos concretos.",
+            "Aplica un análisis estructurado del problema y propone una solución.",
+            "Comprueba que la solución es viable y sostenible mediante un escenario hipotético."
+          ]
+        },
+        {
+          "activity": "APE 2 · Prototipo y validación",
+          "title": "Diseñar prototipo con flujo de usuario",
+          "note": 4.82,
+          "reason": "La nota está 2,19 puntos por debajo del umbral del curso. La brecha equivale a 0,33 puntos ponderados respecto al umbral (aporte máximo 1,5).",
+          "why": "La nota quedó 2,19 puntos por debajo del umbral. La intervención permite comprobar y practicar la competencia asociada. Si la dificultad se confirma y persiste, podría afectar el desempeño en ejercicios relacionados.",
+          "steps": [
+            "Diagnostica un flujo de uso que un usuario seguiría en una app.",
+            "Aplica un boceto de flujo de usuario con pasos clave y decisiones.",
+            "Transfiere el boceto a un grupo de compañeros para validación rápida."
+          ]
+        }
+      ],
+      "missing": "«Historias de usuario»: Moodle no proporcionó consigna detallada, retroalimentación, rúbrica. «AA · Informe autónomo»: Moodle no proporcionó consigna detallada, retroalimentación, rúbrica. «APE 2 · Prototipo y validación»: Moodle no proporcionó consigna detallada, retroalimentación, rúbrica.",
+      "days": 7,
+      "model": "qwen3:4b-instruct"
+    },
+    {
+      "student": "Sofía Naranjo",
+      "priorities": [
+        {
+          "activity": "Práctica Scrum",
+          "title": "Aplicar Scrum en un escenario práctico",
+          "note": null,
+          "reason": "Venció el plazo y Moodle no registra una entrega. La actividad tiene un aporte máximo de 1,5 puntos. Existe una alerta vigente vinculada a esta actividad.",
+          "why": "Verificar el estado y preparar un avance permite atender el plazo o una posible recuperación, según las condiciones que confirme el docente.",
+          "steps": [
+            "Diagnostica el contexto de un equipo que necesita gestionar tareas en un plazo corto.",
+            "Aplica una estructura de Scrum con roles definidos y fases claras en un boceto.",
+            "Comprueba que el boceto incluya una historia de usuario y una reunión de planificación."
+          ]
+        },
+        {
+          "activity": "Planificación del sprint",
+          "title": "Planificar un sprint con objetivos claros",
+          "note": null,
+          "reason": "Venció el plazo y Moodle no registra una entrega. La actividad tiene un aporte máximo de 1,5 puntos. Existe una alerta vigente vinculada a esta actividad.",
+          "why": "Verificar el estado y preparar un avance permite atender el plazo o una posible recuperación, según las condiciones que confirme el docente.",
+          "steps": [
+            "Delimita un proyecto de desarrollo con necesidades específicas y un plazo de 2 semanas.",
+            "Aplica un plan de sprint con metas, entregables y actividades semanales.",
+            "Comprueba que el plan incluya una historia de usuario y una estimación de esfuerzo."
+          ]
+        },
+        {
+          "activity": "APE 2 · Laboratorio de aplicación",
+          "title": "Aplicar metodologías ágiles en un caso real",
+          "note": null,
+          "reason": "Venció el plazo y Moodle no registra una entrega. La actividad tiene un aporte máximo de 1,5 puntos. Existe una alerta vigente vinculada a esta actividad.",
+          "why": "Verificar el estado y preparar un avance permite atender el plazo o una posible recuperación, según las condiciones que confirme el docente.",
+          "steps": [
+            "Diagnostica un problema real que pueda resolver con una aplicación ágil.",
+            "Aplica una secuencia de acciones usando metodologías ágiles en un boceto.",
+            "Comprueba que el boceto incluya un flujo de trabajo y una entrega prevista."
+          ]
+        }
+      ],
+      "missing": "«Práctica Scrum»: Moodle no proporcionó consigna detallada, retroalimentación, rúbrica. «Planificación del sprint»: Moodle no proporcionó consigna detallada, retroalimentación, rúbrica. «APE 2 · Laboratorio de aplicación»: Moodle no proporcionó consigna detallada, retroalimentación, rúbrica.",
+      "days": 14,
+      "model": "qwen3:4b-instruct"
+    },
+    {
+      "student": "Ariel Soto",
+      "priorities": [
+        {
+          "activity": "Planificación del sprint",
+          "title": "Planificar un sprint en 2 semanas",
+          "note": null,
+          "reason": "Venció el plazo y Moodle no registra una entrega. La actividad tiene un aporte máximo de 1,5 puntos. Existe una alerta vigente vinculada a esta actividad.",
+          "why": "Verificar el estado y preparar un avance permite atender el plazo o una posible recuperación, según las condiciones que confirme el docente.",
+          "steps": [
+            "Diagnostica el contexto del proyecto y delige el alcance del sprint en 2 semanas.",
+            "Aplica una estructura de planificación con objetivos, tareas y responsables asignados.",
+            "Transfiere el diseño a un boceto que se comprobará en la próxima evaluación."
+          ]
+        },
+        {
+          "activity": "AA · Informe autónomo",
+          "title": "Informe autónomo con reflexión crítica",
+          "note": 5.21,
+          "reason": "La nota está 1,8 puntos por debajo del umbral del curso. La brecha equivale a 0,27 puntos ponderados respecto al umbral (aporte máximo 1,5). El resultado del componente bajó de un parcial al siguiente. El componente tiene notas completas en ambos.",
+          "why": "La nota quedó 1,80 puntos por debajo del umbral. La intervención permite comprobar y practicar la competencia asociada. Si la dificultad se confirma y persiste, podría afectar el desempeño en ejercicios relacionados.",
+          "steps": [
+            "Delimita el proceso de trabajo realizado en el segundo parcial con evidencias concretas.",
+            "Aplica una estructura de reflexión crítica sobre los desafíos y decisiones tomadas.",
+            "Comprueba que el informe incluye una evaluación autónoma y una propuesta de mejora."
+          ]
+        },
+        {
+          "activity": "Examen 3",
+          "title": "Confirmar qué se evaluó en «Examen 3»",
+          "note": 5.9,
+          "reason": "La nota está 1,1 puntos por debajo del umbral del curso. La brecha equivale a 0,22 puntos ponderados respecto al umbral (aporte máximo 2). El resultado del componente bajó de un parcial al siguiente. El componente tiene notas completas en ambos.",
+          "why": "La nota quedó 1,10 puntos por debajo del umbral. La intervención permite comprobar y practicar la competencia asociada. Si la dificultad se confirma y persiste, podría afectar el desempeño en ejercicios relacionados.",
+          "steps": [
+            "Abre «Examen 3» y anota qué consigna, temario o pregunta revisada aparece disponible.",
+            "Solicita al docente la consigna de «Examen 3» o una pregunta representativa con su criterio de evaluación.",
+            "Tras recibir la respuesta, copia el objetivo confirmado y propone un ejercicio breve que permita comprobarlo."
+          ]
+        }
+      ],
+      "missing": "«Planificación del sprint»: Moodle no proporcionó consigna detallada, retroalimentación, rúbrica. «AA · Informe autónomo»: Moodle no proporcionó consigna detallada, retroalimentación, rúbrica. «Examen 3»: Moodle no proporcionó consigna detallada, retroalimentación, rúbrica.",
+      "days": 28,
+      "model": "qwen3:4b-instruct"
+    }
+  ],
+  "synchronization": {
+    "status": "Exitosa",
+    "grades": 68
+  },
+  "pdfPages": 6,
+  "delivery": {
+    "approved": true,
+    "simulated": true,
+    "attempts": 1,
+    "sameApprovedContent": true,
+    "identicalOnReplay": true
+  },
+  "assistant": {
+    "streamedInInterface": true,
+    "savedPlan": true,
+    "days": 28,
+    "minutes": 25,
+    "edited": true,
+    "approved": true,
+    "rejected": true,
+    "pendingSend": 409,
+    "rejectedSend": 409,
+    "unconfirmedSend": 400,
+    "approvedPdfPages": 13,
+    "series": "a46a19d6-f124-478c-b49a-b99b223c8c0d"
+  },
+  "longPdfPages": 13,
+  "group": {
+    "count": 3,
+    "aggregate": 6,
+    "hasStudentFeedback": false,
+    "verified": [
+      {
+        "activity": "AA · Lectura e investigación",
+        "average": 5.66,
+        "records": 6,
+        "title": "Preguntas de investigación en lectura ágil"
+      },
+      {
+        "activity": "APE 2 · Laboratorio de aplicación",
+        "average": 5.67,
+        "records": 5,
+        "title": "Prototipo en laboratorio ágil"
+      },
+      {
+        "activity": "APE 2 · Prototipo y validación",
+        "average": 5.66,
+        "records": 6,
+        "title": "Validación de prototipo simulada"
+      }
+    ]
+  },
+  "persistence": {
+    "verified": true,
+    "assistantVersions": 3,
+    "simulatedDeliveries": 1
+  }
+}

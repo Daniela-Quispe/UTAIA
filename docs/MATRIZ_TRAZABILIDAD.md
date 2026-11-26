@@ -109,7 +109,7 @@ El estado refleja la ejecución registrada en [evidencias/aceptacion.json](evide
 
 | Código | Aplicación y verificación |
 |---|---|
-| RNF-01 | JWT, sesiones y permisos probados en API. Configuración HTTPS preparada. |
+| RNF-01 | JWT, sesiones, permisos y cookies Secure probados. TLS 1.3 verificado con Kestrel/YARP y certificado de prueba. Falta ejecutar el despliegue HTTPS de Caddy con SQL Server. |
 | RNF-02 | Demostración ficticia, servicio Ollama local, ausencia de secretos en la auditoría. |
 | RNF-03 | Estados separados, conservación ante incidencias, datos faltantes y límites de API. |
 | RNF-04 | Capturas y pruebas de navegación y diseño adaptable. |
@@ -119,3 +119,14 @@ El estado refleja la ejecución registrada en [evidencias/aceptacion.json](evide
 | RNF-08 | Fechas de origen, cobertura, evidencia por alerta y respuestas con fuentes. |
 
 Consulta el informe de entrega para el estado de la infraestructura y las verificaciones pendientes.
+
+## Verificación complementaria del módulo pedagógico
+
+| Alcance | Criterio observado | Evidencia |
+|---|---|---|
+| RF-03, RF-04 y RF-06 | Los planes conservan la nota, el aporte ponderado y el estado observado. El cero de Historias de usuario se distingue de una entrega vencida. Los enunciados genéricos quedan como verificación de cobertura. | [Pruebas en la interfaz](evidencias/pedagogia-ui.json) |
+| RF-09 y RF-10 | Qwen3 produce intervenciones distintas con objetivo, justificación, acciones, entregable e indicador. El docente puede revisar las recomendaciones individuales y grupales. Los resultados del grupo se basan en datos agregados. | [Pruebas en la interfaz](evidencias/pedagogia-ui.json) |
+| RF-10, RF-11 y RF-12 | Un plan de UTAIA Assistant pasó por edición, rechazo y aprobación de una nueva versión. Se verificó el PDF y se impidieron los envíos sin aprobación o confirmación. El reintento conservó un solo mensaje simulado. | [Registro de pruebas](evidencias/pedagogia-ui.json) · [Plan de UTAIA Assistant aprobado](evidencias/pedagogia-asistente-aprobado.pdf) |
+| RF-11 y RNF-04 | Planes A4 con prioridad, evidencias y cronogramas hasta el día 28. Se revisaron todas las páginas de los ejemplares y la vista móvil de 390 px. | [Plan individual aprobado](evidencias/pedagogia-plan-aprobado.pdf) · [Plan de cuatro semanas](evidencias/pedagogia-plan-cuatro-semanas.pdf) · [Vista móvil](evidencias/pedagogia-vista-movil.png) |
+| RF-01 a RF-12 | Regresión de los tres sprints sobre servicios distribuidos, Moodle y Ollama. | [Resultados por criterio](evidencias/pedagogia-regresion.json) |
+| RNF-01, RNF-02 y RNF-08 | Rutas y permisos por API Gateway, estado persistido en SQLite, TLS local y destinos de red de Ollama. SQL Server y Caddy con Compose quedan pendientes de acceso al motor Docker. | [Verificación de infraestructura](evidencias/pedagogia-infraestructura.json) |

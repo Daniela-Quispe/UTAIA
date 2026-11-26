@@ -1,0 +1,416 @@
+[
+  {
+    "case": "Moodle",
+    "status": "Aprobado",
+    "detail": "Moodle 4.5.16 (Build: 20261112), avatares autorizados, 136 notas",
+    "ms": 96848
+  },
+  {
+    "case": "CA-01.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CA-01.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 289
+  },
+  {
+    "case": "CA-01.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 2
+  },
+  {
+    "case": "CA-01.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 4
+  },
+  {
+    "case": "CA-01.5",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 5
+  },
+  {
+    "case": "CA-01.6",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 120
+  },
+  {
+    "case": "CA-02.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 22
+  },
+  {
+    "case": "CA-02.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 3
+  },
+  {
+    "case": "CA-02.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 2198
+  },
+  {
+    "case": "CA-02.5",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 10
+  },
+  {
+    "case": "CA-03.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 3
+  },
+  {
+    "case": "CA-03.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 3
+  },
+  {
+    "case": "CA-03.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 5
+  },
+  {
+    "case": "CA-03.4",
+    "status": "Aprobado",
+    "detail": "Un curso omitido por permisos y el curso disponible actualizado.",
+    "ms": 70820
+  },
+  {
+    "case": "CA-03.5",
+    "status": "Aprobado",
+    "detail": "Moodle detenido durante la prueba. Calificaciones y fecha previa conservadas.",
+    "ms": 6466
+  },
+  {
+    "case": "CA-04.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 27
+  },
+  {
+    "case": "CA-04.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 71
+  },
+  {
+    "case": "CA-04.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 31
+  },
+  {
+    "case": "CA-04.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 51
+  },
+  {
+    "case": "CA-05.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 115
+  },
+  {
+    "case": "CA-05.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 7
+  },
+  {
+    "case": "CA-05.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 50
+  },
+  {
+    "case": "CA-05.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 81
+  },
+  {
+    "case": "CA-05.5",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 15
+  },
+  {
+    "case": "CA-06.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 5
+  },
+  {
+    "case": "CA-06.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 16
+  },
+  {
+    "case": "CA-06.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 24
+  },
+  {
+    "case": "CA-06.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 23
+  },
+  {
+    "case": "CA-06.5",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 29
+  },
+  {
+    "case": "CA-06.6",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 5
+  },
+  {
+    "case": "CA-07.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CA-07.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CA-07.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CA-07.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CA-07.5",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CA-07.6",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 6
+  },
+  {
+    "case": "CA-07.7",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 10
+  },
+  {
+    "case": "CP-08.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-08.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-08.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-08.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 6
+  },
+  {
+    "case": "CP-09.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 705
+  },
+  {
+    "case": "CP-09.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-09.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-09.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 109
+  },
+  {
+    "case": "CP-09.5",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-10.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-10.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-10.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-10.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-11.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 151
+  },
+  {
+    "case": "CP-11.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 59
+  },
+  {
+    "case": "CP-11.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 33
+  },
+  {
+    "case": "CP-11.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 8
+  },
+  {
+    "case": "CP-11.5",
+    "status": "Aprobado",
+    "detail": "76 solicitudes de la aplicación dirigidas a loopback",
+    "ms": 5
+  },
+  {
+    "case": "CP-12.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 92
+  },
+  {
+    "case": "CP-12.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 23
+  },
+  {
+    "case": "CP-12.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 156
+  },
+  {
+    "case": "CP-12.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 10
+  },
+  {
+    "case": "CP-13.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 2869
+  },
+  {
+    "case": "CP-13.2",
+    "status": "Aprobado",
+    "detail": "94606 bytes",
+    "ms": 302
+  },
+  {
+    "case": "CP-13.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 36
+  },
+  {
+    "case": "CP-13.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 33
+  },
+  {
+    "case": "CP-14.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 1998
+  },
+  {
+    "case": "CP-14.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 62
+  },
+  {
+    "case": "CP-14.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 48
+  },
+  {
+    "case": "CP-14.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 2
+  },
+  {
+    "case": "Moodle-cambio",
+    "status": "Aprobado",
+    "detail": "Cambio de 0 a 3, actualización de indicadores y restauración verificados.",
+    "ms": 51396
+  }
+]
