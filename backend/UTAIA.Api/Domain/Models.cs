@@ -88,6 +88,7 @@ public sealed class Activity
     public bool Available { get; set; } = true;
     public bool OfficialTotal { get; set; }
     public string ResourceUrl { get; set; } = "";
+    public string Description { get; set; } = "";
 }
 public sealed class ActivityRecord
 {

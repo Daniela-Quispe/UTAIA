@@ -40,7 +40,7 @@ public sealed class AgentBridge(IHttpClientFactory factory,IConfiguration cfg, A
             evidence.Contains(r.GetString() ?? ""))).Select(x=>x.Text("text")).FirstOrDefault(x=>x.Length>0)??"";
     }
     public async Task<JsonElement> Query(HttpContext ctx,int course,int? student,string question,object[] history,CancellationToken ct,
-        Func<JsonElement,CancellationToken,Task>? emit=null)
+        Func<JsonElement,CancellationToken,Task>? emit=null,StudyOptions? study=null)
     {
         var started=Stopwatch.StartNew();
         var account=Access.UserId(ctx.User);
@@ -55,7 +55,7 @@ public sealed class AgentBridge(IHttpClientFactory factory,IConfiguration cfg, A
             using var call=new HttpRequestMessage(HttpMethod.Post,emit==null?$"{Base}/consultas":$"{Base}/consultas/flujo");
             call.Headers.TryAddWithoutValidation("X-UTAIA-Service",key);
             call.Headers.Authorization=AuthenticationHeaderValue.Parse(requestToken);
-            call.Content=JsonContent.Create(new { courseId=course,studentId=student,question,history });
+            call.Content=JsonContent.Create(new { courseId=course,studentId=student,question,history,study });
             using var limit=CancellationTokenSource.CreateLinkedTokenSource(ct);
             limit.CancelAfter(TimeSpan.FromSeconds(115));
             using var response=await http.SendAsync(call,emit==null?HttpCompletionOption.ResponseContentRead:
@@ -159,10 +159,10 @@ public static class AssistantEndpoints
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
         });
-        agent.MapPost("/consultas",(HttpContext ctx,ConsultInput body,Access access,AcademicDb db,AgentBridge bridge,CancellationToken ct)=>
-            Run(ctx,body,access,db,bridge,false,ct)).RequireRateLimiting("assistant");
-        agent.MapPost("/consultas/flujo",(HttpContext ctx,ConsultInput body,Access access,AcademicDb db,AgentBridge bridge,CancellationToken ct)=>
-            RunStream(ctx,body,access,db,bridge,ct)).RequireRateLimiting("assistant");
+        agent.MapPost("/consultas",(HttpContext ctx,ConsultInput body,Access access,AcademicDb db,AgentBridge bridge,StudyPlanner study,AuditTrail audit,CancellationToken ct)=>
+            Run(ctx,body,access,db,bridge,study,audit,false,ct)).RequireRateLimiting("assistant");
+        agent.MapPost("/consultas/flujo",(HttpContext ctx,ConsultInput body,Access access,AcademicDb db,AgentBridge bridge,StudyPlanner study,AuditTrail audit,CancellationToken ct)=>
+            RunStream(ctx,body,access,db,bridge,study,audit,ct)).RequireRateLimiting("assistant");
         agent.MapPost("/consultas/{id:guid}/cancelar",async (Guid id,ClaimsPrincipal user)=>
         {
             if(ActiveStreams.TryGetValue((Access.UserId(user),id),out var active))
@@ -174,18 +174,20 @@ public static class AssistantEndpoints
         });
     }
 
-    private static async Task<IResult> RunStream(HttpContext ctx,ConsultInput body,Access access,AcademicDb db,AgentBridge bridge,CancellationToken ct)
+    private static async Task<IResult> RunStream(HttpContext ctx,ConsultInput body,Access access,AcademicDb db,AgentBridge bridge,StudyPlanner study,
+        AuditTrail audit,CancellationToken ct)
     {
-        if(body.RequestId is not Guid id)return await Run(ctx,body,access,db,bridge,true,ct);
+        if(body.RequestId is not Guid id)return await Run(ctx,body,access,db,bridge,study,audit,true,ct);
         using var stop=CancellationTokenSource.CreateLinkedTokenSource(ct);
         var key=(Access.UserId(ctx.User),id);
         if(!ActiveStreams.TryAdd(key,stop))throw new ApiError(409,"Ya existe una consulta con esa referencia.");
-        try { return await Run(ctx,body,access,db,bridge,true,stop.Token); }
+        try { return await Run(ctx,body,access,db,bridge,study,audit,true,stop.Token); }
         catch(OperationCanceledException) when(stop.IsCancellationRequested) { return Results.Empty; }
         finally { ActiveStreams.TryRemove(key,out _); }
     }
 
-    private static async Task<IResult> Run(HttpContext ctx,ConsultInput body,Access access,AcademicDb db,AgentBridge bridge,bool stream,CancellationToken ct)
+    private static async Task<IResult> Run(HttpContext ctx,ConsultInput body,Access access,AcademicDb db,AgentBridge bridge,StudyPlanner study,
+        AuditTrail audit,bool stream,CancellationToken ct)
     {
         var question=ApiText.Required(body.Question,1000,"La pregunta");
         await access.Course(ctx.User,body.CourseId,ct);
@@ -210,7 +212,12 @@ public static class AssistantEndpoints
             emit=(frame,token)=>WriteFrame(ctx,frame,token);
         }
         JsonElement response;
-        try { response=await bridge.Query(ctx,body.CourseId,body.StudentId,question,context,ct,emit); }
+        try
+        {
+            response=await bridge.Query(ctx,body.CourseId,body.StudentId,question,context,ct,emit);
+            ct.ThrowIfCancellationRequested();
+            response=await study.CaptureAssistant(ctx.User,body.CourseId,body.StudentId,response,history,ct);
+        }
         catch(ApiError error) when(stream&&ctx.Response.HasStarted)
         {
             await WriteFrame(ctx,new {type="error",status=error.Status,text=error.Message},ct);
@@ -226,7 +233,15 @@ public static class AssistantEndpoints
         }
         conversation.Updated=DateTime.UtcNow;
         db.Exchanges.Add(new Exchange { ConversationId=conversation.Id,Question=question,Response=response.GetRawText() });
-        await db.SaveChangesAsync(ct);
+        try { await db.SaveChangesAsync(ct); }
+        catch(DbUpdateException) when(stream&&ctx.Response.HasStarted)
+        {
+            await WriteFrame(ctx,new {type="error",status=409,text="La propuesta cambió. Actualiza la conversación antes de continuar."},ct);
+            return Results.Empty;
+        }
+        foreach(var plan in response.Array("savedPlans"))
+            await audit.Record(Access.UserId(ctx.User),body.CourseId,"Plan de estudio","Correcto",
+                $"Propuesta guardada desde el asistente · {plan.Text("id")}.",ct:ct);
         if(!stream) return Results.Ok(new {conversationId=conversation.Id,response});
         await WriteFrame(ctx,new {type="result",conversationId=conversation.Id,response},ct);
         return Results.Empty;

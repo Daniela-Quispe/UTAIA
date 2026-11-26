@@ -41,6 +41,7 @@ public static class Bootstrap
                     CREATE TABLE dbo.Evaluations (CourseId int NOT NULL PRIMARY KEY, Layout nvarchar(max) NOT NULL, Fingerprint nvarchar(max) NOT NULL,
                     FOREIGN KEY (CourseId) REFERENCES dbo.Courses(Id) ON DELETE CASCADE);
                 """);
+        await StudySchema.Ensure(academic);
         var passwords = sp.GetRequiredService<Sessions>();
         if (!await auth.Accounts.AnyAsync())
         {

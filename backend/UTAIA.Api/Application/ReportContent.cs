@@ -21,14 +21,15 @@ public static class ReportContent
         ["curso"]="Informe general del curso",["individual"]="Informe individual",["primer"]="Informe del primer parcial",
         ["segundo"]="Informe del segundo parcial",["comparativo"]="Comparación de ambos parciales",
         ["calificaciones"]="Informe de calificaciones",["progreso"]="Actividades y progreso",["alertas"]="Alertas académicas",
-        ["recomendaciones"]="Recomendaciones pedagógicas",["integral"]="Informe académico integral",["asistente"]="Análisis de UTAIA Assistant"
+        ["recomendaciones"]="Recomendaciones pedagógicas",["integral"]="Informe académico integral",["asistente"]="Análisis de UTAIA Assistant",
+        ["plan-estudio"]="Plan de estudio personalizado",["refuerzo"]="Propuesta individual de refuerzo"
     };
     public static readonly string[] Codes=["calificaciones","estadisticas","progreso","alertas","seguimiento","recomendaciones","analisis"];
 
     public static ReportOptions Validate(ReportOptions value)
     {
         var type=value.Type??(value.StudentId.HasValue?"individual":"curso");
-        if(!Types.ContainsKey(type)||value.Part is not (null or 1 or 2)||value.StudentId is <=0||
+        if(!Types.ContainsKey(type)||type is "plan-estudio" or "refuerzo"||value.Part is not (null or 1 or 2)||value.StudentId is <=0||
             (value.Sections?.Any(x=>!Codes.Contains(x))??false)||value.Sections?.Length>Codes.Length||
             (type=="individual"&&!value.StudentId.HasValue)||(value.IncludePhoto==true&&!value.StudentId.HasValue)||
             (type=="asistente"&&!value.ExchangeId.HasValue)||

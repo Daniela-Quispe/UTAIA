@@ -38,6 +38,8 @@ sequenceDiagram
 
 ## Persistencia y contratos
 
+El servicio académico aloja el flujo experimental de planes y el buzón simulado. Utiliza la base académica, la lectura autenticada de Moodle, FastAPI y Qwen3, el renderizador PDF compartido y la bitácora existente. [Contratos, privacidad y flujo de planes](PLANES_ESTUDIO.md).
+
 **Identidad** almacena cuentas y sesiones revocables. **Académico** almacena cursos, estudiantes, matrículas, asignaciones, ítems, notas, seguimiento, conversaciones y recomendaciones. **Moodle** almacena conexión cifrada y ejecuciones. **Alertas**, **Informes** y **Auditoría** almacenan reglas/evidencias, snapshots de PDF y eventos respectivamente.
 
 El acceso cruzado a contextos EF Core aún existe en la verificación de sesiones, consultas de alcance, informes, auditoría y escritura de importaciones. El aislamiento futuro debe mover los datos necesarios a contratos internos y asignar credenciales SQL por responsabilidad. Ejecuta una sola instancia del trabajador Moodle para administrar la cola de sincronizaciones.

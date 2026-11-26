@@ -8,7 +8,7 @@ using Utaia.Infrastructure;
 
 namespace Utaia.Application;
 
-public sealed record ReportPayload(string Course,string Period,string? Student,DateTime Generated,AcademicNotice Data,MetricSet Metrics,
+public sealed record ReportPayload(string Course,string Period,string? Student,DateTime Generated,AcademicNotice Data,MetricSet? Metrics,
     string[] Findings,string[] Alerts,string[] Recommendations,TrendPoint[] Trend,string? Teacher=null,ReportGrades? Grades=null,
     ReportEdition? Edition=null,byte[]? Photo=null);
 public sealed record ReportGrades(string[] Headers,string[][] Rows,string[] Notes);
@@ -128,9 +128,10 @@ public sealed class ReportGenerator(Analytics analytics,AlertsDb alerts,Academic
         {
         y+=8;
         g.DrawRoundedRectangle(bg,new XRect(44,y,w-88,67),new XSize(10,10));
-        var metrics=new[] {("Promedio UTAIA",r.Metrics.Average.HasValue?$"{r.Metrics.Average:0.00} / 10":"Sin datos"),
-            ("Estudiantes",r.Metrics.Students.ToString()),("Progreso",r.Metrics.Progress.HasValue?$"{r.Metrics.Progress:0.#} %":"Sin datos"),
-            ("Alertas vigentes",r.Metrics.ActiveAlerts.ToString())};
+        var legacy=r.Metrics??throw new InvalidOperationException("El informe no contiene sus indicadores.");
+        var metrics=new[] {("Promedio UTAIA",legacy.Average.HasValue?$"{legacy.Average:0.00} / 10":"Sin datos"),
+            ("Estudiantes",legacy.Students.ToString()),("Progreso",legacy.Progress.HasValue?$"{legacy.Progress:0.#} %":"Sin datos"),
+            ("Alertas vigentes",legacy.ActiveAlerts.ToString())};
         for(int i=0;i<metrics.Length;i++)
         {
             var x=56+(w-88)/4*i;
@@ -169,8 +170,8 @@ public sealed class ReportGenerator(Analytics analytics,AlertsDb alerts,Academic
         Block("Alertas",r.Alerts.Length==0?["Sin alertas registradas para esta selección."]:r.Alerts);
         Block("Recomendaciones",r.Recommendations.Length==0?["Sin propuestas registradas para esta selección."]:r.Recommendations);
         Block("Método y cobertura",[
-            $"{r.Metrics.Method}. Calificaciones disponibles para {r.Metrics.Graded} de {r.Metrics.Students} estudiantes.",
-            $"Finalización disponible para {r.Metrics.CompletionCoverage} de {r.Metrics.CompletionExpected} registros esperados.",
+            $"{legacy.Method}. Calificaciones disponibles para {legacy.Graded} de {legacy.Students} estudiantes.",
+            $"Finalización disponible para {legacy.CompletionCoverage} de {legacy.CompletionExpected} registros esperados.",
             "Los indicadores dependen de los permisos, la cobertura y la fecha de sincronización. Las propuestas requieren revisión docente."
         ]);
         }

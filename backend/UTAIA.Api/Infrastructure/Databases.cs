@@ -30,6 +30,8 @@ public sealed class AcademicDb(DbContextOptions<AcademicDb> options) : DbContext
     public DbSet<ActivityRecord> Records => Set<ActivityRecord>();
     public DbSet<EvaluationSchema> Evaluations => Set<EvaluationSchema>();
     public DbSet<Recommendation> Recommendations => Set<Recommendation>();
+    public DbSet<StudentContact> StudentContacts => Set<StudentContact>();
+    public DbSet<StudyPlan> StudyPlans => Set<StudyPlan>();
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<Exchange> Exchanges => Set<Exchange>();
     public DbSet<AnalysisSettings> Analysis => Set<AnalysisSettings>();
@@ -65,6 +67,17 @@ public sealed class AcademicDb(DbContextOptions<AcademicDb> options) : DbContext
         m.Entity<AnalysisSettings>().Property(x => x.CourseId).ValueGeneratedNever();
         m.Entity<Recommendation>().Property(x => x.Key).HasMaxLength(120);
         m.Entity<Recommendation>().HasIndex(x => new { x.CourseId, x.Key }).IsUnique();
+        m.Entity<StudentContact>().HasKey(x => new { x.CourseId, x.StudentId });
+        m.Entity<StudentContact>().HasOne<Enrollment>().WithMany()
+            .HasForeignKey(x => new { x.CourseId, x.StudentId }).OnDelete(DeleteBehavior.NoAction);
+        m.Entity<StudyPlan>().HasIndex(x => new { x.SeriesId, x.Version }).IsUnique();
+        m.Entity<StudyPlan>().HasIndex(x => new { x.TeacherId, x.CourseId, x.StudentId, x.Created });
+        m.Entity<StudyPlan>().Property(x => x.Revision).IsConcurrencyToken();
+        m.Entity<StudyPlan>().Property(x => x.State).HasMaxLength(30);
+        m.Entity<StudyPlan>().Property(x => x.Kind).HasMaxLength(20);
+        m.Entity<StudyPlan>().Property(x => x.DeliveryStatus).HasMaxLength(20);
+        m.Entity<StudyPlan>().HasOne<Enrollment>().WithMany()
+            .HasForeignKey(x => new { x.CourseId, x.StudentId }).OnDelete(DeleteBehavior.NoAction);
         m.Entity<Conversation>().HasIndex(x => new { x.AccountId, x.Updated });
         m.Entity<Exchange>().HasIndex(x => new { x.ConversationId, x.Date });
         m.Entity<Exchange>().HasOne<Conversation>().WithMany().HasForeignKey(x => x.ConversationId);

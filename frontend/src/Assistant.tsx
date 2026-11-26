@@ -70,6 +70,10 @@ function AnswerCard({question,value,exchangeId}: {question:string;value:Answer;e
       return <details key={i} className="chat-details"><summary>{t.title}</summary><Table head={columns}>
         {t.rows.map((row,j)=><tr key={j}>{columns.map(k=><td key={k}>{cell(row[k])}</td>)}</tr>)}</Table></details>
     })}
+    {!!value.savedPlans?.length&&<div className="chat-actions">{value.savedPlans.map(plan=>
+      <Link key={plan.id} className="button secondary" to={coursePath('recomendaciones',value.courseId,plan.studentId)+'&plan='+plan.id}>
+        <Sparkles size={15}/>{plan.kind==='plan'?'Revisar plan':'Revisar refuerzo'} · {plan.student} · v{plan.version}
+      </Link>)}</div>}
     <div className="chat-actions">
       <Link className="button subtle" to={coursePath('inicio',value.courseId)}><BookOpen size={15}/>Ver curso</Link>
       {value.studentId&&<Link className="button subtle" to={'/cursos/'+value.courseId+'/estudiantes/'+value.studentId}><Users size={15}/>Ver perfil</Link>}

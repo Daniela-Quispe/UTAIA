@@ -1,5 +1,7 @@
 # UTAIA Assistant
 
+Para planes de estudio, el asistente consulta evidencias de matrícula, actividades, temas y alertas bajo el mismo usuario. Puede preparar un plan por estudiante, tomar los promedios disponibles más bajos o cambiar la dedicación de un plan guardado en la conversación. Guarda las nuevas versiones como pendientes y enlaza a la revisión docente. [Planes de estudio](PLANES_ESTUDIO.md).
+
 ## Resolución, contexto y transmisión
 
 Las consultas de clasificación, desglose individual, explicación del cálculo, comparación de parciales, estados pendientes, progreso, seguimiento, recomendaciones e informes pasan por un resolutor académico. El contexto de un seguimiento conserva curso, identificadores de estudiantes, parcial y componente. El servicio recupera los datos de nuevo en cada consulta. Esto permite usar la calificación que acaba de sincronizarse. La selección de seguimiento dentro de un grupo usa primero el número de alertas vigentes y luego el de entregas vencidas.

@@ -1,0 +1,80 @@
+[
+  {
+    "case": "CP-08.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-08.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-08.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 305
+  },
+  {
+    "case": "CP-10.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 0
+  },
+  {
+    "case": "CP-11.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 85
+  },
+  {
+    "case": "CP-12.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 158
+  },
+  {
+    "case": "CP-12.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 29
+  },
+  {
+    "case": "CP-12.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 43
+  },
+  {
+    "case": "CP-13.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 3031
+  },
+  {
+    "case": "CP-13.2",
+    "status": "Aprobado",
+    "detail": "94600 bytes",
+    "ms": 394
+  },
+  {
+    "case": "CP-13.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 44
+  },
+  {
+    "case": "CP-14.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 2053
+  },
+  {
+    "case": "CP-14.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 5
+  }
+]

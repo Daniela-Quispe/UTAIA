@@ -7,7 +7,7 @@ using Utaia.Infrastructure;
 
 namespace Utaia.Application;
 
-public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, MoodleDb db, AlertEngine alerts, AuditTrail audit)
+public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, MoodleDb db, AlertEngine alerts, AuditTrail audit, StudyPrivacy privacy)
 {
     public object Public(MoodSettings? c) => new
     {
@@ -206,7 +206,7 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
             keys[cmid] = key;
             snapshot[key] = new Activity { RemoteKey = key, ModuleId = cmid, InstanceId = m.Int("instance"),
                 Name = MoodleJson.Clean(m.Text("name"), 180), Type = MoodleJson.Clean(m.Text("modname"), 35),
-                TrackCompletion = m.Int("completion") > 0, ResourceUrl = "" };
+                TrackCompletion = m.Int("completion") > 0, Description = MoodleJson.Clean(m.Text("description"),1200) };
         }
 
         var students = people.Where(p => p.Array("roles").Any(r => r.Text("shortname") == "student" ||
@@ -225,6 +225,8 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
                 if (!keys.TryGetValue(assignment.Int("cmid"), out var key)) continue;
                 snapshot[key].Due = assignment.Date("duedate");
                 snapshot[key].Evaluated = assignment.Date("duedate");
+                var intro=MoodleJson.Clean(assignment.Text("intro"),1200);
+                if(intro.Length>0)snapshot[key].Description=intro;
                 if (assignment.Date("allowsubmissionsfromdate") is { } opens) openings[key] = opens;
             }
             var chunks = assignments.Where(x => x.Int("id") > 0 && keys.ContainsKey(x.Int("cmid"))).Chunk(20);
@@ -379,6 +381,24 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
         foreach (var previous in enrollment.Values) previous.Active = currentStudents.Contains(previous.StudentId);
         foreach (var student in studentsDb.Values.Where(s => !enrollment.ContainsKey(s.Id)))
             academic.Enrollments.Add(new Enrollment { CourseId = course.Id, StudentId = student.Id });
+        var contacts=await academic.StudentContacts.Where(x=>x.CourseId==course.Id).ToDictionaryAsync(x=>x.StudentId,ct);
+        var contactsChanged=false;
+        foreach(var person in students)
+        {
+            var studentId=studentsDb[person.Int("id")].Id;
+            var address=StudyPrivacy.NormalizeAddress(person.Text("email"));
+            if(contacts.TryGetValue(studentId,out var contact))
+            {
+                if(privacy.ReadAddress(contact.ProtectedAddress)==address)continue;
+                contact.ProtectedAddress=address.Length>0?privacy.ProtectAddress(address):"";
+            }
+            else
+            {
+                if(address.Length==0)continue;
+                academic.StudentContacts.Add(new StudentContact {CourseId=course.Id,StudentId=studentId,ProtectedAddress=privacy.ProtectAddress(address)});
+            }
+            contactsChanged=true;
+        }
         var oldTeachers = await academic.ImportedTeachers.Where(x => x.CourseId == course.Id).ToDictionaryAsync(x => x.MoodleId, ct);
         var currentTeachers = teacherRows.Select(t => t.Int("id")).ToHashSet();
         academic.ImportedTeachers.RemoveRange(oldTeachers.Values.Where(t => !currentTeachers.Contains(t.MoodleId)));
@@ -406,7 +426,7 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
             items=snapshot.OrderBy(x => x.Key).Select(x => x.Value),
             grades=rows.OrderBy(x => x.Key.Key).ThenBy(x => x.Key.Student).Select(x => new { x.Key.Key,x.Key.Student,record=x.Value }) });
         var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload)));
-        bool changed = saved.Fingerprint != fingerprint;
+        bool changed = saved.Fingerprint != fingerprint || contactsChanged;
         if (!course.Partial) saved.Fingerprint = fingerprint;
         if (warnings.Count == 0)
             foreach (var item in storedItems.Values.Where(x => !snapshot.ContainsKey(x.RemoteKey))) item.Available = false;
@@ -417,7 +437,12 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
             {
                 item.Id = stored.Id;
                 if (course.Partial && item.Max == null) { item.Max = stored.Max; item.Min = stored.Min; item.ScaleType = stored.ScaleType; item.Weight = stored.Weight; }
-                if (course.Partial) { item.Due ??= stored.Due; item.Evaluated ??= stored.Evaluated; }
+                if (course.Partial)
+                {
+                    item.Due ??= stored.Due;
+                    item.Evaluated ??= stored.Evaluated;
+                    if(item.Description.Length==0)item.Description=stored.Description;
+                }
                 academic.Entry(stored).CurrentValues.SetValues(item);
             }
             else { academic.Activities.Add(item); storedItems.Add(key, item); }

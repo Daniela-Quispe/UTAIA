@@ -31,7 +31,8 @@ public sealed class MoodleTests
         sync.Runs.Add(run);
         await sync.SaveChangesAsync();
 
-        var importer = new MoodleImport(client, academic, sync, new AlertEngine(notifications,new Analytics(academic)), new AuditTrail(audit));
+        var importer = new MoodleImport(client, academic, sync, new AlertEngine(notifications,new Analytics(academic)), new AuditTrail(audit),
+            new StudyPrivacy(new EphemeralDataProtectionProvider()));
         await importer.Execute(run, CancellationToken.None);
 
         Assert.Equal("Con errores",run.Status);

@@ -22,7 +22,7 @@ Para iniciar con los datos de la demostración preparada, agrega `-DataDirectory
 | Analítica | Consulta resultados por actividad, tendencia, distribución, cobertura y comparación entre períodos del mismo curso. |
 | Alertas | Revisa la regla, el valor observado y su fecha. Puedes administrar el estado y los umbrales en el curso asignado. |
 | Asistente | Elige curso y, si procede, estudiante. Envía la pregunta y consulta los valores, gráficos y fuentes. Puedes detener la respuesta y pedir un desglose con el contexto de la conversación. Los botones E abren la evidencia. |
-| Recomendaciones | Revisa la acción, la evidencia y el origen. Puedes aceptar, ajustar o descartar una propuesta. |
+| Recomendaciones | En **Por curso**, revisa y ajusta las propuestas del grupo. En **Por estudiante**, consulta el expediente y genera, edita, aprueba o rechaza un plan. El buzón de prueba exige aprobación y confirmación. [Guía de planes](PLANES_ESTUDIO.md). |
 | Informes | Selecciona curso, modalidad y parcial. Personaliza las secciones e incluye gráficos o propuestas de IA. Revisa la vista previa y descarga desde el historial. [Guía de informes](INFORMES.md). |
 
 ## Manual administrativo

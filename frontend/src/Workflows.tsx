@@ -5,8 +5,9 @@ import { ArrowRight, Bell, Check, ClipboardList, Download, FileText, RefreshCw, 
 import { date, num, params, useApi, write } from './api'
 import { CoursePicker, coursePath, useCourse } from './App'
 import { Chart, profileLink } from './Academic'
+import { StudyWorkspace } from './StudyPlans'
 import { Avatar, Busy, Card, Dialog, Empty, ErrorBox, Feedback, Heading, Loading, Pager, Source, statusTone, Table, Tag } from './ui'
-import type { Alert, Notice, Page, Recommendation, Report, ReportDetail, Rule, Student } from './types'
+import type { Alert, Course, Notice, Page, Recommendation, Report, ReportDetail, Rule, Student, StudySummary } from './types'
 
 function alertValue(value:number,unit?:string){
   if(unit==='puntos / 10')return num(value,2)+' / 10'
@@ -69,7 +70,28 @@ export function Alerts() {
   </>
 }
 export function Recommendations() {
-  const selection=useCourse(), c=selection.course, [search]=useSearchParams(), sid=Number(search.get('estudiante'))||undefined
+  const selection=useCourse(), c=selection.course,[search,setSearch]=useSearchParams()
+  const sid=Number(search.get('estudiante'))||undefined, plan=search.get('plan')||undefined
+  const individual=search.get('modalidad')==='individual'||!!sid||!!plan
+  return <><Heading title="Recomendaciones" description="Prepara intervenciones por curso y planes individuales con revisión docente." actions={<CoursePicker value={{...selection,select(id){
+    setSearch(current=>{const next=new URLSearchParams(current);next.set('curso',String(id));next.delete('estudiante');next.delete('plan');if(individual)next.set('modalidad','individual');return next})
+  }}}/>}/>
+    <div className="study-modalities" role="group" aria-label="Modalidad de recomendaciones">
+      <button type="button" className="button secondary" aria-pressed={!individual} onClick={()=>setSearch(current=>{
+        const next=new URLSearchParams(current);next.delete('modalidad');next.delete('estudiante');next.delete('plan');return next
+      })}>Por curso</button>
+      <button type="button" className="button secondary" aria-pressed={individual} onClick={()=>setSearch(current=>{
+        const next=new URLSearchParams(current);next.set('modalidad','individual');return next
+      })}>Por estudiante</button>
+    </div>
+    {individual?<><StudyWorkspace key={c?.id} course={c} student={sid} plan={plan}
+      selectStudent={id=>setSearch(current=>{const next=new URLSearchParams(current);next.set('estudiante',String(id));next.delete('plan');return next})}
+      selectPlan={id=>setSearch(current=>{const next=new URLSearchParams(current);if(id)next.set('plan',id);else next.delete('plan');return next})}/>
+      {sid&&<details className="study-detail"><summary>Recomendaciones anteriores del estudiante</summary><LegacyRecommendations key={c?.id+':'+String(sid)} course={c} studentId={sid}/></details>}
+    </>:<LegacyRecommendations key={c?.id} course={c}/>}
+  </>
+}
+function LegacyRecommendations({course:c,studentId:sid}: {course?:Course;studentId?:number}) {
   const prefix=c?'/cursos/'+c.id+'/recomendaciones':undefined
   const [state,setState]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<Recommendation|null>(null)
   const [error,setError]=useState<unknown>(),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
@@ -83,13 +105,13 @@ export function Recommendations() {
       setMessage(response?.message||'Revisión guardada.');setSelected(null);await result.refetch()
     } catch(e){setError(e)} finally{setBusy(false)}
   }
-  return <><Heading title="Recomendaciones" description="Revisa propuestas de apoyo vinculadas con indicadores del curso." actions={<CoursePicker value={{...selection,select(id){setPage(1);selection.select(id)}}}/>}/>
+  return <>
     <div className="filters"><select aria-label="Estado" value={state} onChange={e=>{setState(e.target.value);setPage(1)}}><option value="">Todos los estados</option>
       {['Propuesta','Aceptada','Ajustada','Descartada'].map(x=><option key={x}>{x}</option>)}</select>
       <label className="tick"><input type="checkbox" disabled={!assistant.data?.available} checked={assisted} onChange={e=>setAssisted(e.target.checked)}/>Con apoyo de IA</label>
       <button className="button primary" disabled={!prefix||busy} onClick={()=>update(prefix+'/generar'+params({asistida:assisted}),'POST',{studentId:sid})}>{busy?<Busy>Generando</Busy>:<><Sparkles size={16}/>Generar propuestas</>}</button></div>
     {message&&<Feedback>{message}</Feedback>}{error!==undefined&&<ErrorBox error={error}/>}
-    {!c&&!selection.list.isPending?<Card><Empty title="Aún no hay cursos"/></Card>:result.isPending?<Loading/>:result.isError?<ErrorBox error={result.error}/>:<>
+    {!c?<Card><Empty title="Aún no hay cursos"/></Card>:result.isPending?<Loading/>:result.isError?<ErrorBox error={result.error}/>:<>
       {!result.data.items.length?<Card><Empty title="Aún no hay propuestas" message="Genera propuestas a partir de los indicadores y alertas disponibles."/></Card>:<div className="recommendations-list">
         {result.data.items.map(r=><Card key={r.id}><div className="recommend-heading"><span className="metric-icon gold"><Sparkles size={19}/></span><div><h2>{r.activity}</h2><small>{r.origin} · {date(r.date)}</small></div><Tag tone={statusTone(r.state)}>{r.state}</Tag></div>
           <p>{r.action}</p><div className="rec-evidence"><ClipboardList size={17}/><span>{r.evidence.indicator} <strong>{num(r.evidence.value)} {r.evidence.unit}</strong> · {date(r.evidence.date)}</span></div>
@@ -113,7 +135,7 @@ export function Recommendations() {
 }
 const reportKinds=[['curso','Informe general del curso'],['individual','Informe individual'],['primer','Primer parcial'],['segundo','Segundo parcial'],
   ['comparativo','Comparación de ambos parciales'],['calificaciones','Calificaciones'],['progreso','Actividades y progreso'],['alertas','Alertas académicas'],
-  ['recomendaciones','Recomendaciones pedagógicas'],['integral','Informe académico integral']] as const
+  ['recomendaciones','Recomendaciones pedagógicas'],['integral','Informe académico integral'],['plan-estudio','Plan de estudio personalizado']] as const
 const reportSections=[['calificaciones','Calificaciones'],['estadisticas','Estadísticas'],['progreso','Actividades y progreso'],
   ['alertas','Alertas'],['seguimiento','Seguimiento individual'],['recomendaciones','Recomendaciones']] as const
 export function Reports() {
@@ -124,12 +146,14 @@ export function Reports() {
   const [custom,setCustom]=useState(false),[sections,setSections]=useState<string[]>(reportSections.map(([code])=>code))
   const [studentPage,setStudentPage]=useState(1),[studentName,setStudentName]=useState(''),[filter,setFilter]=useState('')
   const prefix=c?'/cursos/'+c.id:undefined
+  const study=kind==='plan-estudio'
+  const plans=useApi<Page<StudySummary>>(prefix&&study?prefix+'/planes'+params({page,size:12,studentId:student,kind:'plan'}):undefined)
   const reports=useApi<Page<Report>>(prefix?prefix+'/informes'+params({page,size:12,studentId:filter}):undefined)
   const people=useApi<Page<Student>>(prefix?prefix+'/estudiantes'+params({page:studentPage,size:50}):undefined)
   const preview=useApi<ReportDetail>(selected?'/informes/'+selected:undefined)
   async function create(event:FormEvent){
     event.preventDefault()
-    if(!prefix)return
+    if(!prefix||study)return
     setBusy(true);setError(undefined)
     try{const r=await write<Report>(prefix+'/informes','POST',{type:kind,studentId:student?Number(student):null,part:part?Number(part):null,
       sections:custom?sections:null,charts,includeAi:ai,includePhoto:!!student&&photo});await reports.refetch();setSelected(r.id)}
@@ -139,15 +163,15 @@ export function Reports() {
   return <><Heading title="Informes" description="Prepara informes académicos con datos de la última sincronización." actions={<CoursePicker value={{...selection,select(id){setStudent('');setStudentName('');setFilter('');setStudentPage(1);setPage(1);setSelected(undefined);selection.select(id)}}}/>}/>
     <Card title="Configurar informe"><form className="report-config" onSubmit={create}>
       <div className="report-fields">
-        <label>Tipo de informe<select aria-label="Tipo de informe" value={kind} onChange={e=>setKind(e.target.value)}>{reportKinds.map(([code,label])=><option value={code} key={code}>{label}</option>)}</select></label>
+        <label>Tipo de informe<select aria-label="Tipo de informe" value={kind} onChange={e=>{setKind(e.target.value);setPage(1)}}>{reportKinds.map(([code,label])=><option value={code} key={code}>{label}</option>)}</select></label>
         <label>Estudiante<select aria-label="Estudiante" value={student} required={kind==='individual'} onChange={e=>{setStudent(e.target.value);setStudentName(e.currentTarget.selectedOptions[0]?.textContent??'')}}>
           <option value="">Todo el curso</option>{student&&!people.data?.items.some(s=>String(s.id)===student)&&<option value={student}>{studentName||'Estudiante preseleccionado'}</option>}
           {people.data?.items.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-        <label>Parcial<select aria-label="Parcial" value={kind==='primer'?'1':kind==='segundo'?'2':kind==='comparativo'?'':part} disabled={['primer','segundo','comparativo'].includes(kind)} onChange={e=>setPart(e.target.value)}>
-          <option value="">Ambos parciales</option><option value="1">Primer parcial</option><option value="2">Segundo parcial</option></select></label>
+        {!study&&<label>Parcial<select aria-label="Parcial" value={kind==='primer'?'1':kind==='segundo'?'2':kind==='comparativo'?'':part} disabled={['primer','segundo','comparativo'].includes(kind)} onChange={e=>setPart(e.target.value)}>
+          <option value="">Ambos parciales</option><option value="1">Primer parcial</option><option value="2">Segundo parcial</option></select></label>}
       </div>
       {!!people.data&&people.data.total>50&&<Pager page={studentPage} size={50} total={people.data.total} set={setStudentPage}/>}
-      <fieldset className="report-options"><legend>Contenido</legend>
+      {study?<p>Selecciona una versión guardada para descargarla con su estado de revisión.</p>:<><fieldset className="report-options"><legend>Contenido</legend>
         <label><input type="checkbox" checked={charts} onChange={e=>setCharts(e.target.checked)}/> Incluir gráficos</label>
         <label><input type="checkbox" checked={ai} onChange={e=>setAi(e.target.checked)}/> Solicitar recomendaciones con IA</label>
         {student&&<label><input type="checkbox" checked={photo} onChange={e=>setPhoto(e.target.checked)}/> Incluir fotografía autorizada</label>}
@@ -155,10 +179,17 @@ export function Reports() {
         {custom&&<div className="report-sections">{reportSections.map(([code,label])=><label key={code}><input type="checkbox" checked={sections.includes(code)}
           onChange={e=>setSections(e.target.checked?[...sections,code]:sections.filter(a=>a!==code))}/> {label}</label>)}</div>}
       </fieldset>
-      <button className="button primary" disabled={!prefix||busy} type="submit">{busy?<Busy>{ai?'Preparando evidencias y recomendaciones':'Generando informe'}</Busy>:<><FileText size={17}/>Generar informe</>}</button>
+      <button className="button primary" disabled={!prefix||busy} type="submit">{busy?<Busy>{ai?'Preparando evidencias y recomendaciones':'Generando informe'}</Busy>:<><FileText size={17}/>Generar informe</>}</button></>}
     </form></Card>
     {error!==undefined&&<ErrorBox error={error}/>}
-    {!c&&!selection.list.isPending?<Card><Empty title="Aún no hay cursos"/></Card>:reports.isPending?<Loading/>:reports.isError?<ErrorBox error={reports.error}/>:<Card title="Informes generados">
+    {study?<Card title="Planes de estudio exportables">{!c?<Empty title="Selecciona un curso"/>:plans.isPending?<Loading/>:plans.isError?<ErrorBox error={plans.error}/>:
+      plans.data.items.length?<><Table head={['Estudiante','Versión','Estado','Vista previa','Archivo']}>{plans.data.items.map(p=><tr key={p.id}>
+        <td>{p.student}</td><td>{p.version}</td><td>{p.state}</td>
+        <td><Link to={coursePath('recomendaciones',p.courseId,p.studentId)+'&plan='+p.id}>Abrir plan</Link></td>
+        <td><a className="button secondary" href={'/api/planes/'+p.id+'/pdf'}><Download size={15}/>PDF</a></td>
+      </tr>)}</Table><Pager page={page} size={plans.data.size} total={plans.data.total} set={setPage}/></>:
+      <Empty title="Aún no hay planes" message="Genera una propuesta desde Recomendaciones o UTAIA Assistant."/>}</Card>:
+    !c&&!selection.list.isPending?<Card><Empty title="Aún no hay cursos"/></Card>:reports.isPending?<Loading/>:reports.isError?<ErrorBox error={reports.error}/>:<Card title="Informes generados">
       {(student||filter)&&<button className="button subtle" onClick={()=>{setFilter(filter?'':student);setPage(1)}}>{filter?'Ver historial completo':'Filtrar historial por estudiante'}</button>}
       {!reports.data.items.length?<Empty title="Aún no hay informes" message="Genera un PDF para el curso o un estudiante."/>:
         <Table head={['Informe','Generado','Vista previa','Archivo']}>{reports.data.items.map(r=><tr key={r.id}><td><strong>{r.title}</strong></td><td>{date(r.date,true)}</td>

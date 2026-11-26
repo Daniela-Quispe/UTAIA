@@ -10,6 +10,9 @@ erDiagram
   Course ||--o| EvaluationSchema : estructura
   Activity ||--o{ ActivityRecord : evalua
   Enrollment ||--o{ ActivityRecord : recibe
+  Enrollment ||--o| StudentContact : contacto_protegido
+  Enrollment ||--o{ StudyPlan : historial
+  Account ||--o{ StudyPlan : revisa
   Course ||--o{ AlertRule : configura
   AlertRule ||--o{ Alert : genera
   Course ||--o{ Recommendation : justifica

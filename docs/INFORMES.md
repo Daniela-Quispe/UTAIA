@@ -1,5 +1,7 @@
 # Informes académicos
 
+La modalidad **Plan de estudio personalizado** permite abrir y descargar versiones guardadas por el docente. El PDF incluye diagnóstico, cronograma, evidencias y estado de aprobación. El buzón simulado conserva el PDF de la versión aprobada. [Guía de planes](PLANES_ESTUDIO.md).
+
 En **Informes**, selecciona un curso autorizado, un tipo y, si procede, un estudiante o parcial. Puedes cambiar las secciones, incluir gráficos, solicitar recomendaciones con Qwen3 y adjuntar la fotografía autorizada a un informe individual. La vista previa presenta la cobertura, las secciones elegidas y la descarga. El historial conserva los PDF anteriores con su propio corte de datos.
 
 Los tipos disponibles son curso, individual, primer parcial, segundo parcial, comparativo, calificaciones, actividades y progreso, alertas, recomendaciones e integral. En **UTAIA Assistant**, el botón **Generar informe PDF** exporta el análisis guardado con tablas, gráficos y referencias de la conversación. El informe distingue la fecha original del análisis y la fecha de la sincronización utilizada en el resto del documento.
