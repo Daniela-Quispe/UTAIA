@@ -79,6 +79,8 @@ function grounding(result, profile, source, days) {
       assert.ok(detail.coverageOnly)
       assert.match(detail.studentSteps[1],/Solicita al docente/)
     }
+    if(source.summary.first==null||source.summary.second==null)
+      assert.doesNotMatch(detail.priorityReason,/dos parciales completos/)
   }
   assert.equal(text.schedule.length,days)
   for(const [i,day] of text.schedule.entries()){
@@ -118,6 +120,7 @@ async function main(){
   const browser=await chromium.launch()
   const records=path.join(output,'resultados.json')
   const previous=fs.existsSync(records)?JSON.parse(fs.readFileSync(records,'utf8')):null
+  if(onlyAriel)assert.ok(previous?.group&&previous?.delivery,'Primero ejecuta el recorrido completo.')
   const result=onlyAriel?{...previous,students:previous.students.filter(s=>s.student!=='Ariel Soto')}:{students:[]}
   const save=()=>fs.writeFileSync(records,JSON.stringify(result,null,2)+'\n')
   try {

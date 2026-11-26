@@ -215,7 +215,7 @@ public static class StudyEvidence
             if(late&&grade.HasValue){rank+=12;factors.Add("La entrega registrada fue posterior al plazo.");}
             if(alerts>0){rank+=14;factors.Add("Existe una alerta vigente vinculada a esta actividad.");}
             if(dependents>0){rank+=20;factors.Add("La consigna de otra actividad la identifica como requisito previo.");}
-            if(declining&&gap>0){rank+=12;factors.Add("El componente bajó entre dos parciales completos.");}
+            if(declining&&gap>0){rank+=12;factors.Add("El resultado del componente bajó de un parcial al siguiente. El componente tiene notas completas en ambos.");}
         }
         return (rank>=90?"Alta":rank>=40?"Media":"Baja",
             rank==0?"Los registros disponibles no justifican una intervención correctiva.":string.Join(" ",factors),rank);

@@ -239,7 +239,7 @@ public sealed class ReportGenerator(Analytics analytics,AlertsDb alerts,Academic
         {
             var heading=Wrap(item.Title,section).Count()*22+item.Notes.Sum(n=>Wrap(n,body).Count()*16)+13;
             var firstBlock=showGraph&&item.Graph is { Values.Length:>0 } graphToKeep?graphToKeep.Values.Length*30+42:
-                item.Table is { Rows.Length:>0 }?51:0;
+                item.Table is { Rows.Length:>0 } keep?27+Math.Min(630,RowLines(keep.Rows[0],Widths(keep.Headers.Length))*12+6):0;
             if(y>79&&y+heading+firstBlock>781)Page();
             Block(item.Title,item.Notes);
             if(showGraph&&item.Graph is { Values.Length:>0 } graph) DrawGraph(graph);
@@ -266,14 +266,19 @@ public sealed class ReportGenerator(Analytics analytics,AlertsDb alerts,Academic
             }
             y+=height;
         }
-        void GradeTable(ReportGrades grades)
+        double[] Widths(int columns)
         {
-            double[] fractions=grades.Headers.Length switch
+            double[] fractions=columns switch
             {
                 2=>[.19,.81],3=>[.36,.26,.38],4=>[.38,.19,.18,.25],
-                6=>[.29,.14,.11,.15,.13,.18],_=>Enumerable.Repeat(1d/grades.Headers.Length,grades.Headers.Length).ToArray()
+                6=>[.29,.14,.11,.15,.13,.18],_=>Enumerable.Repeat(1d/columns,columns).ToArray()
             };
-            double[] widths=fractions.Select(f=>(w-88)*f).ToArray();
+            return fractions.Select(f=>(w-88)*f).ToArray();
+        }
+        int RowLines(string[] row,double[] widths)=>Math.Max(1,row.Select((value,i)=>Wrap(value,small,widths[i]-9).Count()).Max());
+        void GradeTable(ReportGrades grades)
+        {
+            var widths=Widths(grades.Headers.Length);
             void Header()
             {
                 const int headerHeight=27;
