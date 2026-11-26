@@ -1,0 +1,152 @@
+{
+  "rows": [
+    {
+      "type": "curso",
+      "variant": null,
+      "subject": null,
+      "students": 6,
+      "available": 3,
+      "pages": 7,
+      "images": 0,
+      "bytes": 94218,
+      "ms": null
+    },
+    {
+      "type": "individual",
+      "variant": null,
+      "subject": "Ana Luna",
+      "students": 1,
+      "available": 1,
+      "pages": 4,
+      "images": 1,
+      "bytes": 89454,
+      "ms": null
+    },
+    {
+      "type": "primer",
+      "variant": null,
+      "subject": null,
+      "students": 6,
+      "available": 3,
+      "pages": 3,
+      "images": 0,
+      "bytes": 85832,
+      "ms": 1336
+    },
+    {
+      "type": "segundo",
+      "variant": null,
+      "subject": null,
+      "students": 6,
+      "available": 3,
+      "pages": 3,
+      "images": 0,
+      "bytes": 86195,
+      "ms": 875
+    },
+    {
+      "type": "comparativo",
+      "variant": null,
+      "subject": null,
+      "students": 6,
+      "available": 3,
+      "pages": 4,
+      "images": 0,
+      "bytes": 88153,
+      "ms": null
+    },
+    {
+      "type": "calificaciones",
+      "variant": null,
+      "subject": null,
+      "students": 6,
+      "available": 3,
+      "pages": 2,
+      "images": 0,
+      "bytes": 84763,
+      "ms": null
+    },
+    {
+      "type": "progreso",
+      "variant": null,
+      "subject": null,
+      "students": 6,
+      "available": 3,
+      "pages": 2,
+      "images": 0,
+      "bytes": 83503,
+      "ms": null
+    },
+    {
+      "type": "alertas",
+      "variant": null,
+      "subject": null,
+      "students": 6,
+      "available": 3,
+      "pages": 4,
+      "images": 0,
+      "bytes": 87551,
+      "ms": null
+    },
+    {
+      "type": "recomendaciones",
+      "variant": null,
+      "subject": null,
+      "students": 6,
+      "available": 3,
+      "pages": 5,
+      "images": 0,
+      "bytes": 89794,
+      "ms": null
+    },
+    {
+      "type": "integral",
+      "variant": null,
+      "subject": null,
+      "students": 6,
+      "available": 3,
+      "pages": 9,
+      "images": 0,
+      "bytes": 98801,
+      "ms": null
+    },
+    {
+      "type": "integral",
+      "variant": "movil-parcial",
+      "subject": null,
+      "students": 6,
+      "available": 3,
+      "pages": 4,
+      "images": 0,
+      "bytes": 89517,
+      "ms": null
+    },
+    {
+      "type": "calificaciones",
+      "variant": "curso-demo",
+      "subject": null,
+      "students": 32,
+      "available": 30,
+      "pages": 2,
+      "images": 0,
+      "bytes": 84439,
+      "ms": null
+    },
+    {
+      "type": "integral",
+      "variant": "curso-sin-datos",
+      "subject": null,
+      "students": 0,
+      "available": 0,
+      "pages": 2,
+      "images": 0,
+      "bytes": 83085,
+      "ms": null
+    }
+  ],
+  "forbidden": [
+    403,
+    403
+  ],
+  "model": "Qwen3 priorizó 4 de 6 propuestas con evidencias verificadas. Todas requieren revisión docente."
+}

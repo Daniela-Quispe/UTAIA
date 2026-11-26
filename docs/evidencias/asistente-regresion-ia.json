@@ -1,0 +1,32 @@
+[
+  {
+    "case": "CP-11.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 38
+  },
+  {
+    "case": "CP-11.2",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 32
+  },
+  {
+    "case": "CP-11.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 28
+  },
+  {
+    "case": "CP-11.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 8
+  },
+  {
+    "case": "CP-11.5",
+    "status": "Aprobado",
+    "detail": "110 solicitudes de la aplicación dirigidas a loopback",
+    "ms": 4
+  }
+]

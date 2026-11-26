@@ -72,7 +72,7 @@ public static class AcademicAssistantEndpoints
                     .OrderBy(a=>a.State=="Sin entrega"?0:a.State=="Pendiente de calificar"?1:2)
                     .ThenBy(a=>a.rate).ThenBy(a=>a.Id).Take(5).ToArray();
                 var pendingItems=view=="progress" ? Analytics.Timeline(data,s)
-                    .Where(a=>a.Grade==null&&a.Complete!=true&&a.State is "Sin entrega" or "Pendiente de calificar")
+                    .Where(a=>a.Grade==null&&a.State is "Sin entrega" or "Pendiente de calificar")
                     .Where(a=>part==null||FindLocation(data,a.Id).Part==part)
                     .Where(a=>component==null||FindLocation(data,a.Id).Code==component)
                     .Where(a=>score?.Parts.SelectMany(p=>p.Components).SelectMany(c=>c.Items)

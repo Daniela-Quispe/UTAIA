@@ -1,0 +1,26 @@
+[
+  {
+    "case": "CP-13.1",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 3442
+  },
+  {
+    "case": "CP-13.2",
+    "status": "Aprobado",
+    "detail": "94599 bytes",
+    "ms": 137
+  },
+  {
+    "case": "CP-13.3",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 40
+  },
+  {
+    "case": "CP-13.4",
+    "status": "Aprobado",
+    "detail": "",
+    "ms": 34
+  }
+]

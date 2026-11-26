@@ -139,11 +139,11 @@ export function Reports() {
   return <><Heading title="Informes" description="Prepara informes académicos con datos de la última sincronización." actions={<CoursePicker value={{...selection,select(id){setStudent('');setStudentName('');setFilter('');setStudentPage(1);setPage(1);setSelected(undefined);selection.select(id)}}}/>}/>
     <Card title="Configurar informe"><form className="report-config" onSubmit={create}>
       <div className="report-fields">
-        <label>Tipo de informe<select value={kind} onChange={e=>setKind(e.target.value)}>{reportKinds.map(([code,label])=><option value={code} key={code}>{label}</option>)}</select></label>
-        <label>Estudiante<select value={student} required={kind==='individual'} onChange={e=>{setStudent(e.target.value);setStudentName(e.currentTarget.selectedOptions[0]?.textContent??'')}}>
+        <label>Tipo de informe<select aria-label="Tipo de informe" value={kind} onChange={e=>setKind(e.target.value)}>{reportKinds.map(([code,label])=><option value={code} key={code}>{label}</option>)}</select></label>
+        <label>Estudiante<select aria-label="Estudiante" value={student} required={kind==='individual'} onChange={e=>{setStudent(e.target.value);setStudentName(e.currentTarget.selectedOptions[0]?.textContent??'')}}>
           <option value="">Todo el curso</option>{student&&!people.data?.items.some(s=>String(s.id)===student)&&<option value={student}>{studentName||'Estudiante preseleccionado'}</option>}
           {people.data?.items.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-        <label>Parcial<select value={kind==='primer'?'1':kind==='segundo'?'2':kind==='comparativo'?'':part} disabled={['primer','segundo','comparativo'].includes(kind)} onChange={e=>setPart(e.target.value)}>
+        <label>Parcial<select aria-label="Parcial" value={kind==='primer'?'1':kind==='segundo'?'2':kind==='comparativo'?'':part} disabled={['primer','segundo','comparativo'].includes(kind)} onChange={e=>setPart(e.target.value)}>
           <option value="">Ambos parciales</option><option value="1">Primer parcial</option><option value="2">Segundo parcial</option></select></label>
       </div>
       {!!people.data&&people.data.total>50&&<Pager page={studentPage} size={50} total={people.data.total} set={setStudentPage}/>}

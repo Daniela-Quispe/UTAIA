@@ -1,5 +1,19 @@
 # Matriz de trazabilidad
 
+## Verificación de la entrega actual
+
+| Alcance | Estado | Evidencia |
+|---|---|---|
+| Sprint 1 · autenticación, cierre de sesión y acceso al curso | Aprobado en regresión | [CA-01 y CA-05](evidencias/entrega-regresion.json) |
+| HU-08 a HU-10 · evaluación, alertas y análisis grupal | Aprobado en regresión | [CP-08 a CP-10](evidencias/entrega-regresion.json) |
+| HU-11 y HU-12 · asistente, trazabilidad y recomendaciones | Aprobado en la interfaz y en regresión de HU-11 | [20 intercambios](evidencias/asistente-ui-ampliada.json) · [CP-11](evidencias/asistente-regresion-ia.json) · [Cancelación](evidencias/asistente-cancelacion.json) · [Privacidad](evidencias/asistente-seguridad-final.json) |
+| HU-13 · informe, descarga y datos incompletos | Aprobado en la interfaz y en regresión | [Informes y permisos](evidencias/informes-ui.json) · [CP-13](evidencias/entrega-regresion.json) · [Cero en el PDF](evidencias/sincronizacion-nota-cero.pdf) |
+| HU-14 · auditoría y denegación docente | Aprobado en regresión | [CP-14](evidencias/entrega-regresion.json) |
+| Sprint 3 · recálculo Moodle y sincronización repetible | Aprobado de extremo a extremo | [Nota cero, recálculos y restauración](evidencias/asistente-ui-ampliada.json) |
+| SQL Server · seis catálogos y HTTPS con verificación de CA | Bloqueado desde Codex. Puerta de enlace alcanzable con diagnóstico TLS. | [Sondeo](evidencias/entrega-https-sondeo.json) |
+
+Los estados de las tablas siguientes corresponden a los criterios probados en la aceptación histórica. Cada ejecución se conserva con su propio registro.
+
 La actualización de parciales añadió verificación de las ponderaciones, sincronización desde el botón de docente, consulta de la nota actualizada por el agente, autorización, alertas e informes. [Prueba de extremo a extremo](evidencias/parciales-e2e.json).
 
 Los criterios CA-01.1 a CA-07.7 se extraen del Sprint 1. Los casos CP-08.1 a CP-14.4 proceden de los cuadros de pruebas del Sprint 2. La ejecución pertenece al Sprint 3.

@@ -1,0 +1,39 @@
+{
+  "answer": "No encontré una actividad calificada con ese nombre en el curso activo.",
+  "facts": [],
+  "inferences": [],
+  "recommendations": [],
+  "uncertainty": "La búsqueda se limita a las actividades autorizadas de este curso.",
+  "evidence": [],
+  "tools": [
+    {
+      "name": "consultar_evidencias_academicas",
+      "ok": true,
+      "durationMs": 12,
+      "studentId": null,
+      "evidenceCount": 0
+    }
+  ],
+  "sources": [
+    {
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008",
+      "partial": false
+    }
+  ],
+  "tables": [],
+  "charts": [],
+  "model": "qwen3:4b-instruct",
+  "courseId": 1,
+  "studentId": null,
+  "academic": {
+    "courseId": 1,
+    "studentIds": [],
+    "part": null,
+    "component": null,
+    "intent": "activities",
+    "scope": "course"
+  },
+  "modelApplied": false,
+  "modelPriorities": 0
+}

@@ -15,8 +15,8 @@ UTAIA obtiene el árbol real con `core_grades_get_grade_tree` y las escalas, cal
 En [Moodle](http://127.0.0.1:8080/login/index.php), Elena Vega usa el identificador **docente-lab**. En ambos sistemas tiene los dos cursos ficticios asignados. Cada contraseña se conserva localmente en un archivo privado. Desde la raíz de UTAIA, ejecuta en PowerShell 7 el comando correspondiente en una terminal de confianza.
 
 ~~~powershell
-Get-Content ./.runtime/moodle-teacher.secret -Raw | Set-Clipboard
-Get-Content ./.runtime/utaia-teacher.secret -Raw | Set-Clipboard
+(Get-Content -LiteralPath ./.runtime/moodle-teacher.secret -Raw).Trim() | Set-Clipboard
+(Get-Content -LiteralPath ./.runtime/utaia-teacher.secret -Raw).Trim() | Set-Clipboard
 ~~~
 
 Para administración, Moodle usa **admin** y el archivo **.runtime/moodle-admin.secret**. UTAIA usa **admin@utaia.demo** y proporciona la contraseña inicial mediante **scripts/demo-password.ps1**.

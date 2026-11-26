@@ -232,7 +232,10 @@ public sealed class ReportGenerator(Analytics analytics,AlertsDb alerts,Academic
         }
         void DrawSection(ReportSection item,bool showGraph)
         {
-            if(y+72>781)Page();
+            var heading=Wrap(item.Title,section).Count()*22+item.Notes.Sum(n=>Wrap(n,body).Count()*16)+13;
+            var firstBlock=showGraph&&item.Graph is { Values.Length:>0 } graphToKeep?graphToKeep.Values.Length*30+42:
+                item.Table is { Rows.Length:>0 }?51:0;
+            if(y>79&&y+heading+firstBlock>781)Page();
             Block(item.Title,item.Notes);
             if(showGraph&&item.Graph is { Values.Length:>0 } graph) DrawGraph(graph);
             if(item.Table is { Rows.Length:>0 } table) GradeTable(table);
@@ -287,6 +290,8 @@ public sealed class ReportGenerator(Analytics analytics,AlertsDb alerts,Academic
                 var cells=row.Select((value,i)=>Wrap(value,small,widths[i]-9).ToArray()).ToArray();
                 var total=Math.Max(1,cells.Max(x=>x.Length));
                 var offset=0;
+                var rowHeight=total*12+6;
+                if(rowHeight<=670&&y+rowHeight>781){Page();Header();}
                 while(offset<total)
                 {
                     if(y+Math.Min(total-offset,4)*12+6>781){Page();Header();}

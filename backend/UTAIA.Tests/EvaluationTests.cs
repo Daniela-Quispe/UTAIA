@@ -26,6 +26,7 @@ public sealed class EvaluationTests
         data.Records[(1,1)].Grade=0;
         data.Records[(2,1)].Grade=null;
         data.Records[(2,1)].Submitted=true;
+        data.Records[(2,1)].Complete=true;
         var score=Evaluation.Individual(data,data.Students.Single())!;
         Assert.Null(score.Parts[0].Score);
         Assert.Null(score.Final);
@@ -34,6 +35,7 @@ public sealed class EvaluationTests
         Assert.Equal(0m,exams[0].Points);
         Assert.Equal("Pendiente de calificar",exams[1].State);
         Assert.Null(exams[1].Points);
+        Assert.Equal(1,Evaluation.Group(data).Single().Pending);
     }
 
     private static CourseData Fixture()

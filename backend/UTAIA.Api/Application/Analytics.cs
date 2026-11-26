@@ -98,19 +98,24 @@ public sealed class Analytics(AcademicDb db)
         var gradeItems = ordinary.Where(a => a.Max > a.Min || a.ScaleType == "qualitative").ToArray();
         var evaluated = gradeItems.Count(a => data.Students.Any(s =>
             data.Record(a, s) is { } record && (record.Grade is not null || record.DisplayGrade != "")));
-        var tracked = ordinary.Where(a => a.TrackCompletion).ToArray();
-        var records = tracked.SelectMany(a => data.Students.Select(s => data.Record(a, s)?.Complete)).OfType<bool>().ToArray();
-        var completed = records.Count(x => x);
+        var completion = Completion(data);
         var trend = Trend(data, ordinary);
         int[] bounds = [0, 2, 4, 6, 8, 10];
         var distribution = averages.Length == 0 ? [] : bounds.Zip(bounds.Skip(1), (lo, hi) =>
             new Bucket($"{lo}–{hi}", averages.Count(x => x >= lo && (hi == 10 ? x <= hi : x < hi)))).ToArray();
         return new(data.Students.Length, averages.Length, data.Students.Length - averages.Length, Average(averages), Scale, evaluated,
-            gradeItems.Length, records.Length == 0 ? null : Round((decimal)completed / records.Length * 100),
-            records.Length == 0 ? null : completed, records.Length == 0 ? null : records.Length - completed,
-            records.Length, tracked.Length * data.Students.Length, activeAlerts, distribution, trend, data.Notice,
+            gradeItems.Length, completion.Progress, completion.Completed, completion.Pending,
+            completion.Known, completion.Expected, activeAlerts, distribution, trend, data.Notice,
             data.Evaluation.Length > 0 ? "Promedio de los dos parciales completos" :
             UsesWeights(data) ? "Normalizado a 10, ponderado por peso disponible" : "Normalizado a 10, peso igual por ítem");
+    }
+    public static (decimal? Progress,int? Completed,int? Pending,int Known,int Expected) Completion(CourseData data)
+    {
+        var tracked = data.Ordinary.Where(a => a.TrackCompletion).ToArray();
+        var recorded = tracked.SelectMany(a => data.Students.Select(s => data.Record(a, s)?.Complete)).OfType<bool>().ToArray();
+        var complete = recorded.Count(x => x);
+        return (recorded.Length==0?null:Round(100m*complete/recorded.Length),recorded.Length==0?null:complete,
+            recorded.Length==0?null:recorded.Length-complete,recorded.Length,tracked.Length*data.Students.Length);
     }
     public static TrendPoint[] Trend(CourseData data, IEnumerable<Activity> items) => items.Select(a =>
     {

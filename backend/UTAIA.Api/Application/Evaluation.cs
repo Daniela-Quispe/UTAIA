@@ -113,9 +113,14 @@ public static class Evaluation
         foreach (var activity in data.Ordinary)
         {
             var record = data.Record(activity, s);
-            if (record?.Grade is not null || record?.Complete == true || closed.Contains(activity.Id)) continue;
-            if (record?.Submitted == false) { pending++; if (activity.Due < DateTime.UtcNow) late++; }
-            else if (record?.Submitted == true && record.GradeKnown) pending++;
+            if (record?.Grade is not null || closed.Contains(activity.Id)) continue;
+            var state=Analytics.ActivityState(record);
+            if (state=="Pendiente de calificar") pending++;
+            if (state=="Sin entrega")
+            {
+                pending++;
+                if (activity.Due<DateTime.UtcNow) late++;
+            }
         }
         return new EvaluationStudent(s.Id,s.Name,first.HasValue ? Analytics.Round(first.Value) : null,
             second.HasValue ? Analytics.Round(second.Value) : null, score?.Final ?? (score == null ? Analytics.Average(data,s) : null),

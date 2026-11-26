@@ -10,6 +10,7 @@ const moodle='http://127.0.0.1:8080'
 const secret=file=>fs.readFileSync(path.join(root,'.runtime',file),'utf8').trim()
 const records=[]
 const extended=process.argv.includes('--ampliada')
+const cancelOnly=process.argv.includes('--cancelar')
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const exact=(n)=>Number(n).toFixed(2).replace('.',',')
 const near=(a,b,t=.012)=>assert.ok(typeof a==='number'&&Math.abs(a-b)<=t,String(a)+' != '+b)
@@ -85,6 +86,7 @@ async function main(){
     await app.getByRole('heading',{name:'UTAIA Assistant',exact:true}).waitFor()
     const questionBox=app.getByRole('textbox',{name:'Pregunta para UTAIA Assistant'})
     const sends=[]
+    let conversationId
     async function ask(label,question,check){
       if(sends.length>=17){
         const until=sends[sends.length-17]+61000-Date.now()
@@ -100,6 +102,7 @@ async function main(){
       const frames=(await res.text()).trim().split('\n').map(JSON.parse)
       const result=frames.at(-1)
       assert.equal(result?.type,'result',JSON.stringify(frames))
+      conversationId=result.conversationId
       assert.ok(frames.some(x=>x.type==='delta'))
       assert.ok(frames.some(x=>x.type==='phase')||label==='Saludo y capacidades')
       const answer=result.response
@@ -113,6 +116,38 @@ async function main(){
         tools:answer.tools.map(t=>t.name),academic:answer.academic})
       console.log('APROBADO '+label)
       return answer
+    }
+
+    if(cancelOnly){
+      await ask('Respuesta inicial','¿Cómo se calcula la nota de Ana Luna del primer parcial?',a=>includes(a,'Ana Luna'))
+      const route='/agente/conversaciones/'+conversationId
+      const before=(await get(app,route)).messages.length
+      const from=await app.evaluate(()=>window.__academicChunks.length)
+      const timings={streamRequests:0}
+      app.on('request',r=>{if(r.url().endsWith('/flujo')){timings.streamRequests++;timings.streamSent=Date.now()}if(r.url().endsWith('/cancelar'))timings.cancelSent=Date.now()})
+      await questionBox.fill('Genera recomendaciones pedagógicas personalizadas para cada estudiante.')
+      const opened=app.waitForResponse(r=>r.url().endsWith('/agente/consultas/flujo')&&r.request().method()==='POST')
+      await app.getByRole('button',{name:'Enviar pregunta'}).click()
+      assert.equal((await opened).status(),200)
+      timings.streamOpened=Date.now()
+      const canceled=Date.now()
+      const activeFrames=await app.evaluate(offset=>window.__academicChunks.slice(offset),from)
+      assert.ok(!activeFrames.some(frame=>frame.type==='result'),'La cancelación debe ejecutarse durante una consulta en curso')
+      const acknowledgment=app.waitForResponse(r=>r.url().endsWith('/cancelar')&&r.request().method()==='POST')
+      await app.getByRole('button',{name:'Cancelar consulta'}).click()
+      assert.equal((await acknowledgment).status(),204)
+      timings.cancelAcknowledged=Date.now()
+      await app.getByRole('button',{name:'Enviar pregunta'}).waitFor()
+      const latency=Date.now()-canceled
+      const conversation=await get(app,route)
+      const after=conversation.messages.length
+      assert.equal(timings.streamRequests,1,'Cancelar no debe enviar una segunda consulta')
+      assert.equal(after,before,JSON.stringify({timings,activeFrames,storedAt:conversation.messages.at(-1)?.date}))
+      assert.match(await questionBox.inputValue(),/recomendaciones/)
+      await ask('Seguimiento después de cancelar','¿En qué componente presenta mayores dificultades?',a=>includes(a,'Ana Luna','APE'))
+      fs.writeFileSync(path.join(root,'docs/evidencias/asistente-cancelacion.json'),
+        JSON.stringify({before,after,latencyMs:latency,framesAtCancel:activeFrames.map(x=>x.type),records},null,2)+'\n')
+      return
     }
 
     if(extended){

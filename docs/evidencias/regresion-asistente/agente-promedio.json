@@ -1,0 +1,93 @@
+{
+  "answer": "El promedio grupal de promedio disponible es 7,66 de 10,00.",
+  "facts": [
+    {
+      "id": "E1",
+      "label": "Promedio UTAIA / 10",
+      "value": 7.66,
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    }
+  ],
+  "inferences": [],
+  "recommendations": [],
+  "uncertainty": null,
+  "evidence": [
+    {
+      "id": "E1",
+      "label": "Promedio UTAIA / 10",
+      "value": 7.66,
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    }
+  ],
+  "tools": [
+    {
+      "name": "obtener_indicadores_curso",
+      "ok": true,
+      "durationMs": 15,
+      "studentId": null,
+      "evidenceCount": 1
+    }
+  ],
+  "sources": [
+    {
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008",
+      "partial": false
+    }
+  ],
+  "tables": [],
+  "charts": [
+    {
+      "title": "Evolución del curso",
+      "unit": "puntos",
+      "series": [
+        {
+          "label": "Diagnóstico de metodologías",
+          "value": 6.43
+        },
+        {
+          "label": "Práctica de Scrum",
+          "value": 7.76
+        },
+        {
+          "label": "Historias de usuario",
+          "value": 7.31
+        },
+        {
+          "label": "Estimación ágil",
+          "value": 8.5
+        },
+        {
+          "label": "Tablero Kanban",
+          "value": 7.16
+        },
+        {
+          "label": "Retrospectiva de sprint",
+          "value": 8.58
+        },
+        {
+          "label": "Proyecto integrador",
+          "value": 8.32
+        }
+      ],
+      "kind": "line",
+      "legend": "Promedio grupal",
+      "maximum": 10
+    }
+  ],
+  "model": "qwen3:4b-instruct",
+  "courseId": 1,
+  "studentId": null,
+  "academic": {
+    "courseId": 1,
+    "studentIds": [],
+    "part": null,
+    "component": null,
+    "intent": "overview",
+    "scope": "course"
+  },
+  "modelApplied": false,
+  "modelPriorities": 0
+}

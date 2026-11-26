@@ -42,12 +42,16 @@ public static class ReportContent
         ActivityResult[] group,JsonElement ai,JsonElement analysis)
     {
         var scores=data.Students.ToDictionary(s=>s.Id,s=>Evaluation.Individual(data,s));
-        var results=Evaluation.Group(data,scores:scores);
         var students=data.Students.ToDictionary(s=>s.Id);
-        var progressDetails=data.Students.ToDictionary(s=>s.Id,s=>Analytics.Timeline(data,s));
         var locations=data.Evaluation.SelectMany(p=>p.Components.SelectMany(c=>c.Items.Select(i=>(i.Key,p.Number,c.Code))))
             .GroupBy(x=>x.Key).ToDictionary(x=>x.Key,x=>x.First());
         var activities=data.Ordinary.ToDictionary(a=>a.Id);
+        var work=options.Part is int part?new CourseData {Course=data.Course,Students=data.Students,Records=data.Records,
+            Activities=data.Activities.Where(a=>locations.TryGetValue(a.RemoteKey,out var location)&&location.Number==part).ToArray(),
+            Evaluation=data.Evaluation}:data;
+        var results=Evaluation.Group(work,scores:scores);
+        var progressDetails=data.Students.ToDictionary(s=>s.Id,s=>Analytics.Timeline(work,s));
+        var completion=Analytics.Completion(work);
         var selected=options.Part is int partial ? new[]{partial} : new[]{1,2};
         var configured=data.Evaluation.Length>0;
         var active=signals.Where(a=>a.State=="Vigente").ToArray();
@@ -59,11 +63,11 @@ public static class ReportContent
             if(configured) indicators.Add(Coverage(p==1?"Primer parcial":"Segundo parcial",results.Select(x=>p==1?x.First:x.Second)));
         if(options.Part==null) indicators.Add(averagedFinal);
         indicators.AddRange([
-            new("Progreso registrado",metrics.Progress is decimal progress?Num(progress)+" %":"Sin datos",$"{metrics.CompletionCoverage} de {metrics.CompletionExpected} registros"),
-            new("Actividades completadas",Count(metrics.Completed),$"{metrics.CompletionCoverage} estados de finalización conocidos"),
+            new("Progreso registrado",completion.Progress is decimal progress?Num(progress)+" %":"Sin datos",$"{completion.Known} de {completion.Expected} registros"),
+            new("Actividades completadas",Count(completion.Completed),$"{completion.Known} estados de finalización conocidos"),
             new("Actividades pendientes",results.Sum(x=>x.Pending).ToString(),"Entregas o calificaciones pendientes confirmadas"),
             new("Actividades atrasadas",results.Sum(x=>x.Late).ToString(),"Entregas pendientes con plazo vencido"),
-            new("Alertas vigentes",active.Length.ToString(),$"{active.Select(x=>x.StudentId).Distinct().Count()} estudiantes"),
+            new("Alertas vigentes",active.Length.ToString(),Quantity(active.Select(x=>x.StudentId).Distinct().Count(),"estudiante","estudiantes")),
             new("Alertas resueltas",resolved.Length.ToString(),"Historial del alcance consultado"),
             new("Estudiantes con notas completas",results.Count(x=>options.Part switch{1=>x.First.HasValue,2=>x.Second.HasValue,_=>configured&&x.Final.HasValue}).ToString(),$"De {results.Length} matriculados"),
             new("Estudiantes para seguimiento",supported.Length.ToString(),"Con alerta vigente o entrega vencida")]);
@@ -78,9 +82,9 @@ public static class ReportContent
             if(options.Part==null) highlights.Add($"{averagedFinal.Label}: {averagedFinal.Value}. Cobertura: {averagedFinal.Coverage}.");
         }
         else highlights.Add($"Promedio disponible: {averagedFinal.Value}. Cobertura: {averagedFinal.Coverage}. El curso no tiene categorías de parciales reconocidas.");
-        highlights.Add($"Hay {active.Length} alertas vigentes y {supported.Length} estudiantes con señales verificadas para seguimiento.");
+        highlights.Add($"Hay {Quantity(active.Length,"alerta vigente","alertas vigentes")} y {Quantity(supported.Length,"estudiante","estudiantes")} con señales verificadas para seguimiento.");
         if(group.FirstOrDefault(a=>a.Average.HasValue) is { } weakest)
-            highlights.Add($"El menor promedio de actividad disponible es {Num(weakest.Average)} de 10 en «{weakest.Name}» ({weakest.GradeCount} notas). Conviene revisar la consigna y los resultados con evidencia.");
+            highlights.Add($"El menor promedio de actividad disponible es {Num(weakest.Average)} de 10 en «{weakest.Name}» ({Quantity(weakest.GradeCount,"nota","notas")}). Conviene revisar la consigna y los resultados con evidencia.");
 
         var sections=new List<ReportSection>{new("resumen","Resumen ejecutivo",highlights.ToArray())};
         var enabled=options.Sections??(options.Type switch
@@ -208,11 +212,15 @@ public static class ReportContent
             sections.Add(new("recomendaciones","Recomendaciones pedagógicas",[note,rows.Length==0?"Puedes solicitar propuestas con UTAIA Assistant desde el módulo de informes.":"Cada recomendación incluye una evidencia verificable."],
                 rows.Length>0?new(["Acción","Evidencia","Estado"],rows,[]):null));
         }
+        var comparable=results.Select(s=>s.Change).OfType<decimal>().ToArray();
+        var trend=options.Part==null&&configured&&comparable.Length>0
+            ?$"De {Quantity(comparable.Length,"estudiante con ambos parciales","estudiantes con ambos parciales")}, {comparable.Count(x=>x>0)} mejoraron, {comparable.Count(x=>x<0)} bajaron y {comparable.Count(x=>x==0)} mantuvieron su resultado.":null;
         sections.Add(new("metodo","Conclusiones y metodología",[
+            ..new[]{trend}.OfType<string>(),
             $"Fuente: {data.Notice.Source}. Método: {metrics.Method}.",
             configured?"Cada parcial suma ACD, APE y AA. Se respetan los pesos disponibles en Moodle. La nota final promedia ambos parciales completos. Una nota de cero registrada se presenta como cero.":
                 "Las notas numéricas se normalizan a la escala de 10. Solo se promedian resultados disponibles.",
-            $"Cobertura de finalización: {metrics.CompletionCoverage} de {metrics.CompletionExpected} registros esperados.",
+            $"Cobertura de finalización: {completion.Known} de {completion.Expected} registros esperados.",
             ..data.Notice.Warnings,"Las alertas describen observaciones académicas. La decisión de seguimiento corresponde al docente."]));
         return new(options.Type!,options.Part,indicators.ToArray(),sections.ToArray(),options.Charts!=false);
 
@@ -220,7 +228,7 @@ public static class ReportContent
         {
             var known=values.OfType<decimal>().ToArray();
             var coverage=results.Length==0?0:Analytics.Round(100m*known.Length/results.Length);
-            return new(label,known.Length>0?Num(Analytics.Round(known.Average()))+" / 10":"Sin datos",$"{known.Length} de {results.Length} estudiantes ({Num(coverage)} %)");
+            return new(label,known.Length>0?Num(Analytics.Round(known.Average()))+" / 10":"Sin datos",$"{known.Length} de {Quantity(results.Length,"estudiante","estudiantes")} ({Num(coverage)} %)");
         }
         ReportSection AlertSection(Alert[] list,string title) => new("alertas",title,list.Length>0?[]:["Sin alertas para este estado en el alcance seleccionado."],
             list.Length==0?null:new(["Estudiante y alerta","Indicador y umbral","Evidencia y fecha"],list.Select(a=>{
@@ -234,6 +242,7 @@ public static class ReportContent
     }
 
     public static string Num(decimal? value)=>value?.ToString("0.00",Spanish)??"Pendiente";
+    private static string Quantity(int count,string singular,string plural)=>$"{count} {(count==1?singular:plural)}";
     private static string Count(int? value)=>value?.ToString()??"Sin datos";
     private static string Unit(Alert a)=>AlertEngine.RuleKinds.FirstOrDefault(x=>x.Kind==a.Kind).Unit??"";
     private static string Cell(JsonElement value)=>value.ValueKind switch

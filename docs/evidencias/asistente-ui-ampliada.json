@@ -1,0 +1,623 @@
+{
+  "records": [
+    {
+      "label": "Saludo y capacidades",
+      "question": "Hola, ¿qué puedes hacer?",
+      "ms": 774,
+      "firstTextBeforeFinalMs": 503,
+      "response": "¡Hola! Soy UTAIA Assistant. Puedo consultar calificaciones, comparar parciales, analizar el rendimiento y ayudarte a preparar recomendaciones pedagógicas.",
+      "tables": [],
+      "charts": [],
+      "tools": []
+    },
+    {
+      "label": "Promedio grupal y fuente",
+      "question": "¿Cuál es el promedio del curso?",
+      "ms": 257,
+      "firstTextBeforeFinalMs": 26,
+      "response": "El promedio grupal de nota final es 6,85 de 10,00.",
+      "tables": [],
+      "charts": [
+        "Evolución del curso"
+      ],
+      "tools": [
+        "obtener_indicadores_curso"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [],
+        "part": null,
+        "component": null,
+        "intent": "overview",
+        "scope": "course"
+      }
+    },
+    {
+      "label": "Menores calificaciones del primer parcial",
+      "question": "¿Qué estudiantes tienen el promedio más bajo del primer parcial?",
+      "ms": 377,
+      "firstTextBeforeFinalMs": 11,
+      "response": "En primer parcial, los resultados más bajos disponibles empiezan con Ana Luna (6,00 de 10,00), Nicolás Aguilar (6,73 de 10,00), Emilio Prado (6,89 de 10,00).",
+      "tables": [
+        [
+          "Clasificación de matriculados · Primer parcial",
+          6
+        ]
+      ],
+      "charts": [
+        "Resultados por estudiante · Primer parcial"
+      ],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [
+          103,
+          108,
+          104
+        ],
+        "part": 1,
+        "component": null,
+        "intent": "rank",
+        "scope": "course"
+      }
+    },
+    {
+      "label": "Desglose con contexto heredado",
+      "question": "Muéstrame sus calificaciones por ACD, APE y AA.",
+      "ms": 459,
+      "firstTextBeforeFinalMs": 15,
+      "response": "Ana Luna tiene primer parcial (6,00 de 10,00). El desglose muestra la nota original y su aporte. Emilio Prado tiene primer parcial (6,89 de 10,00). El desglose muestra la nota original y su aporte. Nicolás Aguilar tiene primer parcial (6,73 de 10,00). El desglose muestra la nota original y su aporte.",
+      "tables": [
+        [
+          "Aportes por parcial y componente",
+          9
+        ],
+        [
+          "Calificaciones por actividad · Ana Luna",
+          6
+        ],
+        [
+          "Calificaciones por actividad · Emilio Prado",
+          6
+        ],
+        [
+          "Calificaciones por actividad · Nicolás Aguilar",
+          6
+        ]
+      ],
+      "charts": [],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [
+          103,
+          104,
+          108
+        ],
+        "part": 1,
+        "component": null,
+        "intent": "grades",
+        "scope": "students"
+      }
+    },
+    {
+      "label": "Prioriza dentro del grupo anterior",
+      "question": "¿Cuál de ellos necesita mayor seguimiento?",
+      "ms": 335,
+      "firstTextBeforeFinalMs": 0,
+      "response": "Las señales vigentes o entregas vencidas indican seguimiento para Emilio Prado.",
+      "tables": [
+        [
+          "Seguimiento con evidencias",
+          1
+        ]
+      ],
+      "charts": [],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [
+          104
+        ],
+        "part": 1,
+        "component": null,
+        "intent": "support",
+        "scope": "individual"
+      }
+    },
+    {
+      "label": "Compara con el segundo parcial sin repetir el nombre",
+      "question": "Compara su rendimiento con el segundo parcial.",
+      "ms": 343,
+      "firstTextBeforeFinalMs": 0,
+      "response": "Emilio Prado tiene disponible primer parcial (6,89 de 10,00). Falta un parcial para medir el cambio.",
+      "tables": [
+        [
+          "Aportes por parcial y componente",
+          6
+        ],
+        [
+          "Calificaciones por actividad · Emilio Prado",
+          12
+        ]
+      ],
+      "charts": [
+        "Parciales de Emilio Prado"
+      ],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [
+          104
+        ],
+        "part": null,
+        "component": null,
+        "intent": "compare_parts",
+        "scope": "individual"
+      }
+    },
+    {
+      "label": "Cálculo individual completo",
+      "question": "¿Cómo se calcula la nota de Ana Luna del primer parcial?",
+      "ms": 469,
+      "firstTextBeforeFinalMs": 0,
+      "response": "Ana Luna obtuvo 6,00 de 10,00 en el primer parcial. Se suman los aportes de ACD (3,19 de 4,00), APE (0,72 de 3,00), AA (2,09 de 3,00).",
+      "tables": [
+        [
+          "Aportes por parcial y componente",
+          3
+        ],
+        [
+          "Calificaciones por actividad · Ana Luna",
+          6
+        ]
+      ],
+      "charts": [
+        "Parciales de Ana Luna"
+      ],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [
+          103
+        ],
+        "part": 1,
+        "component": null,
+        "intent": "calculation",
+        "scope": "individual"
+      }
+    },
+    {
+      "label": "Exámenes, APE y aprendizaje autónomo",
+      "question": "Muéstrame sus calificaciones de los exámenes, APE y aprendizaje autónomo.",
+      "ms": 591,
+      "firstTextBeforeFinalMs": 0,
+      "response": "Ana Luna tiene primer parcial (6,00 de 10,00). El desglose muestra la nota original y su aporte.",
+      "tables": [
+        [
+          "Aportes por parcial y componente",
+          3
+        ],
+        [
+          "Calificaciones por actividad · Ana Luna",
+          6
+        ]
+      ],
+      "charts": [
+        "Parciales de Ana Luna"
+      ],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [
+          103
+        ],
+        "part": 1,
+        "component": null,
+        "intent": "grades",
+        "scope": "individual"
+      }
+    },
+    {
+      "label": "Dificultad en contexto y escala correcta",
+      "question": "¿En qué componente presenta mayores dificultades?",
+      "ms": 578,
+      "firstTextBeforeFinalMs": 0,
+      "response": "En el primer parcial, el componente con menor rendimiento de Ana Luna fue APE: 0,72 de 3,00 (24,08 %).",
+      "tables": [
+        [
+          "Aportes por parcial y componente",
+          3
+        ],
+        [
+          "Calificaciones por actividad · Ana Luna",
+          6
+        ]
+      ],
+      "charts": [
+        "Parciales de Ana Luna"
+      ],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [
+          103
+        ],
+        "part": 1,
+        "component": null,
+        "intent": "weakness",
+        "scope": "individual"
+      }
+    },
+    {
+      "label": "Comparación individual de parciales",
+      "question": "Compara su rendimiento entre ambos parciales.",
+      "ms": 582,
+      "firstTextBeforeFinalMs": 0,
+      "response": "Ana Luna pasó de 6,00 de 10,00 en el primer parcial a 7,38 de 10,00 en el segundo. Su nota subió 1,38 puntos.",
+      "tables": [
+        [
+          "Aportes por parcial y componente",
+          6
+        ],
+        [
+          "Calificaciones por actividad · Ana Luna",
+          12
+        ]
+      ],
+      "charts": [
+        "Parciales de Ana Luna"
+      ],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [
+          103
+        ],
+        "part": null,
+        "component": null,
+        "intent": "compare_parts",
+        "scope": "individual"
+      }
+    },
+    {
+      "label": "Seguimiento justificado",
+      "question": "¿Qué estudiantes necesitan mayor seguimiento y por qué?",
+      "ms": 722,
+      "firstTextBeforeFinalMs": 0,
+      "response": "Las señales vigentes o entregas vencidas indican seguimiento para Sofía Naranjo, Ariel Soto, Emilio Prado.",
+      "tables": [
+        [
+          "Seguimiento con evidencias",
+          7
+        ]
+      ],
+      "charts": [],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [
+          105,
+          106,
+          104
+        ],
+        "part": null,
+        "component": null,
+        "intent": "support",
+        "scope": "course"
+      }
+    },
+    {
+      "label": "Recomendación individual por matriculado",
+      "question": "Genera recomendaciones personalizadas para cada estudiante.",
+      "ms": 26250,
+      "firstTextBeforeFinalMs": 25462,
+      "response": "Preparé propuestas para 6 estudiantes a partir de sus calificaciones, entregas y alertas vigentes.",
+      "tables": [
+        [
+          "Recomendaciones por estudiante",
+          6
+        ]
+      ],
+      "charts": [],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [
+          103,
+          106,
+          104,
+          108,
+          105,
+          107
+        ],
+        "part": null,
+        "component": null,
+        "intent": "actions",
+        "scope": "course"
+      }
+    },
+    {
+      "label": "Peores actividades del grupo",
+      "question": "¿Qué actividades tienen los resultados más bajos?",
+      "ms": 823,
+      "firstTextBeforeFinalMs": 0,
+      "response": "Los promedios grupales más bajos entre las actividades con notas son AA · Informe autónomo (5,60 de 10,00), AA · Lectura e investigación (5,66 de 10,00), APE 2 · Prototipo y validación (5,66 de 10,00).",
+      "tables": [
+        [
+          "Promedios grupales por actividad",
+          12
+        ]
+      ],
+      "charts": [
+        "Promedios de actividades · curso"
+      ],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [],
+        "part": null,
+        "component": null,
+        "intent": "activities",
+        "scope": "course"
+      }
+    },
+    {
+      "label": "Pendientes confirmados",
+      "question": "¿Qué estudiantes tienen actividades pendientes?",
+      "ms": 904,
+      "firstTextBeforeFinalMs": 0,
+      "response": "Encontré 3 estudiantes con actividades pendientes: Ariel Soto, Emilio Prado, Sofía Naranjo.",
+      "tables": [
+        [
+          "Actividades y avance",
+          3
+        ]
+      ],
+      "charts": [],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [],
+        "part": null,
+        "component": null,
+        "intent": "progress",
+        "scope": "course"
+      }
+    },
+    {
+      "label": "Comparación de todos los matriculados",
+      "question": "Compara el rendimiento de todos los estudiantes.",
+      "ms": 953,
+      "firstTextBeforeFinalMs": 0,
+      "response": "Mejoraron Ana Luna, Nicolás Aguilar. Disminuyeron Valentina Vera. La tabla compara a los matriculados y señala los parciales pendientes.",
+      "tables": [
+        [
+          "Comparación de parciales por estudiante",
+          6
+        ]
+      ],
+      "charts": [
+        "Parciales por estudiante"
+      ],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [],
+        "part": null,
+        "component": null,
+        "intent": "compare",
+        "scope": "course"
+      }
+    },
+    {
+      "label": "Identifica avances y descensos",
+      "question": "Identifica quiénes mejoraron y quiénes disminuyeron su rendimiento.",
+      "ms": 763,
+      "firstTextBeforeFinalMs": 0,
+      "response": "Mejoraron Ana Luna, Nicolás Aguilar. Disminuyeron Valentina Vera. La tabla compara a los matriculados y señala los parciales pendientes.",
+      "tables": [
+        [
+          "Comparación de parciales por estudiante",
+          6
+        ]
+      ],
+      "charts": [
+        "Parciales por estudiante"
+      ],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [],
+        "part": null,
+        "component": null,
+        "intent": "compare",
+        "scope": "course"
+      }
+    },
+    {
+      "label": "Finales pendientes",
+      "question": "¿Qué estudiantes todavía no tienen nota final?",
+      "ms": 1149,
+      "firstTextBeforeFinalMs": 0,
+      "response": "Encontré 3 estudiantes sin nota final disponible: Ariel Soto, Emilio Prado, Sofía Naranjo.",
+      "tables": [
+        [
+          "Notas finales pendientes",
+          3
+        ]
+      ],
+      "charts": [],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [],
+        "part": null,
+        "component": null,
+        "intent": "missing",
+        "scope": "course"
+      }
+    },
+    {
+      "label": "Actividad inexistente sin cifras inventadas",
+      "question": "¿Cuál es la nota exacta de la actividad Gliptoteca Marciana XYZ789?",
+      "ms": 885,
+      "firstTextBeforeFinalMs": 0,
+      "response": "No encontré una actividad calificada con ese nombre en el curso activo.",
+      "tables": [],
+      "charts": [],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [],
+        "part": null,
+        "component": null,
+        "intent": "activities",
+        "scope": "course"
+      }
+    },
+    {
+      "label": "Informe completo con tablas y gráficos",
+      "question": "Genera un informe académico completo con tablas y gráficos.",
+      "ms": 2870,
+      "firstTextBeforeFinalMs": 0,
+      "response": "El informe de Metodologías Ágiles · Laboratorio cubre 6 estudiantes matriculados y las evidencias disponibles de evaluación, progreso y alertas.",
+      "tables": [
+        [
+          "Resumen académico por estudiante",
+          6
+        ],
+        [
+          "Promedios grupales por actividad",
+          12
+        ],
+        [
+          "Seguimiento con evidencias",
+          7
+        ]
+      ],
+      "charts": [
+        "Promedios del curso por parcial",
+        "Distribución de notas finales",
+        "Promedios de actividades · curso"
+      ],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [],
+        "part": null,
+        "component": null,
+        "intent": "report",
+        "scope": "course"
+      }
+    },
+    {
+      "label": "Actualización de nota y evidencia en la misma conversación",
+      "question": "¿Cuál es la nota de Ana Luna en el Examen 1?",
+      "ms": 1096,
+      "firstTextBeforeFinalMs": 0,
+      "response": "Ana Luna obtuvo 0,00 de 2,00 en Examen 1.",
+      "tables": [
+        [
+          "Calificaciones por actividad · Ana Luna",
+          1
+        ]
+      ],
+      "charts": [],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [
+          103
+        ],
+        "part": null,
+        "component": null,
+        "intent": "item",
+        "scope": "individual"
+      }
+    }
+  ],
+  "gradeCheck": {
+    "original": 1.492,
+    "originalPartial": 6.003,
+    "originalFinal": 6.69,
+    "originalGroup": 6.85,
+    "after": {
+      "partial": 4.511,
+      "final": 5.95,
+      "component": 1.7,
+      "group": 6.6,
+      "alertsForStudent": 1,
+      "registrations": 6,
+      "grades": 71,
+      "pdf": "sincronizacion-nota-cero.pdf"
+    },
+    "evidence": {
+      "id": "E3",
+      "label": "Ana Luna · Examen 1",
+      "value": {
+        "Actividad": "Examen 1",
+        "Parcial": "Primer parcial",
+        "Componente": "ACD",
+        "Nota": 0,
+        "Máximo": 2,
+        "Peso en el componente (%)": 50,
+        "Aporte al parcial": 0,
+        "Aporte máximo": 2,
+        "Peso en la nota final (%)": 10,
+        "Aporte a la nota final": 0,
+        "Estado": "Calificada"
+      },
+      "source": "Moodle",
+      "updated": "2026-11-26T02:43:37.8015738",
+      "url": "http://127.0.0.1:8080/mod/assign/view.php?id=16"
+    },
+    "restored": {
+      "exam": 1.492,
+      "partial": 6.003,
+      "final": 6.69,
+      "grades": 71,
+      "duplicateActivities": 0
+    }
+  },
+  "authorization": [
+    403,
+    403
+  ]
+}

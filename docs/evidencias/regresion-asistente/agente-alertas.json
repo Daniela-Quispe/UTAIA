@@ -1,0 +1,850 @@
+{
+  "answer": "Preparé propuestas para 32 estudiantes a partir de sus calificaciones, entregas y alertas vigentes.",
+  "facts": [
+    {
+      "id": "E1",
+      "label": "Adrián Luna · Baja finalización",
+      "value": {
+        "Actividad": "Actividades con seguimiento",
+        "Indicador": "Finalización de actividades",
+        "Valor": 14.29,
+        "Unidad": "%",
+        "Umbral": 55.0,
+        "Progreso (%)": 25
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E2",
+      "label": "Alba Reyes · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E3",
+      "label": "Ana Belén Vera · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    }
+  ],
+  "inferences": [
+    {
+      "text": "Conviene revisar la cobertura disponible de Adrián Luna antes de decidir el tipo de apoyo.",
+      "evidence": [
+        "E1"
+      ]
+    },
+    {
+      "text": "Conviene revisar la cobertura disponible de Alba Reyes antes de decidir el tipo de apoyo.",
+      "evidence": [
+        "E2"
+      ]
+    },
+    {
+      "text": "Conviene revisar la cobertura disponible de Ana Belén Vera antes de decidir el tipo de apoyo.",
+      "evidence": [
+        "E3"
+      ]
+    }
+  ],
+  "recommendations": [
+    {
+      "text": "En tutoría con Adrián Luna, revisa la evidencia de «Actividades con seguimiento» y acuerda un producto breve para comprobar el avance.",
+      "evidence": [
+        "E1"
+      ]
+    },
+    {
+      "text": "Confirma con Alba Reyes qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E2"
+      ]
+    },
+    {
+      "text": "Confirma con Ana Belén Vera qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E3"
+      ]
+    },
+    {
+      "text": "Confirma con Andrea Pinto qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E4"
+      ]
+    },
+    {
+      "text": "Confirma con Camila Morales qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E5"
+      ]
+    },
+    {
+      "text": "Confirma con Clara Suárez qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E6"
+      ]
+    },
+    {
+      "text": "Confirma con Daniel Salazar qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E7"
+      ]
+    },
+    {
+      "text": "Confirma con Darío Dávila qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E8"
+      ]
+    },
+    {
+      "text": "Confirma con Diego Zamora qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E9"
+      ]
+    },
+    {
+      "text": "Confirma con Elena Vega qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E10"
+      ]
+    },
+    {
+      "text": "En tutoría con Emilia Vásconez, revisa la evidencia de «Proyecto integrador» y acuerda un producto breve para comprobar el avance.",
+      "evidence": [
+        "E11"
+      ]
+    },
+    {
+      "text": "Confirma con Gabriel Cevallos qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E12"
+      ]
+    },
+    {
+      "text": "Confirma con Hugo Cárdenas qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E13"
+      ]
+    },
+    {
+      "text": "Confirma con Isabel Acosta qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E14"
+      ]
+    },
+    {
+      "text": "Confirma con Iván Navarro qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E15"
+      ]
+    },
+    {
+      "text": "Confirma con Joaquín Cruz qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E16"
+      ]
+    },
+    {
+      "text": "Confirma con Julieta León qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E17"
+      ]
+    },
+    {
+      "text": "Confirma con Lucas Núñez qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E18"
+      ]
+    },
+    {
+      "text": "En tutoría con Lucía Herrera, revisa la evidencia de «Proyecto integrador» y acuerda un producto breve para comprobar el avance.",
+      "evidence": [
+        "E19"
+      ]
+    },
+    {
+      "text": "Confirma con Mariana Torres qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E20"
+      ]
+    },
+    {
+      "text": "Revisa con Martina Aguirre la consigna de «Retrospectiva de sprint», acuerda una fecha de entrega y verifica la evidencia recibida.",
+      "evidence": [
+        "E21"
+      ]
+    },
+    {
+      "text": "Revisa con Mateo Paredes la consigna de «Tablero Kanban», acuerda una fecha de entrega y verifica la evidencia recibida.",
+      "evidence": [
+        "E22"
+      ]
+    },
+    {
+      "text": "Confirma con Miguel Álvarez qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E23"
+      ]
+    },
+    {
+      "text": "Confirma con Nicolás Lara qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E24"
+      ]
+    },
+    {
+      "text": "Confirma con Paula Medina qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E25"
+      ]
+    },
+    {
+      "text": "Revisa con Pedro Beltrán la consigna de «Retrospectiva de sprint», acuerda una fecha de entrega y verifica la evidencia recibida.",
+      "evidence": [
+        "E26"
+      ]
+    },
+    {
+      "text": "Confirma con Sara Granja qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E27"
+      ]
+    },
+    {
+      "text": "Confirma con Sebastián Ríos qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E28"
+      ]
+    },
+    {
+      "text": "Confirma con Sofía Molina qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E29"
+      ]
+    },
+    {
+      "text": "En tutoría con Tomás Romero, revisa la evidencia de «Proyecto integrador» y acuerda un producto breve para comprobar el avance.",
+      "evidence": [
+        "E30"
+      ]
+    },
+    {
+      "text": "Confirma con Valentina Pérez qué actividades ya tienen evidencia antes de decidir una intervención.",
+      "evidence": [
+        "E31"
+      ]
+    },
+    {
+      "text": "Revisa con Victoria Andrade la consigna de «Práctica de Scrum», acuerda una fecha de entrega y verifica la evidencia recibida.",
+      "evidence": [
+        "E32"
+      ]
+    }
+  ],
+  "uncertainty": "Qwen3 priorizó 0 de 32 propuestas. Las demás se apoyan en las reglas y evidencias verificadas.",
+  "evidence": [
+    {
+      "id": "E1",
+      "label": "Adrián Luna · Baja finalización",
+      "value": {
+        "Actividad": "Actividades con seguimiento",
+        "Indicador": "Finalización de actividades",
+        "Valor": 14.29,
+        "Unidad": "%",
+        "Umbral": 55.0,
+        "Progreso (%)": 25
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E2",
+      "label": "Alba Reyes · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E3",
+      "label": "Ana Belén Vera · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E4",
+      "label": "Andrea Pinto · cobertura",
+      "value": {
+        "Progreso (%)": 87.5,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E5",
+      "label": "Camila Morales · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E6",
+      "label": "Clara Suárez · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E7",
+      "label": "Daniel Salazar · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E8",
+      "label": "Darío Dávila · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E9",
+      "label": "Diego Zamora · cobertura",
+      "value": {
+        "Progreso (%)": 87.5,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E10",
+      "label": "Elena Vega · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E11",
+      "label": "Emilia Vásconez · Descenso en evaluaciones",
+      "value": {
+        "Actividad": "Proyecto integrador",
+        "Indicador": "Diferencia entre evaluaciones",
+        "Valor": 4.14,
+        "Unidad": "puntos / 10",
+        "Umbral": 2.0,
+        "Progreso (%)": 100
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E12",
+      "label": "Gabriel Cevallos · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E13",
+      "label": "Hugo Cárdenas · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E14",
+      "label": "Isabel Acosta · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E15",
+      "label": "Iván Navarro · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E16",
+      "label": "Joaquín Cruz · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E17",
+      "label": "Julieta León · cobertura",
+      "value": {
+        "Progreso (%)": 87.5,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E18",
+      "label": "Lucas Núñez · cobertura",
+      "value": {
+        "Progreso (%)": 87.5,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E19",
+      "label": "Lucía Herrera · Descenso en evaluaciones",
+      "value": {
+        "Actividad": "Proyecto integrador",
+        "Indicador": "Diferencia entre evaluaciones",
+        "Valor": 4.14,
+        "Unidad": "puntos / 10",
+        "Umbral": 2.0,
+        "Progreso (%)": 87.5
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E20",
+      "label": "Mariana Torres · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E21",
+      "label": "Martina Aguirre · Entrega atrasada",
+      "value": {
+        "Actividad": "Retrospectiva de sprint",
+        "Indicador": "Días después de la fecha límite",
+        "Valor": 9.0,
+        "Unidad": "días",
+        "Umbral": 2.0,
+        "Progreso (%)": 75
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E22",
+      "label": "Mateo Paredes · Entrega atrasada",
+      "value": {
+        "Actividad": "Tablero Kanban",
+        "Indicador": "Días después de la fecha límite",
+        "Valor": 15.0,
+        "Unidad": "días",
+        "Umbral": 2.0,
+        "Progreso (%)": 75
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E23",
+      "label": "Miguel Álvarez · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E24",
+      "label": "Nicolás Lara · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E25",
+      "label": "Paula Medina · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E26",
+      "label": "Pedro Beltrán · Entrega atrasada",
+      "value": {
+        "Actividad": "Retrospectiva de sprint",
+        "Indicador": "Días después de la fecha límite",
+        "Valor": 9.0,
+        "Unidad": "días",
+        "Umbral": 2.0,
+        "Progreso (%)": 75
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E27",
+      "label": "Sara Granja · cobertura",
+      "value": {
+        "Progreso (%)": 87.5,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E28",
+      "label": "Sebastián Ríos · cobertura",
+      "value": {
+        "Progreso (%)": 87.5,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E29",
+      "label": "Sofía Molina · cobertura",
+      "value": {
+        "Progreso (%)": 87.5,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E30",
+      "label": "Tomás Romero · Descenso en evaluaciones",
+      "value": {
+        "Actividad": "Proyecto integrador",
+        "Indicador": "Diferencia entre evaluaciones",
+        "Valor": 4.14,
+        "Unidad": "puntos / 10",
+        "Umbral": 2.0,
+        "Progreso (%)": 100
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E31",
+      "label": "Valentina Pérez · cobertura",
+      "value": {
+        "Progreso (%)": 100,
+        "Pendientes": 0
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    },
+    {
+      "id": "E32",
+      "label": "Victoria Andrade · Entrega atrasada",
+      "value": {
+        "Actividad": "Práctica de Scrum",
+        "Indicador": "Días después de la fecha límite",
+        "Valor": 33.0,
+        "Unidad": "días",
+        "Umbral": 2.0,
+        "Progreso (%)": 25
+      },
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008"
+    }
+  ],
+  "tools": [
+    {
+      "name": "consultar_evidencias_academicas",
+      "ok": true,
+      "durationMs": 12,
+      "studentId": null,
+      "evidenceCount": 32
+    }
+  ],
+  "sources": [
+    {
+      "source": "Datos ficticios UTAIA",
+      "updated": "2026-11-25T19:46:15.3364008",
+      "partial": false
+    }
+  ],
+  "tables": [
+    {
+      "title": "Recomendaciones por estudiante",
+      "rows": [
+        {
+          "Estudiante": "Adrián Luna",
+          "Actividad": "Actividades con seguimiento",
+          "Acción sugerida": "En tutoría con Adrián Luna, revisa la evidencia de «Actividades con seguimiento» y acuerda un producto breve para comprobar el avance.",
+          "Evidencia": "E1"
+        },
+        {
+          "Estudiante": "Alba Reyes",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Alba Reyes qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E2"
+        },
+        {
+          "Estudiante": "Ana Belén Vera",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Ana Belén Vera qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E3"
+        },
+        {
+          "Estudiante": "Andrea Pinto",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Andrea Pinto qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E4"
+        },
+        {
+          "Estudiante": "Camila Morales",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Camila Morales qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E5"
+        },
+        {
+          "Estudiante": "Clara Suárez",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Clara Suárez qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E6"
+        },
+        {
+          "Estudiante": "Daniel Salazar",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Daniel Salazar qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E7"
+        },
+        {
+          "Estudiante": "Darío Dávila",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Darío Dávila qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E8"
+        },
+        {
+          "Estudiante": "Diego Zamora",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Diego Zamora qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E9"
+        },
+        {
+          "Estudiante": "Elena Vega",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Elena Vega qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E10"
+        },
+        {
+          "Estudiante": "Emilia Vásconez",
+          "Actividad": "Proyecto integrador",
+          "Acción sugerida": "En tutoría con Emilia Vásconez, revisa la evidencia de «Proyecto integrador» y acuerda un producto breve para comprobar el avance.",
+          "Evidencia": "E11"
+        },
+        {
+          "Estudiante": "Gabriel Cevallos",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Gabriel Cevallos qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E12"
+        },
+        {
+          "Estudiante": "Hugo Cárdenas",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Hugo Cárdenas qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E13"
+        },
+        {
+          "Estudiante": "Isabel Acosta",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Isabel Acosta qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E14"
+        },
+        {
+          "Estudiante": "Iván Navarro",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Iván Navarro qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E15"
+        },
+        {
+          "Estudiante": "Joaquín Cruz",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Joaquín Cruz qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E16"
+        },
+        {
+          "Estudiante": "Julieta León",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Julieta León qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E17"
+        },
+        {
+          "Estudiante": "Lucas Núñez",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Lucas Núñez qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E18"
+        },
+        {
+          "Estudiante": "Lucía Herrera",
+          "Actividad": "Proyecto integrador",
+          "Acción sugerida": "En tutoría con Lucía Herrera, revisa la evidencia de «Proyecto integrador» y acuerda un producto breve para comprobar el avance.",
+          "Evidencia": "E19"
+        },
+        {
+          "Estudiante": "Mariana Torres",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Mariana Torres qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E20"
+        },
+        {
+          "Estudiante": "Martina Aguirre",
+          "Actividad": "Retrospectiva de sprint",
+          "Acción sugerida": "Revisa con Martina Aguirre la consigna de «Retrospectiva de sprint», acuerda una fecha de entrega y verifica la evidencia recibida.",
+          "Evidencia": "E21"
+        },
+        {
+          "Estudiante": "Mateo Paredes",
+          "Actividad": "Tablero Kanban",
+          "Acción sugerida": "Revisa con Mateo Paredes la consigna de «Tablero Kanban», acuerda una fecha de entrega y verifica la evidencia recibida.",
+          "Evidencia": "E22"
+        },
+        {
+          "Estudiante": "Miguel Álvarez",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Miguel Álvarez qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E23"
+        },
+        {
+          "Estudiante": "Nicolás Lara",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Nicolás Lara qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E24"
+        },
+        {
+          "Estudiante": "Paula Medina",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Paula Medina qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E25"
+        },
+        {
+          "Estudiante": "Pedro Beltrán",
+          "Actividad": "Retrospectiva de sprint",
+          "Acción sugerida": "Revisa con Pedro Beltrán la consigna de «Retrospectiva de sprint», acuerda una fecha de entrega y verifica la evidencia recibida.",
+          "Evidencia": "E26"
+        },
+        {
+          "Estudiante": "Sara Granja",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Sara Granja qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E27"
+        },
+        {
+          "Estudiante": "Sebastián Ríos",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Sebastián Ríos qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E28"
+        },
+        {
+          "Estudiante": "Sofía Molina",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Sofía Molina qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E29"
+        },
+        {
+          "Estudiante": "Tomás Romero",
+          "Actividad": "Proyecto integrador",
+          "Acción sugerida": "En tutoría con Tomás Romero, revisa la evidencia de «Proyecto integrador» y acuerda un producto breve para comprobar el avance.",
+          "Evidencia": "E30"
+        },
+        {
+          "Estudiante": "Valentina Pérez",
+          "Actividad": null,
+          "Acción sugerida": "Confirma con Valentina Pérez qué actividades ya tienen evidencia antes de decidir una intervención.",
+          "Evidencia": "E31"
+        },
+        {
+          "Estudiante": "Victoria Andrade",
+          "Actividad": "Práctica de Scrum",
+          "Acción sugerida": "Revisa con Victoria Andrade la consigna de «Práctica de Scrum», acuerda una fecha de entrega y verifica la evidencia recibida.",
+          "Evidencia": "E32"
+        }
+      ]
+    }
+  ],
+  "charts": [],
+  "model": "qwen3:4b-instruct",
+  "courseId": 1,
+  "studentId": null,
+  "academic": {
+    "courseId": 1,
+    "studentIds": [
+      32,
+      27,
+      18,
+      25,
+      3,
+      19,
+      7,
+      30,
+      17,
+      23,
+      6,
+      4
+    ],
+    "part": null,
+    "component": null,
+    "intent": "actions",
+    "scope": "course"
+  },
+  "modelApplied": false,
+  "modelPriorities": 0
+}

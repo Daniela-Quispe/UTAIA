@@ -118,7 +118,7 @@ export function Assistant() {
   const [student,setStudent]=useState(search.get('estudiante')||''),[writing,setWriting]=useState(false)
   const [error,setError]=useState<unknown>(),[sent,setSent]=useState(''),[dialog,setDialog]=useState<'rename'|'remove'|null>(null),[historyOpen,setHistoryOpen]=useState(false)
   const [phase,setPhase]=useState(''),[partial,setPartial]=useState('')
-  const control=useRef<AbortController|null>(null), end=useRef<HTMLDivElement>(null)
+  const control=useRef<AbortController|null>(null), requestId=useRef<string|null>(null), end=useRef<HTMLDivElement>(null)
   const chats=useApi<Chat[]>('/agente/conversaciones'+params({q:term})),health=useApi<AgentHealth>('/agente/estado',13000)
   const history=useApi<{conversation:Chat;messages:Message[]}>(current?'/agente/conversaciones/'+current:undefined)
   const people=useApi<Page<Student>>(active?'/cursos/'+active.id+'/estudiantes?size=100':undefined)
@@ -126,7 +126,16 @@ export function Assistant() {
   const messages=history.data?.messages??[]
   useEffect(()=>{if(writing||messages.length>0)end.current?.scrollIntoView({block:'nearest'})},[writing,messages.length])
   useEffect(()=>()=>control.current?.abort(),[])
-  function reset() {control.current?.abort();control.current=null;setWriting(false);setCurrent(null);setError(undefined);setSent('');setPrompt('');setDialog(null);setPhase('');setPartial('')}
+  function cancel() {
+    const pending=control.current,id=requestId.current
+    if(!pending||!id)return
+    control.current=null
+    requestId.current=null
+    void write(`/agente/consultas/${id}/cancelar`,'POST').catch(()=>undefined)
+    pending.abort()
+    setPrompt(sent);setWriting(false);setSent('');setPhase('');setPartial('')
+  }
+  function reset() {cancel();control.current=null;requestId.current=null;setWriting(false);setCurrent(null);setError(undefined);setSent('');setPrompt('');setDialog(null);setPhase('');setPartial('')}
   function useChat(c:Chat) {
     reset();setStudent(c.studentId?String(c.studentId):'')
     setSearch(p=>{const a=new URLSearchParams(p);a.set('curso',String(c.courseId));if(c.studentId)a.set('estudiante',String(c.studentId));else a.delete('estudiante');return a})
@@ -135,11 +144,11 @@ export function Assistant() {
   async function send(text:string) {
     text=text.trim()
     if(!text||!active||writing)return
-    const abort=new AbortController();control.current=abort
+    const abort=new AbortController(),id=crypto.randomUUID();control.current=abort;requestId.current=id
     setPrompt('');setWriting(true);setError(undefined);setSent(text);setPartial('');setPhase('Consultando el contexto académico.')
     try {
       const out=await streamAnswer<{conversationId:string;response:Answer}>({
-        question:text,courseId:active.id,studentId:student?Number(student):null,conversationId:current
+        question:text,courseId:active.id,studentId:student?Number(student):null,conversationId:current,requestId:id
       },abort.signal,(kind,fragment)=>{
         if(control.current!==abort)return
         if(kind==='phase')setPhase(fragment)
@@ -155,7 +164,7 @@ export function Assistant() {
         setPrompt(text)
       }
     }
-    finally{if(control.current===abort){setWriting(false);setSent('');setPhase('');setPartial('');control.current=null}}
+    finally{if(control.current===abort){setWriting(false);setSent('');setPhase('');setPartial('');control.current=null;requestId.current=null}}
   }
   async function change(title?:string) {
     if(!current)return
@@ -203,8 +212,8 @@ export function Assistant() {
         <form onSubmit={e=>{e.preventDefault();void send(prompt)}}>
           <textarea aria-label="Pregunta para UTAIA Assistant" placeholder="Pregunta sobre tu curso…" rows={2} maxLength={1000} value={prompt}
             onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send(prompt)}}}/>
-          {writing?<button type="button" className="button primary" aria-label="Cancelar consulta" onClick={()=>control.current?.abort()}><Square size={17}/></button>:
-            <button className="button primary" aria-label="Enviar pregunta" disabled={!prompt.trim()||!active}><ArrowUp size={21}/></button>}
+          {writing?<button key="cancel" type="button" className="button primary" aria-label="Cancelar consulta" onClick={event=>{event.preventDefault();cancel()}}><Square size={17}/></button>:
+            <button key="send" type="submit" className="button primary" aria-label="Enviar pregunta" disabled={!prompt.trim()||!active}><ArrowUp size={21}/></button>}
         </form><small>Enter para enviar · Mayús + Enter para una nueva línea</small>
       </div>
     </section></div>

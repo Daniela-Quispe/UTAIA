@@ -39,7 +39,7 @@ test('seguimiento, búsqueda, informe y escritura autorizada',async({page})=>{
   await expect(page.getByRole('heading',{name:'Historial de actividades'})).toBeVisible()
   await page.getByRole('link',{name:'Informe',exact:true}).click()
   await page.getByRole('button',{name:'Generar informe'}).click()
-  await expect(page.getByRole('dialog').getByRole('heading',{name:'Informe de Lucía Herrera'})).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('heading',{name:'Informe individual · Lucía Herrera'})).toBeVisible()
   const download=page.waitForEvent('download')
   await page.getByRole('link',{name:'Descargar PDF'}).click()
   expect((await download).suggestedFilename()).toMatch(/\.pdf$/)

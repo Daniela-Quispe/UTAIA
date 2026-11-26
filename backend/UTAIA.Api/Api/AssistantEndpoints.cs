@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text.Json;
@@ -9,7 +10,7 @@ using Utaia.Domain;
 
 namespace Utaia.Api;
 
-public sealed record ConsultInput(int CourseId,int? StudentId,Guid? ConversationId,string? Question);
+public sealed record ConsultInput(int CourseId,int? StudentId,Guid? ConversationId,string? Question,Guid? RequestId=null);
 public sealed record RenameInput(string? Title);
 
 public sealed class AgentBridge(IHttpClientFactory factory,IConfiguration cfg, AuditTrail audit)
@@ -125,6 +126,7 @@ public sealed class AgentBridge(IHttpClientFactory factory,IConfiguration cfg, A
 
 public static class AssistantEndpoints
 {
+    private static readonly ConcurrentDictionary<(int Account,Guid Request),CancellationTokenSource> ActiveStreams=new();
     public static void MapAssistant(this RouteGroupBuilder api)
     {
         var agent=api.MapGroup("/agente").WithTags("Asistente").RequireAuthorization();
@@ -160,7 +162,27 @@ public static class AssistantEndpoints
         agent.MapPost("/consultas",(HttpContext ctx,ConsultInput body,Access access,AcademicDb db,AgentBridge bridge,CancellationToken ct)=>
             Run(ctx,body,access,db,bridge,false,ct)).RequireRateLimiting("assistant");
         agent.MapPost("/consultas/flujo",(HttpContext ctx,ConsultInput body,Access access,AcademicDb db,AgentBridge bridge,CancellationToken ct)=>
-            Run(ctx,body,access,db,bridge,true,ct)).RequireRateLimiting("assistant");
+            RunStream(ctx,body,access,db,bridge,ct)).RequireRateLimiting("assistant");
+        agent.MapPost("/consultas/{id:guid}/cancelar",async (Guid id,ClaimsPrincipal user)=>
+        {
+            if(ActiveStreams.TryGetValue((Access.UserId(user),id),out var active))
+            {
+                try { await active.CancelAsync(); }
+                catch(ObjectDisposedException) { }
+            }
+            return Results.NoContent();
+        });
+    }
+
+    private static async Task<IResult> RunStream(HttpContext ctx,ConsultInput body,Access access,AcademicDb db,AgentBridge bridge,CancellationToken ct)
+    {
+        if(body.RequestId is not Guid id)return await Run(ctx,body,access,db,bridge,true,ct);
+        using var stop=CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var key=(Access.UserId(ctx.User),id);
+        if(!ActiveStreams.TryAdd(key,stop))throw new ApiError(409,"Ya existe una consulta con esa referencia.");
+        try { return await Run(ctx,body,access,db,bridge,true,stop.Token); }
+        catch(OperationCanceledException) when(stop.IsCancellationRequested) { return Results.Empty; }
+        finally { ActiveStreams.TryRemove(key,out _); }
     }
 
     private static async Task<IResult> Run(HttpContext ctx,ConsultInput body,Access access,AcademicDb db,AgentBridge bridge,bool stream,CancellationToken ct)
@@ -194,6 +216,7 @@ public static class AssistantEndpoints
             await WriteFrame(ctx,new {type="error",status=error.Status,text=error.Message},ct);
             return Results.Empty;
         }
+        ct.ThrowIfCancellationRequested();
         if(conversation==null)
         {
             var title=question.Split('\n')[0];

@@ -1,0 +1,78 @@
+{
+  "before": 1,
+  "after": 1,
+  "latencyMs": 112,
+  "framesAtCancel": [
+    "phase",
+    "delta",
+    "phase"
+  ],
+  "records": [
+    {
+      "label": "Respuesta inicial",
+      "question": "¿Cómo se calcula la nota de Ana Luna del primer parcial?",
+      "ms": 303,
+      "firstTextBeforeFinalMs": 7,
+      "response": "Ana Luna obtuvo 6,00 de 10,00 en el primer parcial. Se suman los aportes de ACD (3,19 de 4,00), APE (0,72 de 3,00), AA (2,09 de 3,00).",
+      "tables": [
+        [
+          "Aportes por parcial y componente",
+          3
+        ],
+        [
+          "Calificaciones por actividad · Ana Luna",
+          6
+        ]
+      ],
+      "charts": [
+        "Parciales de Ana Luna"
+      ],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [
+          103
+        ],
+        "part": 1,
+        "component": null,
+        "intent": "calculation",
+        "scope": "individual"
+      }
+    },
+    {
+      "label": "Seguimiento después de cancelar",
+      "question": "¿En qué componente presenta mayores dificultades?",
+      "ms": 326,
+      "firstTextBeforeFinalMs": 15,
+      "response": "En el primer parcial, el componente con menor rendimiento de Ana Luna fue APE: 0,72 de 3,00 (24,08 %).",
+      "tables": [
+        [
+          "Aportes por parcial y componente",
+          3
+        ],
+        [
+          "Calificaciones por actividad · Ana Luna",
+          6
+        ]
+      ],
+      "charts": [
+        "Parciales de Ana Luna"
+      ],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [
+          103
+        ],
+        "part": 1,
+        "component": null,
+        "intent": "weakness",
+        "scope": "individual"
+      }
+    }
+  ]
+}
