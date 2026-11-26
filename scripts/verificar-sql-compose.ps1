@@ -32,6 +32,12 @@ SELECT CONVERT(nvarchar(128), SERVERPROPERTY('ProductVersion'));
 SELECT name + ' ' + state_desc FROM sys.databases
 WHERE name IN ('UTAIA_Academic','UTAIA_Alerts','UTAIA_Audit','UTAIA_Identity','UTAIA_Moodle','UTAIA_Reports')
 ORDER BY name;
+USE UTAIA_Academic;
+IF COL_LENGTH(N'dbo.StudyPlans',N'ProtectedApprovedPdf') IS NULL
+   OR OBJECT_ID(N'dbo.StudyMailAttempts',N'U') IS NULL
+   OR OBJECT_ID(N'dbo.SmtpChecks',N'U') IS NULL
+    THROW 51000, 'Falta el esquema de notificaciones de UTAIA.', 1;
+SELECT 'NOTIFICATIONS_SCHEMA_OK';
 "@
 $command = 'exec /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -b -h -1 -W -Q "$1"'
 $lines = @(Invoke-Compose exec -T sql sh -c $command sqlcmd $databaseQuery | ForEach-Object { $_.Trim() } | Where-Object { $_ })
@@ -39,10 +45,12 @@ $expected = @('Academic','Alerts','Audit','Identity','Moodle','Reports')
 foreach ($catalog in $expected) {
     if ("UTAIA_${catalog} ONLINE" -notin $lines) { throw "El catálogo UTAIA_$catalog no se encuentra disponible." }
 }
+if ('NOTIFICATIONS_SCHEMA_OK' -notin $lines) { throw 'SQL Server no confirmó el esquema de notificaciones.' }
 $result = [ordered]@{
     validatedAt = (Get-Date).ToUniversalTime().ToString('o')
     engineVersion = $lines[0]
     databasesOnline = @($expected | ForEach-Object { "UTAIA_$_" })
+    notificationsSchema = $true
     httpsVerified = $false
 }
 $dest = Join-Path $project 'docs/evidencias/sql-server.json'

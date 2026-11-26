@@ -43,7 +43,6 @@ public sealed class StudyDelivery(AcademicDb db,Access access,StudyPrivacy priva
     {
         if(address.Length==0)return "Moodle no entregó un correo disponible. Sincroniza el curso y reintenta.";
         if(!settings.Enabled)return "";
-        if(!settings.Ready)return "El administrador debe completar la configuración de Gmail SMTP.";
         if(course.Synced is not { } sync||sync<DateTime.UtcNow.AddDays(-2))
             return "Actualiza los datos de Moodle para verificar el correo antes de enviar.";
         if(course.Demo||Reserved(address))
@@ -151,8 +150,14 @@ public sealed class StudyDelivery(AcademicDb db,Access access,StudyPrivacy priva
         return plan;
     }
 
-    public byte[] Pdf(StudyPlan plan)=>plan.ProtectedApprovedPdf.Length>0?privacy.ReadPdf(plan.ProtectedApprovedPdf):
-        reports.Pdf(StudyReport.AsReport(plan,StudyPlanner.Document(plan)));
+    public byte[] Pdf(StudyPlan plan)
+    {
+        if(plan.ProtectedApprovedPdf.Length>0)return privacy.ReadPdf(plan.ProtectedApprovedPdf);
+        // Earlier simulated sends already retained the approved attachment in the protected mailbox.
+        if(plan.State==StudyPlanner.Sent&&Mailbox(plan) is {Attachment.Length:>0} legacy)
+            return Convert.FromBase64String(legacy.Attachment);
+        return reports.Pdf(StudyReport.AsReport(plan,StudyPlanner.Document(plan)));
+    }
 
     public void FreezePdf(StudyPlan plan)
     {

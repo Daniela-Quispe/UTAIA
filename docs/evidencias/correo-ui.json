@@ -1,0 +1,93 @@
+{
+  "student": "Ariel Soto",
+  "ids": {
+    "sent": "498f637d-a79c-455c-8f5e-e7696b4cc1b4",
+    "combined": "8a12a601-9819-473c-8931-593ae4801d7a",
+    "rejected": "a1891b11-e5eb-42e0-ae7e-51a3add05d1e"
+  },
+  "mode": "Simulado",
+  "moodleContactMatched": true,
+  "qwen3Plan": true,
+  "generatedHere": false,
+  "authorizedPhotoRendered": true,
+  "mobileWidth": 390,
+  "approvedWithoutMail": true,
+  "approvedAndMailed": true,
+  "pendingBlocked": 409,
+  "rejectedBlocked": 409,
+  "unconfirmedBlocked": 400,
+  "attempts": 1,
+  "attachmentSha256": "d3ec5102cd5dcf5283709e934527eb00cc8713fbce4e2e387dd21fb07e252ee9",
+  "exactApprovedAttachment": true,
+  "teacherAdminDenied": 403,
+  "otherCourseDenied": 403,
+  "assistantReadOnly": true,
+  "smtpCredentialError": true,
+  "realSendBlocked": 409,
+  "persistence": {
+    "verified": true,
+    "oneAttempt": true,
+    "unchangedAttachment": true
+  },
+  "newPlan": {
+    "planId": "e0cca0d7-aac0-4d52-b38a-7462248e22e5",
+    "model": "qwen3:4b-instruct",
+    "days": 3,
+    "component": "AA",
+    "state": "Pendiente de revisión",
+    "attempts": 0
+  },
+  "pedagogicalContinuity": {
+    "profiles": [
+      {
+        "student": "Ana Luna",
+        "days": 7,
+        "focuses": 3,
+        "moodleGradesAndStates": true
+      },
+      {
+        "student": "Sofía Naranjo",
+        "days": 14,
+        "focuses": 3,
+        "moodleGradesAndStates": true
+      },
+      {
+        "student": "Ariel Soto",
+        "days": 28,
+        "focuses": 3,
+        "moodleGradesAndStates": true
+      }
+    ],
+    "group": {
+      "count": 3,
+      "aggregate": 6,
+      "hasStudentFeedback": false,
+      "verified": [
+        {
+          "activity": "AA · Lectura e investigación",
+          "average": 5.66,
+          "records": 6,
+          "title": "Preguntas de investigación en lectura ágil"
+        },
+        {
+          "activity": "APE 2 · Laboratorio de aplicación",
+          "average": 5.67,
+          "records": 5,
+          "title": "Prototipo en laboratorio ágil"
+        },
+        {
+          "activity": "APE 2 · Prototipo y validación",
+          "average": 5.66,
+          "records": 6,
+          "title": "Validación de prototipo simulada"
+        }
+      ]
+    },
+    "desktopWidth": 1366,
+    "mobileWidth": 390,
+    "simulatedStillActive": true,
+    "reopenedHtml": true
+  },
+  "pdfPages": 13,
+  "realGmailSent": false
+}

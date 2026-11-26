@@ -17,7 +17,7 @@ public sealed class GmailSettings(IConfiguration config)
     public bool Requested { get; } = string.Equals(config["UTAIA_MAIL_MODE"], "smtp", StringComparison.OrdinalIgnoreCase);
     public bool Authorized { get; } = config["UTAIA_SMTP_ENABLE_REAL"] == "1";
     public bool Ready => Sender.Length > 0 && Password is { Length: 16 };
-    public bool Enabled => Requested && Authorized;
+    public bool Enabled => Requested && Authorized && Ready;
     public string Mode => Enabled ? "SMTP" : "Simulado";
     public bool InstitutionalBrand { get; } = config["UTAIA_MAIL_UTA_BRAND"] == "1";
 }
@@ -64,6 +64,9 @@ public sealed class GmailSmtp(GmailSettings settings) : IGmailSmtp
         }
         catch(SmtpCommandException error) when((int)error.StatusCode is >=400 and <600)
         {
+            if(error.Message.Contains("quota",StringComparison.OrdinalIgnoreCase)||
+                error.Message.Contains("sending limit",StringComparison.OrdinalIgnoreCase))
+                return new(MailResult.Failed,"Gmail rechazó el mensaje por un límite de envío. Revisa la cuota y reintenta después.");
             return Rejected((int)error.StatusCode,error.ErrorCode);
         }
         catch(Exception error) when(error is SocketException or IOException or SslHandshakeException or SmtpProtocolException

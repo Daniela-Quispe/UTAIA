@@ -34,11 +34,11 @@ export function Notifications(){
         {list.data&&<Tag tone={list.data.activeMode==='SMTP'?'red':'gold'}>{list.data.activeMode==='SMTP'?'Gmail SMTP':'Modo simulado'}</Tag>}</div>
       <div className="notice-filters">
         <label>Estudiante<input value={q} maxLength={120} onChange={e=>{setQuery(e.target.value);setPage(1)}} placeholder="Buscar estudiante"/></label>
-        <label>Estado del plan<select value={state} onChange={e=>{setState(e.target.value);setPage(1)}}><option value="">Todos</option>
+        <label>Estado del plan<select aria-label="Estado del plan" value={state} onChange={e=>{setState(e.target.value);setPage(1)}}><option value="">Todos</option>
           {studyStates.map(s=><option key={s}>{s}</option>)}</select></label>
-        <label>Estado del envío<select value={status} onChange={e=>{setStatus(e.target.value);setPage(1)}}><option value="">Todos</option>
+        <label>Estado del envío<select aria-label="Estado del envío" value={status} onChange={e=>{setStatus(e.target.value);setPage(1)}}><option value="">Todos</option>
           {delivery.map(s=><option key={s} value={s}>{s==='Pendiente'?'Pendiente de envío':s}</option>)}</select></label>
-        <label>Modalidad<select value={mode} onChange={e=>{setMode(e.target.value);setPage(1)}}><option value="">Todas</option>
+        <label>Modalidad<select aria-label="Modalidad" value={mode} onChange={e=>{setMode(e.target.value);setPage(1)}}><option value="">Todas</option>
           <option>Simulado</option><option>SMTP</option></select></label>
         <label>Desde<input type="date" value={from} onChange={e=>{setFrom(e.target.value);setPage(1)}}/></label>
         <label>Hasta<input type="date" min={from||undefined} value={to} onChange={e=>{setTo(e.target.value);setPage(1)}}/></label>
@@ -114,7 +114,7 @@ export function SmtpAdmin(){
         <div><dt>Última comprobación</dt><dd>{service.data.lastCheck?date(service.data.lastCheck.started,true):'Sin comprobaciones'}</dd></div>
         <div><dt>Estado SMTP</dt><dd>{service.data.lastCheck?.status||'Sin comprobar'}</dd></div></dl>
       {service.data.lastCheck&&<p>{service.data.lastCheck.detail}</p>}
-      {service.data.requested&&!service.data.authorized&&<Feedback>El envío real requiere habilitación expresa en el entorno.</Feedback>}
+      {service.data.requested&&service.data.mode!=='SMTP'&&<Feedback>El modo Gmail requiere credenciales disponibles y habilitación expresa en el entorno.</Feedback>}
       {error!==undefined&&<ErrorBox error={error}/>}{reply&&<Feedback>{reply.status} · {reply.detail}</Feedback>}
       <div className="study-actions"><button className="button primary" disabled={!!action} onClick={()=>void run('probe')}>
         {action==='probe'?<Busy>Comprobando conexión</Busy>:<><RefreshCw size={16}/>Probar conexión SMTP</>}</button>

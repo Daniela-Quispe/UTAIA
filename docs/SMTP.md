@@ -1,6 +1,6 @@
 # Gmail SMTP y notificaciones de UTAIA
 
-UTAIA inicia en modo **Simulado**. El buzón registra los resultados y permite revisar el mensaje y descargar el PDF. Gmail utiliza `smtp.gmail.com` en el puerto `587`. MailKit exige STARTTLS y valida el certificado de Gmail. Se autentica con la dirección del remitente y una contraseña de aplicación.
+UTAIA inicia en modo **Simulado**. El buzón registra los resultados y permite revisar el mensaje y descargar el PDF. Gmail utiliza `smtp.gmail.com` en el puerto `587`. MailKit exige STARTTLS y valida el certificado de Gmail. Se autentica con la dirección del remitente y una contraseña de aplicación. [Configuración SMTP publicada por Google](https://knowledge.workspace.google.com/admin/gmail/send-email-from-a-printer-scanner-or-app?hl=es-419).
 
 ## Preparar una cuenta exclusiva
 
@@ -20,7 +20,7 @@ UTAIA inicia en modo **Simulado**. El buzón registra los resultados y permite r
 | `UTAIA_SMTP_TEST_TO` | Dirección exacta que el administrador autoriza para la prueba |
 | `UTAIA_MAIL_UTA_BRAND` | `1` cuando la Universidad autorice incluir su identificación |
 
-En Windows, usa una consola PowerShell 7 privada. La clave se captura como dato enmascarado y se entrega al proceso mediante el entorno. Configura las direcciones al ejecutar el bloque.
+En Windows, usa una consola PowerShell 7 privada. Si UTAIA está abierta, ejecuta `./scripts/stop.ps1` y espera a que termine el lanzador anterior. La clave se captura como dato enmascarado y se entrega al proceso mediante el entorno. Configura las direcciones al ejecutar el bloque.
 
 ~~~powershell
 $env:UTAIA_MAIL_MODE = 'smtp'
@@ -36,7 +36,7 @@ En Docker, añade las variables no secretas al `.env` local y conserva la contra
 ## Comprobar y autorizar el envío
 
 1. Entra como administrador y abre **Configuración de correo**. Confirma que las credenciales estén disponibles y pulsa **Probar conexión SMTP**. Esta operación abre TLS y autentica la cuenta sin enviar un mensaje.
-2. Para autorizar una prueba real, cambia `UTAIA_SMTP_ENABLE_REAL` a `1` y reinicia el servicio o recrea el contenedor académico. Comprueba que la modalidad indique **Gmail SMTP**.
+2. Para autorizar una prueba real, cambia `UTAIA_SMTP_ENABLE_REAL` a `1` en la consola que iniciará los servicios. En laboratorio, detén el lanzador y ejecuta de nuevo `./scripts/start-lab.ps1`. Con Docker, recrea el contenedor académico. Comprueba que la modalidad indique **Gmail SMTP**.
 3. Pulsa **Enviar correo de prueba**, escribe la dirección autorizada y marca la confirmación explícita. Consulta el resultado y comprueba la bandeja del destinatario. **Aceptado SMTP** indica que Gmail aceptó la solicitud. La recepción y la lectura requieren confirmación independiente.
 4. Conserva las pruebas con estudiantes ficticios en modo simulado. Para enviar un plan a un estudiante real, sincroniza el curso, confirma el correo de Moodle y autoriza el envío en su pantalla de revisión.
 
@@ -57,3 +57,11 @@ Ante un rechazo explícito o un fallo anterior a la emisión del mensaje, el pla
 | Enviar mensaje de diagnóstico | `POST /api/correo/prueba` | Administrador, modalidad activa, confirmación y destino coincidente |
 
 El servicio académico reserva y registra cada intento donde se guarda el plan. La aplicación cifra el destinatario, el cuerpo y el PDF almacenados con Data Protection. La auditoría registra identificadores, modalidad y resultado. Los secretos permanecen en el entorno de ejecución. El resumen del asistente consulta únicamente estados mediante lectura.
+
+## Verificación de entrega
+
+En Chromium se comprobó el destinatario contra el Moodle de laboratorio, la foto autorizada, la vista previa HTML y PDF, la aprobación con y sin envío, el rechazo y el envío posterior. Dos solicitudes simultáneas registraron un solo intento para la misma versión. Tras reiniciar, la huella SHA-256 del adjunto coincidió con la descarga del PDF aprobado. Se verificaron el historial, los permisos entre docentes y las vistas de escritorio y móvil. [Resultados del laboratorio](evidencias/correo-ui.json) · [PDF aprobado](evidencias/correo-plan-aprobado.pdf).
+
+Las pruebas .NET comprobaron la reserva antes de invocar SMTP, los resultados aceptado, fallido e incierto mediante un doble de transporte, y el bloqueo del envío si faltan credenciales. Pasaron 27 pruebas .NET, 25 pruebas Python, 2 pruebas Vitest, 3 recorridos de navegación y 64 casos de regresión sin modificar Moodle. [Regresión](evidencias/correo-regresion.json).
+
+Se comprobó HTTPS local con Kestrel y YARP mediante TLS 1.3, cookies Secure y una CA limitada al cliente de prueba. Compose validó su configuración. Quedan por comprobar la migración en el motor SQL Server, HTTPS con Caddy en el puerto 8443 y la autenticación y el primer envío con una cuenta Gmail autorizada. Durante las pruebas el envío real permaneció desactivado. [Evidencia HTTPS](evidencias/correo-https-local.json).

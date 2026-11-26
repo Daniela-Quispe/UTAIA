@@ -82,7 +82,8 @@ public static class NotificationEndpoints
             {
                 "pending"=>Filter(query,StudyPlanner.Pending,null).Where(p=>!p.Superseded),
                 "sent"=>Filter(query,StudyPlanner.Sent,null),
-                "approved"=>Filter(query,StudyPlanner.Approved,"Pendiente").Where(p=>!p.Superseded),
+                "approved"=>Filter(query,StudyPlanner.Approved,null).Where(p=>!p.Superseded&&
+                    (p.DeliveryStatus=="Pendiente"||p.DeliveryStatus==MailResult.Failed)),
                 "failed"=>Filter(query,null,MailResult.Failed),
                 null or "history"=>query,
                 _=>throw new ApiError(400,"Elige un filtro de notificaciones válido.")

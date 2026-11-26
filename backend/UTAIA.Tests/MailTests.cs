@@ -22,8 +22,24 @@ public sealed class MailTests
         var settings=new GmailSettings(new ConfigurationBuilder().Build());
         Assert.Equal("Simulado",settings.Mode);
         Assert.Equal(MailResult.Failed,(await new GmailSmtp(settings).Verify(default)).Status);
+        var incomplete=new GmailSettings(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?>
+        {["UTAIA_MAIL_MODE"]="smtp",["UTAIA_SMTP_ENABLE_REAL"]="1",["UTAIA_SMTP_USER"]="sender@gmail.com"}).Build());
+        Assert.True(incomplete.Requested);
+        Assert.False(incomplete.Enabled);
+        Assert.Equal("Simulado",incomplete.Mode);
+        Assert.Equal(MailResult.Failed,(await new GmailSmtp(incomplete).Verify(default)).Status);
         Assert.Equal(MailResult.Failed,GmailSmtp.Rejected(535,SmtpErrorCode.UnexpectedStatusCode).Status);
         Assert.Contains("límite",GmailSmtp.Rejected(452,SmtpErrorCode.MessageNotAccepted).Detail);
+    }
+
+    [Fact]
+    public void InterruptedSubmissionRemainsBlockedAfterItsReservationExpires()
+    {
+        var row=new StudyPlan {State=StudyPlanner.Approved,DeliveryStatus=StudyDelivery.Sending,
+            Attempted=DateTime.UtcNow-StudyDelivery.Reservation-TimeSpan.FromSeconds(1)};
+        Assert.Equal(MailResult.Unknown,StudyDelivery.Status(row));
+        var error=Assert.Throws<ApiError>(()=>StudyPlanner.Check(row,row.Revision));
+        Assert.Equal(409,error.Status);
     }
 
     [Theory]
@@ -87,6 +103,19 @@ public sealed class MailTests
         Assert.NotNull(part.Content);
         part.Content.DecodeTo(encoded);
         Assert.Equal(new byte[]{8,9,10},encoded.ToArray());
+    }
+
+    [Fact]
+    public void PdfForLegacySentPlanUsesItsOriginalMailboxAttachment()
+    {
+        var privacy=new StudyPrivacy(new EphemeralDataProtectionProvider());
+        var legacy=new StudyPlan {State=StudyPlanner.Sent};
+        legacy.ProtectedDelivery=privacy.ProtectMailbox(Json.Write(new
+        {
+            to=Address,subject="Plan de prueba",body="Mensaje de prueba",filename="plan.pdf",attachment=Convert.ToBase64String([1,2,3])
+        }));
+        var delivery=new StudyDelivery(null!,null!,privacy,null!,null!,null!,null!);
+        Assert.Equal(new byte[]{1,2,3},delivery.Pdf(legacy));
     }
 
     private static StudyDocument Document()=>new("Curso ficticio","Noviembre","Estudiante de prueba","Docente de prueba",

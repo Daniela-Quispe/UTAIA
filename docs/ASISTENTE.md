@@ -1,5 +1,7 @@
 # UTAIA Assistant
 
+El asistente consulta planes pendientes, aprobados sin enviar, envíos registrados, fallos e historial del curso. Las consultas respetan el alcance docente y presentan estados sin exponer direcciones ni cuerpos de correo. Las decisiones de aprobación y las confirmaciones de envío se realizan desde la interfaz del plan. [Notificaciones y correo](SMTP.md).
+
 Para planes de estudio, el asistente consulta evidencias de matrícula, actividades, temas y alertas bajo el mismo usuario. Puede preparar un plan por estudiante, tomar los promedios disponibles más bajos o cambiar la dedicación de un plan guardado en la conversación. Guarda las nuevas versiones como pendientes y enlaza a la revisión docente. [Planes de estudio](PLANES_ESTUDIO.md).
 
 ## Resolución, contexto y transmisión

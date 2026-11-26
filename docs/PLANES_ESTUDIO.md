@@ -7,7 +7,7 @@ Este módulo amplía las recomendaciones de los tres sprints y conserva el histo
 1. Abre **Recomendaciones**, elige un curso y entra en **Por estudiante**. Busca una matrícula por nombre. Revisa el perfil, la fecha de sincronización, las notas por componente, las entregas pendientes, las alertas y la evolución.
 2. Usa **Generar recomendaciones personalizadas** para obtener intervenciones con justificación, acciones del estudiante y del docente, recursos, objetivo, entregable y criterio de seguimiento. Usa **Generar plan de estudio personalizado** para añadir un cronograma de una a cuatro semanas. Los planes breves de 3 y 5 días siguen disponibles. Elige la dedicación diaria y añade indicaciones opcionales.
 3. Usa **Editar contenido** o **Regenerar propuesta** para crear una versión pendiente. El historial conserva las versiones anteriores. Puedes filtrar por estado y revisar o descargar cada versión desde **Informes → Plan de estudio personalizado**.
-4. Usa **Aprobar plan** y **Confirmar aprobación** después de revisar las evidencias. **Rechazar plan** exige un comentario. La versión aprobada queda habilitada para **Simular envío** y requiere una segunda confirmación. La pantalla muestra el destinatario importado, el mensaje y el PDF adjunto en el buzón local.
+4. Usa **Aprobar plan** para comprobar el destinatario de Moodle, el mensaje y el PDF. Elige **Aprobar sin enviar** o **Aprobar y enviar por correo**. El envío posterior se confirma desde **Enviar por correo**. **Rechazar plan** exige un comentario. **Notificaciones** muestra los estados y el historial de intentos.
 
 Desde UTAIA Assistant puedes solicitar un plan por nombre, pedir planes para los estudiantes con menor nota disponible o ajustar la dedicación del plan anterior. La conversación guarda un enlace a cada propuesta pendiente. En **Por curso → Generar recomendaciones grupales** se guardan intervenciones con resultados agregados, cobertura y evidencia de cada actividad. El docente aprueba desde el módulo de recomendaciones.
 
@@ -45,7 +45,7 @@ Se exige la cuenta docente propietaria, permiso actual sobre el curso y matrícu
 
 Con Moodle local iniciado, establece `UTAIA_LMS_ROOT` a la raíz del laboratorio y ejecuta `infrastructure/moodle/study-contact-lab.php` con PHP CLI y la configuración PHP existente. El script concede visibilidad al lector exclusivamente en los dos cursos ficticios. Luego sincroniza los cursos desde UTAIA. Para Moodle institucional, el administrador debe autorizar la lectura del correo en cada ámbito aplicable. Si el campo no llega, el envío registra **Fallido** y permite reintentar tras una sincronización.
 
-Esta entrega usa un buzón local. Una integración futura podría añadir un proveedor explícito y configurarlo mediante variables de entorno como `UTAIA_MAIL_PROVIDER`, `UTAIA_SMTP_HOST`, `UTAIA_SMTP_PORT`, `UTAIA_SMTP_USER` y `UTAIA_SMTP_PASSWORD`. Son nombres propuestos para una futura implementación. El proveedor deberá conservar TLS, la idempotencia por versión, la aprobación docente y las credenciales en el gestor de secretos del despliegue.
+El buzón local es la modalidad predeterminada. El modo Gmail SMTP requiere configuración y habilitación explícita. Ambas modalidades usan el PDF de la versión exacta aprobada. [Configuración SMTP y referencias de API](SMTP.md).
 
 ## Verificación
 

@@ -135,7 +135,8 @@ Consulta el informe de entrega para el estado de la infraestructura y las verifi
 
 | Alcance | Criterio | Verificación |
 |---|---|---|
-| RF-03, RF-06 y RNF-08 | Destinatario autorizado recuperado de Moodle por matrícula. | Comparación contra Moodle de laboratorio, sin modificar sus datos. |
-| RF-09 y RF-10 | El asistente consulta estados. Solo el docente propietario revisa y confirma el envío del plan. | Pruebas de intención, permisos y flujo en Chromium. |
-| RF-11 y RF-12 | El adjunto coincide con el PDF aprobado. Se registran aceptación, simulación, error y resultado incierto. | SHA-256 y persistencia del buzón, pruebas de reserva y respuestas SMTP con un doble controlado. |
-| RNF-01 y RNF-02 | Administrador comprueba conexión sin envío, modalidad real desactivada por defecto y credenciales fuera del repositorio. | [Manual y contrato del servicio](SMTP.md). |
+| RF-03, RF-06 y RNF-08 | Destinatario autorizado recuperado de Moodle por matrícula. | [Comparación contra Moodle y prueba con foto autorizada](evidencias/correo-ui.json). |
+| RF-09 y RF-10 | El asistente consulta estados. Solo el docente propietario revisa y confirma el envío del plan. | [Intención, permisos y flujo en Chromium](evidencias/correo-ui.json). |
+| RF-11 y RF-12 | El adjunto coincide con el PDF aprobado. Se registran aceptación, simulación, error y resultado incierto. | [SHA-256 y persistencia del buzón](evidencias/correo-ui.json), pruebas de reserva y respuestas con doble SMTP. |
+| RNF-01 y RNF-02 | Administrador comprueba conexión sin enviar. El Gmail real requiere credenciales y autorización. | [HTTPS local y permisos](evidencias/correo-https-local.json) · [Configuración SMTP](SMTP.md). Autenticación y envío real pendientes. |
+| RF-01 a RF-12 | Regresión de los módulos existentes y conservación de las intervenciones individuales y grupales. | [64 casos de regresión](evidencias/correo-regresion.json) · [Comprobaciones pedagógicas](evidencias/correo-ui.json). |

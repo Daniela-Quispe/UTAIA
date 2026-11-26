@@ -1,0 +1,19 @@
+{
+  "gateway": "Kestrel/YARP",
+  "tls": "TLSv1.3",
+  "verifiedCertificate": true,
+  "untrustedCertificateRejected": true,
+  "routes": {
+    "health": 200,
+    "frontend": 200,
+    "login": 200,
+    "session": 200,
+    "courses": 200,
+    "anon": 401,
+    "auditForTeacher": 403,
+    "notifications": 200,
+    "smtpForTeacher": 403
+  },
+  "secureCookie": true,
+  "usesTestCertificate": true
+}
