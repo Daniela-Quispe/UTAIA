@@ -100,7 +100,7 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("refresh", h => RateLimitPartition.GetFixedWindowLimiter(h.Connection.RemoteIpAddress?.ToString() ?? "local",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 36, Window = TimeSpan.FromMinutes(1) }));
     o.AddPolicy("assistant", h => RateLimitPartition.GetFixedWindowLimiter(Access.UserId(h.User),
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 8, Window = TimeSpan.FromMinutes(1) }));
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 18, Window = TimeSpan.FromMinutes(1) }));
 });
 var app = builder.Build();
 if (env["UTAIA_SCHEMA_DIR"] is { Length: > 0 } schemaDirectory)
@@ -189,7 +189,7 @@ if (local)
         options.SwaggerEndpoint("/api/openapi/v1.json", $"UTAIA · {role}");
     });
 if (Serves("identity")) { api.MapAuth(); api.MapUsers(); }
-if (Serves("academic")) { api.MapAcademic(); api.MapEvaluation(); api.MapAssistant(); }
+if (Serves("academic")) { api.MapAcademic(); api.MapEvaluation(); api.MapAcademicAssistant(); api.MapAssistant(); }
 if (Serves("moodle")) { api.MapMoodle(); api.MapMoodlePhoto(); }
 api.MapWorkflows(Serves("alerts"), Serves("academic"), Serves("reports"), Serves("audit"));
 app.MapFallback("/api/{**path}", () => Results.Problem(statusCode:404,detail:"Ruta de API no disponible."));

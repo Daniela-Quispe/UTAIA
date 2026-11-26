@@ -51,6 +51,8 @@ Las llaves Moodle se identifican por sitio y por identificador externo. La matr�
 | **/api/moodle/** | Configuración y capacidades, sincronización manual y automática, historial. Administrador. |
 | **/api/cursos/{id}/sincronizar** | Sincronización idempotente para docentes con asignación y administradores. La ruta se sirve en el módulo Moodle. |
 | **/api/cursos/{id}/evaluacion** | Calificaciones, aportes, parciales, proyección y resultados derivados. |
+| **/api/cursos/{id}/evaluacion/evidencias** | Datos autorizados para responder por curso, estudiante, parcial y componente. |
+| **/api/agente/consultas/flujo** | Flujo NDJSON con progreso y respuesta verificada. Conserva el contexto de la conversación. |
 | **/api/cursos/{id}/alertas** | Señales, umbrales, evidencias y actualización por docente con curso autorizado. |
 | **/api/agente/** | Disponibilidad, consulta local, conversaciones protegidas por propietario. |
 | **/api/cursos/{id}/recomendaciones** | Propuestas justificadas y estados de revisión. |

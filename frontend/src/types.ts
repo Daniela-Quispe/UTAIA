@@ -46,11 +46,12 @@ export interface SyncRun { id:string; courseId?:number; accountId?:number; start
 export interface AuditRow { id:number; accountId?:number; user:string; courseId?:number; type:string; result:string; detail:string; durationMs:number; date:string }
 export interface AgentHealth { available:boolean; model:string; message:string }
 export type Cell = string|number|boolean|null
-export interface Evidence { id:string; label:string; value:Cell|Record<string,Cell>; source:string; updated?:string }
+export interface Evidence { id:string; label:string; value:Cell|Record<string,Cell>; source:string; updated?:string; url?:string }
 export interface Answer { answer:string; facts:Evidence[]; inferences:{text:string;evidence:string[]}[];
   recommendations:{text:string;evidence:string[]}[]; uncertainty?:string; sources:{source:string;updated?:string;partial:boolean}[];
   evidence:Evidence[]; tools:{name:string;ok:boolean;durationMs:number;evidenceCount:number}[];
-  tables:{title:string;rows:Record<string,Cell>[]}[]; charts:{title:string;unit:string;series:{label:string;value:number}[];kind?:'bars'|'line'}[];
+  tables:{title:string;rows:Record<string,Cell>[]}[]; charts:{title:string;unit:string;series:{label:string;value:number}[];kind?:'bars'|'line';maximum?:number;legend?:string}[];
+  academic?:{intent:string;scope:string;studentIds:number[];part?:number;component?:string};
   model:string; courseId:number; studentId?:number }
 export interface Chat { id:string; courseId:number; studentId?:number; title:string; updated:string }
 export interface Message { id:string; question:string; response:Answer; date:string }

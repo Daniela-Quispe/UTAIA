@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Activity, ArrowUp, Bell, BookOpen, ChartNoAxesCombined, Clipboard, Download, FileText, History, Pencil, Plus, Search, Sparkles, Square, Trash2, Users } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { date, num, params, useApi, write } from './api'
+import { date, num, params, streamAnswer, useApi, write } from './api'
 import { CoursePicker, coursePath, useCourse, useUser } from './App'
 import { Avatar, Busy, Dialog, Empty, ErrorBox, Feedback, Heading, Loading, Table, Tag } from './ui'
 import type { AgentHealth, Answer, Cell, Chat, Evidence, Message, Page, Student } from './types'
@@ -24,13 +24,17 @@ const evidenceText=(value:Evidence['value'])=>typeof value==='object'&&value!==n
 function exportAnswer(question:string, answer:Answer) {
   const text=['UTAIA Assistant',question,answer.answer,'','Hechos verificados',...answer.facts.map(f=>f.label+': '+evidenceText(f.value)),
     '','Inferencias',...answer.inferences.map(x=>x.text),'','Propuestas pedagógicas',...answer.recommendations.map(x=>x.text),'',
-    answer.uncertainty||'',...answer.sources.map(x=>x.source+' · '+date(x.updated,true))].join('\n')
+    answer.uncertainty||'',...answer.sources.map(x=>x.source+' · '+date(x.updated,true)),
+    ...answer.tables.flatMap(t=>['',t.title,...t.rows.map(row=>Object.entries(row).map(([name,value])=>name+' '+cell(value)).join(' · '))])].join('\n')
   const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}))
   const link=document.createElement('a');link.href=url;link.download='UTAIA-analisis.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1500)
 }
 function AnswerCard({question,value}: {question:string;value:Answer}) {
   const [copied,setCopied]=useState(false)
   const [sourcesOpen,setSourcesOpen]=useState(false)
+  const [pdf,setPdf]=useState<string>()
+  const [reporting,setReporting]=useState(false)
+  const [reportError,setReportError]=useState<unknown>()
   const prefix=useId()
   function openEvidence(id:string) {
     setSourcesOpen(true)
@@ -39,6 +43,14 @@ function AnswerCard({question,value}: {question:string;value:Answer}) {
       item?.scrollIntoView({block:'center'})
       item?.focus({preventScroll:true})
     })
+  }
+  async function generateReport(){
+    if(reporting)return
+    setReporting(true);setReportError(undefined)
+    try{
+      const created=await write<{id:string}>(`/cursos/${value.courseId}/informes`,'POST',{studentId:value.studentId??null})
+      setPdf(`/api/informes/${created.id}/descarga`)
+    }catch(error){setReportError(error)}finally{setReporting(false)}
   }
   const sections=[
     {title:'Inferencias',items:value.inferences},
@@ -52,37 +64,58 @@ function AnswerCard({question,value}: {question:string;value:Answer}) {
         <span className="evidence-links">{item.evidence.map(id=><button key={id} type="button" onClick={()=>openEvidence(id)} aria-label={'Consultar evidencia '+id}>{id}</button>)}</span>
       </li>)}</ul></section>)}
     {value.uncertainty&&<Feedback>{value.uncertainty}</Feedback>}
-    {value.charts.map((chart,i)=><section key={i} className="chat-chart"><h3>{chart.title} {chart.unit}</h3><ResponsiveContainer width="100%" height={200}>
-      {chart.kind==='line'?<LineChart data={chart.series}><CartesianGrid strokeDasharray="4 4"/><XAxis dataKey="label" hide/><YAxis domain={[0,10]}/>
-        <Tooltip/><Line dataKey="value" name="Promedio" stroke="#ac2626" strokeWidth={2.5} isAnimationActive={false}/></LineChart>:
-      <BarChart data={chart.series} margin={{left:-24,right:15,top:12,bottom:8}}><CartesianGrid strokeDasharray="4 4" vertical={false}/><XAxis dataKey="label" hide={chart.unit!=='estudiantes'}/>
-        <YAxis domain={chart.unit==='/ 10'?[0,10]:[0,'auto']}/><Tooltip formatter={value=>[cell(value as Cell),chart.unit==='estudiantes'?'Estudiantes':'Promedio']}/><Bar dataKey="value" fill="#ac2626" radius={[5,5,0,0]} isAnimationActive={false}/></BarChart>}</ResponsiveContainer>
-      <details className="chat-details"><summary>Valores del gráfico</summary><Table head={['Categoría',chart.unit==='estudiantes'?'Estudiantes':'Promedio '+chart.unit]}>
-        {chart.series.map((point,index)=><tr key={index}><td>{point.label}</td><td>{cell(point.value)}</td></tr>)}
-      </Table></details></section>)}
-    {value.tables.map((t,i)=><details key={i} className="chat-details"><summary>{t.title}</summary><Table head={Object.keys(t.rows[0]??{})}>
-      {t.rows.map((row,j)=><tr key={j}>{Object.keys(t.rows[0]??{}).map(k=><td key={k}>{cell(row[k])}</td>)}</tr>)}</Table></details>)}
+    {value.charts.map((chart,i)=><AnswerChart key={i} chart={chart}/>)}
+    {value.tables.map((t,i)=>{
+      const columns=[...new Set(t.rows.flatMap(row=>Object.keys(row)))]
+      return <details key={i} className="chat-details"><summary>{t.title}</summary><Table head={columns}>
+        {t.rows.map((row,j)=><tr key={j}>{columns.map(k=><td key={k}>{cell(row[k])}</td>)}</tr>)}</Table></details>
+    })}
     <div className="chat-actions">
       <Link className="button subtle" to={coursePath('inicio',value.courseId)}><BookOpen size={15}/>Ver curso</Link>
       {value.studentId&&<Link className="button subtle" to={'/cursos/'+value.courseId+'/estudiantes/'+value.studentId}><Users size={15}/>Ver perfil</Link>}
       <Link className="button subtle" to={coursePath('alertas',value.courseId,value.studentId)}><Bell size={15}/>Ver alertas</Link>
-      <Link className="button subtle" to={coursePath('informes',value.courseId,value.studentId)}><FileText size={15}/>Preparar informe</Link>
+      {value.academic?.intent==='report'?(pdf?<a className="button secondary" href={pdf}><Download size={15}/>Descargar informe PDF</a>:
+        <button className="button secondary" disabled={reporting} onClick={()=>void generateReport()}><FileText size={15}/>{reporting?'Generando PDF…':'Generar informe PDF'}</button>):
+        <Link className="button subtle" to={coursePath('informes',value.courseId,value.studentId)}><FileText size={15}/>Preparar informe</Link>}
       <Link className="button subtle" to={coursePath('recomendaciones',value.courseId,value.studentId)}><Sparkles size={15}/>Propuestas</Link>
     </div>
+    {reportError!==undefined&&<ErrorBox error={reportError}/>}
     {(value.sources.length>0||value.tools.length>0)&&<details className="chat-details" open={sourcesOpen} onToggle={event=>setSourcesOpen(event.currentTarget.open)}><summary>Fuentes y herramientas</summary>
       {value.sources.map((source,i)=><p key={i}>{source.source} · {date(source.updated,true)}{source.partial&&' · Datos incompletos'}</p>)}
       {value.tools.map((t,i)=><div className="tool-row" key={i}><span>{prettyTool(t.name)}</span><Tag tone={t.ok?'green':'red'}>{t.ok?t.evidenceCount+' evidencias':'Sin resultado'}</Tag></div>)}
-      {value.evidence.length>0&&<ul>{value.evidence.map(f=><li key={f.id} id={prefix+f.id} tabIndex={-1}><strong>{f.id}</strong> {f.label} · {evidenceText(f.value)}</li>)}</ul>}
+      {value.evidence.length>0&&<ul>{value.evidence.map(f=><li key={f.id} id={prefix+f.id} tabIndex={-1}><strong>{f.id}</strong> {f.label} · {evidenceText(f.value)}
+        {f.url&&<a className="card-link" href={f.url} target="_blank" rel="noreferrer">Abrir actividad en Moodle</a>}</li>)}</ul>}
     </details>}
     <div className="chart-footer"><button className="button subtle" onClick={async()=>{try{await navigator.clipboard.writeText([value.answer,...value.facts.map(f=>f.label+': '+evidenceText(f.value))].join('\n'));setCopied(true)}catch{setCopied(false)}}}>
       <Clipboard size={15}/>{copied?'Copiado':'Copiar'}</button><button className="button subtle" onClick={()=>exportAnswer(question,value)}><Download size={15}/>Exportar análisis</button></div>
   </div>
+}
+function AnswerChart({chart}: {chart:Answer['charts'][number]}) {
+  const legend=chart.legend??(chart.unit==='estudiantes'?'Estudiantes':'Promedio')
+  const maximum=chart.maximum??(chart.unit==='/ 10'?10:'auto')
+  const horizontal=chart.kind!=='line'&&chart.series.some(p=>p.label.length>17)
+  const height=horizontal?Math.min(440,Math.max(170,chart.series.length*34)):205
+  const formatLabel=(label:string)=>label.length>24?label.slice(0,23)+'…':label
+  return <section className="chat-chart"><h3>{chart.title}</h3><p className="muted">{legend} · {chart.unit}{typeof maximum==='number'?' · escala de 0 a '+maximum:''}</p>
+    <ResponsiveContainer width="100%" height={height}>
+      {chart.kind==='line'?<LineChart data={chart.series}><CartesianGrid strokeDasharray="4 4"/><XAxis dataKey="label" tickFormatter={formatLabel}/><YAxis domain={[0,maximum]}/>
+        <Tooltip/><Line dataKey="value" name={legend} stroke="#ac2626" strokeWidth={2.5} isAnimationActive={false}/></LineChart>:
+      <BarChart data={chart.series} layout={horizontal?'vertical':'horizontal'} margin={{left:0,right:15,top:10,bottom:5}}>
+        <CartesianGrid strokeDasharray="4 4"/>
+        {horizontal?<XAxis type="number" domain={[0,maximum]}/>:<XAxis dataKey="label" tickFormatter={formatLabel}/>}
+        {horizontal?<YAxis type="category" width={140} dataKey="label" tickFormatter={formatLabel}/>:<YAxis domain={[0,maximum]}/>}
+        <Tooltip formatter={value=>[cell(value as Cell),legend]}/><Bar dataKey="value" name={legend} fill="#ac2626" radius={[4,4,0,0]} isAnimationActive={false}/>
+      </BarChart>}</ResponsiveContainer>
+    <details className="chat-details"><summary>Valores del gráfico</summary><Table head={['Categoría',legend]}>
+      {chart.series.map((point,index)=><tr key={index}><td>{point.label}</td><td>{cell(point.value)}</td></tr>)}
+    </Table></details></section>
 }
 export function Assistant() {
   const selection=useCourse(), active=selection.course, user=useUser(), [search,setSearch]=useSearchParams()
   const [term,setTerm]=useState(''),[prompt,setPrompt]=useState(''),[current,setCurrent]=useState<string|null>(null)
   const [student,setStudent]=useState(search.get('estudiante')||''),[writing,setWriting]=useState(false)
   const [error,setError]=useState<unknown>(),[sent,setSent]=useState(''),[dialog,setDialog]=useState<'rename'|'remove'|null>(null),[historyOpen,setHistoryOpen]=useState(false)
+  const [phase,setPhase]=useState(''),[partial,setPartial]=useState('')
   const control=useRef<AbortController|null>(null), end=useRef<HTMLDivElement>(null)
   const chats=useApi<Chat[]>('/agente/conversaciones'+params({q:term})),health=useApi<AgentHealth>('/agente/estado',13000)
   const history=useApi<{conversation:Chat;messages:Message[]}>(current?'/agente/conversaciones/'+current:undefined)
@@ -91,7 +124,7 @@ export function Assistant() {
   const messages=history.data?.messages??[]
   useEffect(()=>{if(writing||messages.length>0)end.current?.scrollIntoView({block:'nearest'})},[writing,messages.length])
   useEffect(()=>()=>control.current?.abort(),[])
-  function reset() {control.current?.abort();control.current=null;setWriting(false);setCurrent(null);setError(undefined);setSent('');setPrompt('');setDialog(null)}
+  function reset() {control.current?.abort();control.current=null;setWriting(false);setCurrent(null);setError(undefined);setSent('');setPrompt('');setDialog(null);setPhase('');setPartial('')}
   function useChat(c:Chat) {
     reset();setStudent(c.studentId?String(c.studentId):'')
     setSearch(p=>{const a=new URLSearchParams(p);a.set('curso',String(c.courseId));if(c.studentId)a.set('estudiante',String(c.studentId));else a.delete('estudiante');return a})
@@ -99,13 +132,17 @@ export function Assistant() {
   }
   async function send(text:string) {
     text=text.trim()
-    if(!text||!active||writing||!health.data?.available)return
+    if(!text||!active||writing)return
     const abort=new AbortController();control.current=abort
-    setPrompt('');setWriting(true);setError(undefined);setSent(text)
+    setPrompt('');setWriting(true);setError(undefined);setSent(text);setPartial('');setPhase('Consultando el contexto académico.')
     try {
-      const out=await write<{conversationId:string;response:Answer}>('/agente/consultas','POST',{
+      const out=await streamAnswer<{conversationId:string;response:Answer}>({
         question:text,courseId:active.id,studentId:student?Number(student):null,conversationId:current
-      },abort.signal)
+      },abort.signal,(kind,fragment)=>{
+        if(control.current!==abort)return
+        if(kind==='phase')setPhase(fragment)
+        else setPartial(previous=>previous+fragment)
+      })
       if(control.current!==abort)return
       setCurrent(out.conversationId)
       if(current)await history.refetch()
@@ -116,7 +153,7 @@ export function Assistant() {
         setPrompt(text)
       }
     }
-    finally{if(control.current===abort){setWriting(false);setSent('');control.current=null}}
+    finally{if(control.current===abort){setWriting(false);setSent('');setPhase('');setPartial('');control.current=null}}
   }
   async function change(title?:string) {
     if(!current)return
@@ -146,14 +183,16 @@ export function Assistant() {
       {!active&&!selection.list.isPending?<Empty title="Selecciona un curso" message="Los cursos asignados se habilitan para el asistente."/>:!messages.length&&!writing&&!current?
         <div className="chat-intro"><span className="chat-emblem"><Sparkles size={36} strokeWidth={1.6}/></span>
           <h2>¿Qué quieres explorar hoy?</h2><p>{selected?'Consulta el seguimiento de '+selected.name+'.':'Consulta datos de '+(active?.name||'tu curso')+' con evidencia verificable.'}</p>
-          <div className="suggestions">{suggestions.map(({icon:Icon,title,question})=><button disabled={!active||writing} onClick={()=>{setPrompt(question);if(health.data?.available)void send(question)}} key={title}>
+          <div className="suggestions">{suggestions.map(({icon:Icon,title,question})=><button disabled={!active||writing} onClick={()=>void send(question)} key={title}>
             <span><Icon size={18}/></span><strong>{title}</strong><small>{question}</small></button>)}</div>
         </div>:<>
         {history.isFetching&&messages.length===0&&!writing&&<Loading/>}
         {history.isError&&current&&<ErrorBox error={history.error}/>}
         {messages.map(m=><article className="chat-exchange" key={m.id}><div className="chat-user"><div>{m.question}</div><Avatar name={user.name}/></div>
           <AnswerCard question={m.question} value={m.response}/></article>)}
-        {writing&&<article className="chat-exchange"><div className="chat-user"><div>{sent}</div><Avatar name={user.name}/></div><div className="thinking"><Busy>Consultando herramientas y verificando evidencia…</Busy></div></article>}
+        {writing&&<article className="chat-exchange"><div className="chat-user"><div>{sent}</div><Avatar name={user.name}/></div>
+          {partial&&<div className="answer-body"><p className="answer-main">{partial}</p></div>}
+          <div className="thinking" role="status"><Busy>{phase}</Busy></div></article>}
       </>}
       <div ref={end}/></div>
       <div className="composer">
@@ -163,7 +202,7 @@ export function Assistant() {
           <textarea aria-label="Pregunta para UTAIA Assistant" placeholder="Pregunta sobre tu curso…" rows={2} maxLength={1000} value={prompt}
             onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send(prompt)}}}/>
           {writing?<button type="button" className="button primary" aria-label="Cancelar consulta" onClick={()=>control.current?.abort()}><Square size={17}/></button>:
-            <button className="button primary" aria-label="Enviar pregunta" disabled={!prompt.trim()||!active||!health.data?.available}><ArrowUp size={21}/></button>}
+            <button className="button primary" aria-label="Enviar pregunta" disabled={!prompt.trim()||!active}><ArrowUp size={21}/></button>}
         </form><small>Enter para enviar · Mayús + Enter para una nueva línea</small>
       </div>
     </section></div>

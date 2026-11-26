@@ -9,7 +9,8 @@ public sealed record EvaluationComponent(string Code, string Name, int MoodleId,
 public sealed record EvaluationPart(int Number, string Name, int MoodleId, decimal? Max, EvaluationComponent[] Components);
 public sealed record GradebookItem(string Key, int Id, decimal? Weight);
 public sealed record EvaluationGrade(int Id, string Name, int MoodleId, decimal? Grade, decimal? Max, decimal? Points,
-    decimal? Contribution, decimal? Weight, string State, DateTime? Due, string? MoodleLink);
+    decimal? Contribution, decimal? Weight, string State, DateTime? Due, string? MoodleLink,
+    decimal? FinalPoints, decimal? FinalWeightPercent, decimal? WeightPercent);
 public sealed record ComponentScore(string Code, string Name, int MoodleId, decimal? Max, decimal? Score,
     decimal Subtotal, int Graded, int Expected, EvaluationGrade[] Items);
 public sealed record PartialScore(int Number, string Name, int MoodleId, decimal? Max, decimal? Score,
@@ -74,7 +75,9 @@ public static class Evaluation
                         Analytics.ActivityState(record);
                     return new EvaluationGrade(activity.Id, activity.Name, x.Item.MoodleId, record?.Grade, activity.Max,
                         points, contribution, component.Max is > 0 ? contribution / component.Max : null,
-                        state, activity.Due, Analytics.ActivityLink(data.Course, activity));
+                        state, activity.Due, Analytics.ActivityLink(data.Course, activity),
+                        points / 2, part.Max is > 0 ? contribution / part.Max * 50 : null,
+                        component.Max is > 0 ? contribution / component.Max * 100 : null);
                 }).ToArray();
                 var expected = grades.Where(x => x.Contribution != 0).ToArray();
                 var subtotal = expected.Sum(x => x.Points ?? 0);

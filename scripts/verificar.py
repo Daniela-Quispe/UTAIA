@@ -21,6 +21,8 @@ parser.add_argument("--puerto-ollama", type=int, default=11434)
 parser.add_argument("--datos", type=Path)
 parser.add_argument("--solo", help="Ejecuta los códigos indicados, separados por coma, y conserva la evidencia previa.")
 parser.add_argument("--salida", type=Path, help="Escribe la evidencia en un archivo separado.")
+parser.add_argument("--evidencia-agente-dir", type=Path, help="Escribe las respuestas del agente en un directorio separado.")
+parser.add_argument("--traza-agente", type=Path, help="Archivo de destinos de red de esta ejecución.")
 parser.add_argument("--php", type=Path, help="Ejecutable de PHP del laboratorio.")
 parser.add_argument("--moodle-root", type=Path, help="Distribución Moodle de laboratorio.")
 args = parser.parse_args()
@@ -192,19 +194,24 @@ def ai_unknown():
     store_answer("incertidumbre", output)
 
 def private_network():
-    probe=ROOT/".runtime"/"agent-network.jsonl"
+    probe=args.traza_agente or ROOT/".runtime"/"agent-network.jsonl"
     require(probe.exists(), "Habilita la captura de destinos del cliente HTTP del agente.")
     rows=[json.loads(line) for line in probe.read_text(encoding="utf-8").splitlines() if line]
     require(all(r["host"] in {"127.0.0.1","localhost","::1"} for r in rows), "Destino fuera de loopback.")
     require(any(r["port"]==args.puerto_ollama and r["method"]=="POST" for r in rows), "No se observó una inferencia real.")
     require(any(r["port"]==urlsplit(args.url).port and r["method"]=="GET" for r in rows), "No se observó una consulta a la API de herramientas.")
-    (ROOT/"docs/evidencias/destinos-agente.json").write_text(json.dumps(rows, indent=2),encoding="utf-8")
+    (agent_evidence_dir()/"destinos-agente.json").write_text(json.dumps(rows, indent=2),encoding="utf-8")
     return f"{len(rows)} solicitudes de la aplicación dirigidas a loopback"
 
 
+def agent_evidence_dir():
+    evidence=args.evidencia_agente_dir or ROOT/"docs"/"evidencias"
+    evidence.mkdir(parents=True,exist_ok=True)
+    return evidence
+
+
 def store_answer(key, payload):
-    evidence = ROOT/"docs"/"evidencias"
-    (evidence/f"agente-{key}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    (agent_evidence_dir()/f"agente-{key}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def audit_types():

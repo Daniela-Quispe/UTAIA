@@ -1,5 +1,17 @@
 # UTAIA Assistant
 
+## Resolución, contexto y transmisión
+
+Las consultas de clasificación, desglose individual, explicación del cálculo, comparación de parciales, seguimiento, recomendaciones e informes pasan por un resolutor académico. El contexto de un seguimiento conserva curso, identificadores de estudiantes, parcial y componente. El servicio recupera los datos de nuevo en cada consulta. Esto permite usar la calificación que acaba de sincronizarse.
+
+- **GET /api/cursos/{id}/evaluacion/evidencias** prepara las calificaciones, escalas, pesos, aportes, estados, posiciones, diferencias, alertas y proyecciones del ámbito autorizado. La API valida al docente y las matrículas antes de devolver evidencias.
+- La respuesta presenta primero los resultados del ámbito consultado. Los valores se obtienen del backend. Cada fila de una calificación identifica el parcial, el componente, la escala Moodle, el peso y la contribución. Un cero confirmado conserva su valor.
+- El generador de recomendaciones usa alertas y actividades del mismo estudiante. Qwen3 prioriza entre evidencias válidas. El sistema verifica que cada elección pertenezca a ese estudiante y formula la acción con esas evidencias. Cuando el modelo está ocupado, se conserva la primera evidencia priorizada por el backend.
+- **POST /api/agente/consultas/flujo** transmite eventos NDJSON de progreso, texto verificado y resultado final. Los fragmentos estructurados de Ollama se validan antes de mostrarse como afirmaciones. La conversación guarda el mensaje final únicamente al completar el flujo. El botón de cancelación cierra la solicitud.
+- Las consultas abiertas conservan el planificador de LangGraph y sus herramientas autorizadas. Las lecturas independientes se pueden ejecutar en paralelo y una misma ruta con los mismos parámetros se consulta una sola vez por turno.
+
+Para ejecutar la verificación en la interfaz de laboratorio, inicia Moodle y UTAIA y ejecuta **node scripts/verificar-asistente-ui.cjs** desde la raíz del proyecto. La prueba usa las cuentas de laboratorio guardadas en .runtime, comprueba contenido y restaura la nota ficticia que modifica.
+
 El servicio FastAPI coordina LangGraph y Qwen3 4B Instruct en Ollama. La primera llamada estructurada selecciona herramientas según la pregunta. Las herramientas son operaciones HTTP de lectura y conservan el JWT del docente. El grafo reúne resultados con fecha y contexto, y solicita al modelo una respuesta estructurada en español. La aplicación permite navegar a las fuentes y conserva la conversación por propietario.
 
 | Herramienta | Datos que consulta |
