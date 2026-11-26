@@ -107,7 +107,7 @@ public static class WorkflowEndpoints
                         var e=group.Evidence.First(x=>x.Id==r.Evidence[0]);
                         var refs=r.Evidence.Concat(r.Intervention!.Resources).ToHashSet();
                         return new Recommendation {CourseId=id,Activity=r.Activity,Action=r.Exercise,Objective=r.Objective,
-                            Origin="Qwen3 · "+group.Model,Key=$"pedagogica:{Guid.NewGuid():N}",
+                            Origin=group.ModelApplied?"Qwen3 · "+group.Model:"Verificación de registros",Key=$"pedagogica:{Guid.NewGuid():N}",
                             Evidence=Json.Write(new {activity=e.Activity,indicator="Promedio de la actividad",value=e.Grade,unit="puntos / 10",
                                 date=e.Date??group.Source.Synced,source=group.Source.Source,graded=e.Records,pedagogy=r,
                                 references=group.Evidence.Where(x=>refs.Contains(x.Id)),limitation=group.Text.Limitation})};

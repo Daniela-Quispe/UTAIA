@@ -24,7 +24,7 @@ public sealed record StudyEvidenceItem(string Id,string Activity,string Observat
     decimal? MissedPoints=null, bool Late=false,DateTime? Due=null,DateTime? SubmittedAt=null,string? Priority=null,
     string? PriorityReason=null,int Rank=0,string[]? Related=null,int? Affected=null,int? Records=null,int? Population=null);
 public sealed record StudyIntervention(string Title,string Context,string Problem,string Why,string Strategy,string[] StudentSteps,
-    string Teacher,string? ResourceSuggestion,int Minutes,string Expected,string Priority,string PriorityReason,string[] Resources);
+    string Teacher,string? ResourceSuggestion,int Minutes,string Expected,string Priority,string PriorityReason,string[] Resources,bool CoverageOnly=false);
 public sealed record StudyExercise(string Activity,string Action,string Exercise,string Objective,string Indicator,string[] Evidence,
     StudyIntervention? Intervention=null);
 public sealed record StudySession(string Topic,string Instructions,string Product,string Teacher,string[] Resources,string? ResourceSuggestion);
@@ -264,8 +264,9 @@ public static class StudyValidation
     public static void Generated(StudyProposal proposal)
     {
         proposal.Options.Validated();
-        if(!proposal.ModelApplied||proposal.Generation!="qwen3"||string.IsNullOrWhiteSpace(proposal.Model)
-            || proposal.Evidence.Length is <1 or >30 || proposal.Evidence.Select(e=>e.Id).Distinct().Count()!=proposal.Evidence.Length
+        var validOrigin=proposal.Generation=="qwen3"&&proposal.ModelApplied&&!string.IsNullOrWhiteSpace(proposal.Model)||
+            proposal.Generation=="coverage"&&!proposal.ModelApplied&&proposal.Text.Recommendations.All(r=>r.Intervention?.CoverageOnly==true);
+        if(!validOrigin||proposal.Evidence.Length is <1 or >30 || proposal.Evidence.Select(e=>e.Id).Distinct().Count()!=proposal.Evidence.Length
             || proposal.Evidence.Any(e=>e.Id.Length is <1 or >30))
             throw new ApiError(422,"La propuesta carece de origen o evidencias válidas.");
         Text(proposal.Text,proposal.Options,proposal.Evidence,true);

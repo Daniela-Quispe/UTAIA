@@ -11,6 +11,7 @@ const origin = 'http://127.0.0.1:5189'
 const local = name => path.join(root, '.runtime', name)
 const output = local('pedagogia-ui')
 const resume = process.argv.includes('--continuar')
+const onlyAriel = process.argv.includes('--solo-ariel')
 fs.mkdirSync(output, {recursive:true})
 
 async function api(page, route) {
@@ -74,6 +75,10 @@ function grounding(result, profile, source, days) {
     assert.equal(detail.priority,refs.get(r.evidence[0]).priority??'Baja')
     assert.doesNotMatch(JSON.stringify(r),phrases)
     if(refs.get(r.evidence[0]).normalized===0)assert.match(detail.problem,/0,00\/10/)
+    if(/^Examen \d+$/.test(r.activity)&&!refs.get(r.evidence[0]).rubric&&!refs.get(r.evidence[0]).feedback){
+      assert.ok(detail.coverageOnly)
+      assert.match(detail.studentSteps[1],/Solicita al docente/)
+    }
   }
   assert.equal(text.schedule.length,days)
   for(const [i,day] of text.schedule.entries()){
@@ -112,7 +117,8 @@ async function renderPdf(page, dialog, file, rec, days, reuse=false) {
 async function main(){
   const browser=await chromium.launch()
   const records=path.join(output,'resultados.json')
-  const result={students:[]}
+  const previous=fs.existsSync(records)?JSON.parse(fs.readFileSync(records,'utf8')):null
+  const result=onlyAriel?{...previous,students:previous.students.filter(s=>s.student!=='Ariel Soto')}:{students:[]}
   const save=()=>fs.writeFileSync(records,JSON.stringify(result,null,2)+'\n')
   try {
     const context=await browser.newContext({viewport:{width:1400,height:960},acceptDownloads:true})
@@ -126,9 +132,8 @@ async function main(){
     const course=(await api(page,'/cursos?size=100')).items.find(c=>c.code==='LAB-AGIL')
     const prefix='/cursos/'+course.id
     if(process.argv.includes('--sin-sincronizar')){
-      const prior=fs.existsSync(records)?JSON.parse(fs.readFileSync(records,'utf8')):null
-      assert.equal(prior?.synchronization.status,'Exitosa')
-      result.synchronization=prior.synchronization
+      assert.equal(previous?.synchronization.status,'Exitosa')
+      result.synchronization=previous.synchronization
     }else{
       const syncRun=await sync(page,course.id)
       result.synchronization={status:syncRun.status,grades:syncRun.grades}
@@ -138,6 +143,7 @@ async function main(){
     const names=['Ana Luna','Sofía Naranjo','Ariel Soto']
     const dialog=page.getByRole('dialog')
     for(const [i,name] of names.entries()){
+      if(onlyAriel&&i!==2)continue
       const days=[7,14,28][i]
       const student=roster.find(s=>s.name===name)
       const profile=await api(page,prefix+'/estudiantes/'+student.id+'/seguimiento')
@@ -235,6 +241,11 @@ async function main(){
       console.log('APROBADO '+name+' · '+days+' días · '+rec.intervention.title)
     }
     assert.equal(new Set(result.students.map(s=>s.priorities.map(r=>r.steps[0]).join(' | '))).size,3)
+    if(onlyAriel){
+      assert.deepEqual(errors,[])
+      assert.ok(result.group.count>0&&result.delivery.attempts===1)
+      return
+    }
     await page.goto(origin+'/recomendaciones?curso='+course.id)
     const group=await submit(page,'/generar?pedagogica=true',()=>page.getByRole('button',{name:'Generar recomendaciones grupales'}).click())
     assert.ok(group.count>0)

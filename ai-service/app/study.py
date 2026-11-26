@@ -193,8 +193,16 @@ def targets(profile):
     return profile["focus"] or profile["strengths"][:1] or [profile["reference"]]
 
 
+def has_academic_content(item):
+    return bool(topic(item) or description(item) or item.get("rubric") or item.get("feedback"))
+
+
+def contextual_targets(profile):
+    return [item for item in targets(profile) if has_academic_content(item)]
+
+
 def model_input(course, profile, options):
-    focus = targets(profile)
+    focus = contextual_targets(profile)
     resources = profile.get("resources", [])
     fields = ("id", "activity", "part", "component", "status", "late", "normalized", "points", "contribution",
               "priority", "priorityReason")
@@ -220,7 +228,7 @@ def model_input(course, profile, options):
 def validate(profile, raw):
     data = json.loads(raw)
     results = data.get("recomendaciones") if isinstance(data, dict) else None
-    focus = targets(profile)
+    focus = contextual_targets(profile)
     if not isinstance(results, list) or len(results) != len(focus):
         raise ValueError("Devuelve una recomendación completa por cada id de foco.")
     prior = []
@@ -347,12 +355,40 @@ def limitations(focus, source):
     return " ".join(lines) or None
 
 
+def verify_coverage(item):
+    name=item["activity"]
+    if item["id"].startswith("S"):
+        return {"titulo":"Confirmar los registros antes de elegir un refuerzo",
+                "objetivo":"Identificar una actividad con consigna y resultado disponibles para revisar.",
+                "estrategia":"Contrasta el registro de Moodle con el docente y elige una actividad verificable.",
+                "pasos":["Anota una actividad o entrega que no logres identificar en tu perfil.",
+                         "Comparte con el docente la actividad y su estado para confirmar el registro.",
+                         "Anota qué documento o entrega ayudará a precisar el siguiente paso."],
+                "docente":"Contrasta el registro con Moodle y devuelve el nombre de una actividad que pueda revisarse.",
+                "entregable":"Registro acordado y pregunta pendiente de seguimiento.",
+                "indicador":"El registro incluye una actividad identificada y la fuente con la que se verificó.",
+                "material":"Una hoja con dos columnas para separar el registro visible del dato que falta."}
+    return {"titulo":f"Confirmar qué se evaluó en «{name}»",
+            "objetivo":f"Identificar un objetivo de «{name}» respaldado por su consigna o por el docente.",
+            "estrategia":"Completa la información de la evaluación antes de elegir un ejercicio de contenido.",
+            "pasos":[f"Abre «{name}» y anota qué consigna, temario o pregunta revisada aparece disponible.",
+                     f"Solicita al docente la consigna de «{name}» o una pregunta representativa con su criterio de evaluación.",
+                     "Tras recibir la respuesta, copia el objetivo confirmado y propone un ejercicio breve que permita comprobarlo."],
+            "docente":f"Confirma un objetivo de «{name}» y facilita una pregunta o consigna que permita practicarlo.",
+            "entregable":"Ficha con la fuente consultada, un objetivo confirmado y la propuesta de práctica posterior.",
+            "indicador":"La ficha cita una fuente y relaciona el ejercicio propuesto con un objetivo confirmado.",
+            "material":"Ficha de verificación con espacio para la fuente, el objetivo y la pregunta pendiente."}
+
+
 def document(course, profile, options, source, authored, model_name):
     focus=targets(profile)
+    content_by_id={r["id"]:r for r in authored}
     by_id={x["id"]:x for x in [*profile.get("activities",[]),*profile["alerts"],*focus]}
     evidence={profile["reference"]["id"]:profile["reference"]}
     recommendations=[]
-    for item, content in zip(focus,authored):
+    for item in focus:
+        coverage_only=not has_academic_content(item)
+        content=verify_coverage(item) if coverage_only else content_by_id[item["id"]]
         resources=[r for r in profile.get("resources",[]) if item["id"] in (r.get("related") or [])][:2]
         related=[by_id[i] for i in (item.get("related") or []) if i in by_id][:3]
         refs=[item["id"],profile["reference"]["id"],*[e["id"] for e in related]]
@@ -364,7 +400,7 @@ def document(course, profile, options, source, authored, model_name):
             "resourceSuggestion":suggestion,"minutes":options["minutes"],"expected":content["entregable"],
             "priority":item.get("priority") or "Baja","priorityReason":item.get("priorityReason") or
                 "Hace falta verificar la cobertura del registro antes de jerarquizar una intervención.",
-            "resources":[r["id"] for r in resources]}
+            "resources":[r["id"] for r in resources],"coverageOnly":coverage_only}
         recommendations.append({"activity":item["activity"],"action":content["titulo"],"exercise":content["estrategia"],
             "objective":content["objetivo"],"indicator":content["indicador"],"evidence":refs,"intervention":intervention})
     evidence.update((e["id"],e) for e in profile["strengths"])
@@ -379,7 +415,8 @@ def document(course, profile, options, source, authored, model_name):
         "topics":list(dict.fromkeys(t for e in focus if (t:=topic(e)))), "objectives":[r["objective"] for r in recommendations],
         "strategies":[],"outcomes":[],"followUp":[],"recommendations":recommendations,
         "schedule":schedule(recommendations,options),"limitation":limitations(focus,source)},
-        "evidence":list(evidence.values()),"source":source,"modelApplied":True,"generation":"qwen3","model":model_name}
+        "evidence":list(evidence.values()),"source":source,"modelApplied":bool(authored),
+        "generation":"qwen3" if authored else "coverage","model":model_name if authored else None}
 
 
 def schedule(recommendations,options):
@@ -388,7 +425,7 @@ def schedule(recommendations,options):
     days=options["days"]
     phase_names=("Delimitar", "Aplicar", "Verificar y transferir")
     variations=(
-        ("Elige un caso pequeño para el primer intento.", "Usa el caso revisado en la sesión previa.", "Trabaja con el mismo caso y conserva las dos versiones."),
+        ("Elige un caso pequeño para el primer intento.", "Retoma el caso de la sesión anterior de este tema.", "Trabaja con el mismo caso y conserva las dos versiones."),
         ("Extrae del primer intento una decisión que debas verificar.", "Usa un caso con una condición distinta. Anota cuál cambió.", "Compara el caso inicial y la variante. Justifica cuándo funciona el procedimiento."),
         ("Selecciona una duda pendiente y compruébala con un caso nuevo.", "Incorpora una corrección del docente si ya la recibiste. En su ausencia, formula una pregunta concreta.", "Haz una revisión cruzada de ambos casos con el criterio de evaluación."),
         ("Escoge el caso que todavía requiera más comprobación.", "Repite el procedimiento sin consultar el primer intento y registra las diferencias.", "Entrega ambas versiones con una justificación breve y una pregunta de cierre."),
@@ -418,6 +455,10 @@ def schedule(recommendations,options):
             stage=2
         if run>=3 and week:
             instructions+=" Usa las versiones de esta semana y conserva el resultado anterior como referencia."
+        if info.get("coverageOnly"):
+            instructions=("Actualiza la ficha con la respuesta del docente. Si sigue pendiente, conserva la pregunta abierta."
+                          if week or stage else "Conserva el enlace o identifica el registro consultado.")
+            phase,product="Verificar cobertura","Ficha de verificación"
         session={"topic":f"{phase} · {rec['activity']}",
             "instructions":f"{steps[stage]} {instructions}",
             "product":f"{product} · {info['expected']}",

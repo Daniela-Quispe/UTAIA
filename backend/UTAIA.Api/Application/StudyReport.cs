@@ -37,6 +37,7 @@ public static class StudyReport
                 $"{n+1}. {step} ({i.Minutes/3+(n<i.Minutes%3?1:0)} min)").ToArray();
             sections.Add(new($"refuerzo-{index}",i.Title,
                 [$"{r.Activity} · Prioridad {i.Priority.ToLowerInvariant()} · {i.Minutes} min estimados",
+                ..(i.CoverageOnly?new[]{"Verificación de cobertura. El tema debe confirmarse antes de practicar."}:Array.Empty<string>()),
                 $"Contexto académico. {i.Context}",$"Problema identificado. {i.Problem}",$"Por qué se recomienda. {i.Why}",
                 $"Justificación de la prioridad. {i.PriorityReason}",$"En qué consiste. {i.Strategy}",$"Objetivo de aprendizaje. {r.Objective}",
                 "Acciones del estudiante",..steps,$"Acompañamiento docente. {i.Teacher}",
@@ -72,6 +73,8 @@ public static class StudyReport
         if(plan.Kind=="plan")indicators.Add(new("Duración",proposal.Options.Days+" días",proposal.Options.Minutes+" min por día previstos"));
         if(proposal.Generation is "qwen3" or "qwen3-edited")
             indicators.Add(new("Generación pedagógica",proposal.Model??"Qwen3",proposal.Generation=="qwen3-edited"?"Con edición docente":"Contenido validado"));
+        if(proposal.Generation=="coverage")
+            indicators.Add(new("Origen","Verificación de registros","Información académica insuficiente para proponer una práctica"));
         var edition=new ReportEdition(plan.Kind=="plan"?"plan-estudio":"refuerzo",null,indicators.ToArray(),sections.Where(s=>s.Table!=null||s.Notes.Length>0).ToArray(),false);
         var payload=new ReportPayload(doc.Course,doc.Period,doc.Student,plan.Created,proposal.Source,null,[],[],[],[],doc.Teacher,Edition:edition);
         return new Report {Id=plan.Id,CourseId=plan.CourseId,StudentId=plan.StudentId,

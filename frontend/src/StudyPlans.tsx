@@ -216,6 +216,7 @@ export function PedagogicalCard({item:r,evidence,expanded=false}:{item:StudyExer
   return <details className="study-detail study-intervention" open={expanded}>
     <summary><span>{detail.title}<small>{r.activity}{grade&&' · '+grade}</small></span>
       <Tag tone={detail.priority==='Alta'?'red':detail.priority==='Media'?'gold':'gray'}>{detail.priority}</Tag></summary>
+    {detail.coverageOnly&&<p className="muted">Verificación de cobertura · El docente confirma el tema antes de proponer la práctica.</p>}
     <div className="study-intervention-grid">
       <div><h4>Contexto académico</h4><p>{detail.context}</p></div>
       <div><h4>Problema identificado</h4><p>{detail.problem}</p></div>
@@ -239,7 +240,7 @@ function PlanPreview({item}: {item:StudyDetail}) {
   const weeks=Array.from({length:Math.ceil(text.schedule.length/7)},(_,i)=>text.schedule.slice(i*7,i*7+7))
   return <div className="study-preview">
     <div className="study-generation"><Tag tone={generation?'green':'gray'}>{generation==='qwen3-edited'?'Qwen3 · edición docente':
-      generation==='qwen3'?'Contenido generado con Qwen3':'Formato de generación histórico'}</Tag>
+      generation==='qwen3'?'Contenido generado con Qwen3':generation==='coverage'?'Verificación de registros':'Formato de generación histórico'}</Tag>
       {model&&<span className="muted">{model}</span>}</div>
     <section><h3>Diagnóstico académico</h3><p>{text.diagnosis}</p>{text.limitation&&<Feedback>{text.limitation}</Feedback>}</section>
     <div className="study-copy">{sections.map(([key,label])=>text[key].length>0&&<section key={key}>

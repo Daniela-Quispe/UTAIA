@@ -133,7 +133,8 @@ public sealed class StudyPlanner(AcademicDb db,IdentityDb identity,Access access
         Check(plan,revision);
         await ActiveStudent(plan.CourseId,plan.StudentId,ct);
         var doc=Document(plan);
-        var updated=StudyValidation.Text(text,doc.Proposal.Options,doc.Proposal.Evidence,doc.Proposal.Generation is "qwen3" or "qwen3-edited");
+        var updated=StudyValidation.Text(text,doc.Proposal.Options,doc.Proposal.Evidence,
+            doc.Proposal.Generation is "qwen3" or "qwen3-edited" or "coverage");
         var proposal=doc.Proposal with {Text=updated,Generation=doc.Proposal.Generation=="qwen3"?"qwen3-edited":doc.Proposal.Generation};
         var row=Add(plan.TeacherId,plan.CourseId,plan.StudentId,doc with {Proposal=proposal},plan);
         await db.SaveChangesAsync(ct);

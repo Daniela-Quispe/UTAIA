@@ -45,7 +45,7 @@ export interface StudyEvidence { id:string; activity:string; observation:string;
   feedback?:string; rubric?:string; points?:number; contribution?:number; due?:string; submittedAt?:string; late?:boolean }
 export interface StudyIntervention { title:string; context:string; problem:string; why:string; strategy:string; studentSteps:string[];
   teacher:string; resources:string[]; resourceSuggestion?:string; minutes:number; expected:string;
-  priority:'Alta'|'Media'|'Baja'; priorityReason:string }
+  priority:'Alta'|'Media'|'Baja'; priorityReason:string; coverageOnly?:boolean }
 export interface StudyExercise { activity:string; action:string; exercise:string; objective:string; indicator:string; evidence:string[];
   intervention?:StudyIntervention }
 export interface StudySession { topic:string; instructions:string; product:string; teacher:string; resources:string[]; resourceSuggestion?:string }

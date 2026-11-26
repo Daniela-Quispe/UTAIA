@@ -845,7 +845,8 @@ async def study_response(req, authorization, target, emit):
         limitation = " ".join(filter(None,[*(d["text"]["limitation"] for d in drafts),
                       *(f"{p['name']}. {f['message']}" for f in failures for p in profiles if f["studentId"]==p["id"])])) or None
     elif groups:
-        answer="Qwen3 preparó intervenciones de refuerzo para el curso."
+        answer=("Qwen3 preparó intervenciones de refuerzo para el curso." if groups[0]["modelApplied"] else
+                "Preparé una verificación de cobertura para las actividades del curso.")
         limitation=groups[0]["text"]["limitation"]
     elif failures:
         answer=failures[0]["message"]
@@ -860,11 +861,12 @@ async def study_response(req, authorization, target, emit):
     if emit:
         await emit("delta",answer)
     ids=[p["id"] for p in profiles if p["id"]>0]
+    used_model=any(d["modelApplied"] for d in [*drafts,*groups])
     return {"answer":answer,"facts":evidence[:5],"inferences":[],"recommendations":recommendations,"uncertainty":limitation,
         "evidence":evidence,"tables":rows,"charts":[],"tools":[{"name":"consultar_evidencias_del_plan","ok":True,
         "durationMs":round((time.monotonic()-stamp)*1000),"evidenceCount":len(evidence)}],
         "sources":[{"source":source.get("source","UTAIA"),"updated":source.get("synced"),"partial":source.get("partial",False)}],
-        "model":MODEL if drafts or groups else "Sin propuesta de IA","modelApplied":bool(drafts or groups),
+        "model":MODEL if used_model else "Verificación de registros" if drafts or groups else "Sin propuesta de IA","modelApplied":used_model,
         "courseId":req.courseId,"studentId":ids[0] if len(ids)==1 else None,
         "studyProposals":drafts,"studyGroup":groups,"studyFailures":failures,"studyRevision":target.revision,
         "academic":{"courseId":req.courseId,"studentIds":ids,"intent":"study_"+options["kind"],
@@ -874,6 +876,8 @@ async def study_response(req, authorization, target, emit):
 
 
 async def study_content(study, course, profile, options, emit):
+    if not study.contextual_targets(profile):
+        return [],None
     if not re.fullmatch(r"(?:[a-z0-9._-]+/)*qwen3(?:[-.:][a-z0-9._:-]+)?",MODEL.lower()):
         return None,"Qwen3 no está configurado en el servicio local. Vuelve a generar cuando esté disponible."
     if LIMIT.locked():

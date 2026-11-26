@@ -102,14 +102,27 @@ def test_different_evidence_yields_different_exercises_and_correct_day_count():
     assert a["modelApplied"] and a["generation"]=="qwen3"
 
 
+@pytest.mark.parametrize("days", [7,14,21,28])
+def test_all_week_lengths_preserve_dedication_and_include_a_deliverable(days):
+    p=profile(5,"Historias de usuario")
+    options={"kind":"plan","days":days,"minutes":25}
+    doc=document({"name":"Curso","period":"Período"},p,options,{"source":"Moodle"},[authored("A5")],"qwen3")
+    days_out=doc["text"]["schedule"]
+    assert [d["day"] for d in days_out]==list(range(1,days+1))
+    assert all(d["minutes"]==25 and d["session"]["product"] and d["check"] for d in days_out)
+
+
 def test_generic_title_uses_explicit_moodle_topic_or_discloses_missing_detail():
     assert topic(evidence("A1","Examen 1","Actividad ficticia")) is None
     assert topic(evidence("A1","Examen 1","Tema: Mockups y accesibilidad. Consigna.")) == "Mockups y accesibilidad"
     plan=intent(Request(courseId=2,studentId=1,question="Genera un plan de estudio.")).options
     p=profile(1,"Examen 1")
-    draft=document({"name":"Curso","period":"Período"},p,plan,{"source":"Moodle"},[authored("A1")],"qwen3")
+    draft=document({"name":"Curso","period":"Período"},p,plan,{"source":"Moodle"},[],"qwen3")
     assert "Moodle no proporcionó consigna detallada, retroalimentación, rúbrica" in draft["text"]["limitation"]
     assert draft["text"]["topics"]==[]
+    rec=draft["text"]["recommendations"][0]["intervention"]
+    assert not draft["modelApplied"] and draft["generation"]=="coverage"
+    assert rec["coverageOnly"] and "Solicita al docente" in rec["studentSteps"][1]
 
 
 def test_generation_retries_invalid_content_and_never_substitutes_templates(monkeypatch):
