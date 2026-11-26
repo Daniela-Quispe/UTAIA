@@ -11,6 +11,7 @@ const secret=file=>fs.readFileSync(path.join(root,'.runtime',file),'utf8').trim(
 const records=[]
 const extended=process.argv.includes('--ampliada')
 const cancelOnly=process.argv.includes('--cancelar')
+const scaleTen=process.argv.includes('--escala10')
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const exact=(n)=>Number(n).toFixed(2).replace('.',',')
 const near=(a,b,t=.012)=>assert.ok(typeof a==='number'&&Math.abs(a-b)<=t,String(a)+' != '+b)
@@ -31,6 +32,57 @@ async function teacher(app){
   await app.getByLabel('Correo electrónico').fill('docente-lab@utaia.demo')
   await app.getByLabel('Contraseña').fill(secret('utaia-teacher.secret'))
   await Promise.all([app.waitForURL('**/cursos'),app.getByRole('button',{name:'Ingresar',exact:true}).click()])
+}
+async function sync(page,courseId){
+  const prefix='/cursos/'+courseId
+  const posted=page.waitForResponse(r=>r.url().endsWith(prefix+'/sincronizar')&&r.request().method()==='POST')
+  await page.getByRole('button',{name:'Sincronizar con Moodle',exact:true}).click()
+  const ack=await posted
+  assert.equal(ack.status(),202)
+  const run=await ack.json()
+  for(let i=0;i<105;i++){
+    const current=await get(page,prefix+'/sincronizaciones/'+run.id)
+    if(current.finished){
+      assert.equal(current.status,'Exitosa',JSON.stringify(current.errors))
+      await page.getByRole('button',{name:'Sincronizar con Moodle',exact:true}).waitFor()
+      return current
+    }
+    await pause(650)
+  }
+  throw new Error('La sincronización no terminó.')
+}
+
+async function verifyScaledCourses(app,courses){
+  const remote=await rest('core_course_get_courses')
+  const evidence=[]
+  for(const current of courses.filter(c=>['LAB-AGIL','LAB-ARQ'].includes(c.code))){
+    const courseId=remote.find(c=>c.shortname===current.code).id
+    await app.goto(api+'/calificaciones?curso='+current.id)
+    const synced=await sync(app,current.id)
+    const route='/cursos/'+current.id+'/evaluacion'
+    const book=await get(app,route)
+    const lms=await rest('gradereport_user_get_grade_items',{courseid:courseId,userid:0})
+    assert.equal(lms.usergrades.length,book.students.length)
+    for(const student of book.students){
+      const source=lms.usergrades.find(row=>row.userfullname===student.name).gradeitems
+      const {details}=await get(app,route+'?studentId='+student.id)
+      for(const partial of details.parts)for(const component of partial.components)for(const item of component.items){
+        const live=source.find(row=>row.id===item.moodleId)
+        assert.equal(item.max,10)
+        assert.equal(live.grademax,10)
+        assert.equal(item.grade,live.graderaw??null)
+        if(item.grade===null)assert.equal(item.points,null)
+        else near(item.points,item.grade/10*item.contribution,.00002)
+        if(component.code==='ACD')assert.equal(item.contribution,2)
+      }
+      const lmsFinal=source.find(row=>row.itemtype==='course').graderaw??null
+      if(lmsFinal===null)assert.equal(details.final,null)
+      else near(details.final,lmsFinal)
+    }
+    evidence.push({course:current.code,students:book.students.length,records:synced.grades})
+  }
+  assert.equal(evidence.length,2)
+  return evidence
 }
 function findTable(answer,regexp){const table=answer.tables.find(t=>regexp.test(t.title));assert.ok(table,String(regexp));return table.rows}
 function includes(answer,...terms){for(const term of terms)assert.ok(answer.answer.includes(term),answer.answer+' no incluye '+term)}
@@ -75,13 +127,26 @@ async function main(){
       }
     })
     await teacher(app)
-    const course=(await get(app,'/cursos?size=100')).items.find(c=>c.code==='LAB-AGIL')
+    const courses=(await get(app,'/cursos?size=100')).items
+    const course=courses.find(c=>c.code==='LAB-AGIL')
     assert.ok(course)
+    const equivalence=scaleTen?await verifyScaledCourses(app,courses):[]
     const prefix='/cursos/'+course.id
     const book=await get(app,prefix+'/evaluacion')
     const ana=book.students.find(s=>s.name==='Ana Luna')
     const individual=async id=>(await get(app,prefix+'/evaluacion?studentId='+id)).details
     const official=await individual(ana.id)
+    if(scaleTen){
+      await app.goto(api+'/calificaciones?curso='+course.id)
+      await app.getByLabel('Estudiante',{exact:true}).selectOption(String(ana.id))
+      await app.locator('summary').filter({hasText:'1P ACD'}).click()
+      await app.getByRole('columnheader',{name:'Ponderación',exact:true}).first().waitFor()
+      const cells=app.getByRole('row').filter({hasText:'Examen 1'}).locator('td')
+      assert.match(await cells.nth(1).textContent(), /\/ 10$/)
+      assert.match(await cells.nth(2).textContent(), /50,00 %/)
+      assert.match(await cells.nth(3).textContent(), /2,00/)
+      console.log('APROBADO Sincronización, columnas y equivalencia con Moodle en ambos cursos')
+    }
     await app.goto(api+'/asistente?curso='+course.id)
     await app.getByRole('heading',{name:'UTAIA Assistant',exact:true}).waitFor()
     const questionBox=app.getByRole('textbox',{name:'Pregunta para UTAIA Assistant'})
@@ -150,6 +215,15 @@ async function main(){
       return
     }
 
+    if(scaleTen){
+      await ask('Cálculo de la nota sobre diez','¿Cómo se calcula la nota de Ana Luna del primer parcial?',a=>{
+        assert.match(a.uncertainty,/nota Moodle \/ 10/)
+        const exam=findTable(a,/Calificaciones por actividad/).find(row=>row.Actividad==='Examen 1')
+        assert.equal(exam.Máximo,10)
+        assert.equal(exam['Aporte máximo'],2)
+        near(exam['Aporte al parcial'],exam.Nota/5)
+      })
+    }else{
     if(extended){
       await ask('Saludo y capacidades','Hola, ¿qué puedes hacer?',a=>{includes(a,'¡Hola!','calificaciones','parciales');assert.deepEqual(a.tools,[])})
       const group=await get(app,prefix+'/indicadores')
@@ -287,6 +361,7 @@ async function main(){
       fs.writeFileSync(filename,pdf)
       if(extended){const contents=pdfText(filename);assert.match(contents,/Análisis exportado desde UTAIA Assistant/);assert.match(contents,/Cobertura/);assert.match(contents,/ACD \/ 4/)}
     })
+    }
 
     const moodlePage=await browser.newPage()
     await moodlePage.goto(moodle+'/login/index.php')
@@ -294,48 +369,40 @@ async function main(){
     await moodlePage.locator('#password').fill(secret('moodle-teacher.secret'))
     await Promise.all([moodlePage.waitForURL(u=>!u.pathname.includes('/login/index.php')),moodlePage.locator('#loginbtn').click()])
     const exam=(await rest('core_course_get_contents',{courseid:2})).flatMap(x=>x.modules).find(x=>x.name==='Examen 1')
-    const rawGrade=async()=>(await rest('gradereport_user_get_grade_items',{courseid:2,userid:5})).usergrades[0].gradeitems.find(i=>i.itemname==='Examen 1').graderaw
+    const gradebook=async()=>(await rest('gradereport_user_get_grade_items',{courseid:2,userid:5})).usergrades[0].gradeitems
+    const rawGrade=async()=>(await gradebook()).find(i=>i.itemname==='Examen 1').graderaw??null
     const initial=await rawGrade()
     assert.ok(initial>0)
     const syncPage=await app.context().newPage()
     await syncPage.goto(api+'/calificaciones?curso='+course.id)
     async function change(value){
       await moodlePage.goto(moodle+'/mod/assign/view.php?id='+exam.id+'&action=grader&userid=5')
-      await moodlePage.locator('input[name="grade"]').fill(String(value))
+      await moodlePage.locator('input[name="grade"]').fill(value===null?'':String(value))
       await moodlePage.locator('button[name="savechanges"]').click()
       for(let i=0;i<15;i++){await pause(500); if(await rawGrade()===value)return}
       throw new Error('Moodle no confirmó la nota modificada.')
     }
-    async function sync(){
-      const posted=syncPage.waitForResponse(r=>r.url().endsWith(prefix+'/sincronizar')&&r.request().method()==='POST')
-      await syncPage.getByRole('button',{name:'Sincronizar con Moodle',exact:true}).click()
-      const ack=await posted
-      assert.equal(ack.status(),202)
-      const run=await ack.json()
-      for(let i=0;i<105;i++){
-        const current=await get(app,prefix+'/sincronizaciones/'+run.id)
-        if(current.finished){assert.equal(current.status,'Exitosa',JSON.stringify(current.errors));return current}
-        await pause(650)
-      }
-      throw new Error('La sincronización no terminó.')
-    }
     const indicators=await get(app,prefix+'/indicadores')
-    const gradeCheck={original:initial,originalPartial:official.parts[0].score,originalFinal:official.final,originalGroup:indicators.average}
+    const originalExam=official.parts[0].components[0].items.find(i=>i.name==='Examen 1')
+    const gradeCheck={original:initial,max:originalExam.max,originalPoints:originalExam.points,
+      originalPartial:official.parts[0].score,originalFinal:official.final,originalGroup:indicators.average}
     try{
       await change(0)
-      const zeroSync=await sync()
+      const zeroSync=await sync(syncPage,course.id)
       const latest=await individual(ana.id)
-      near(latest.parts[0].score,official.parts[0].score-initial)
+      near(latest.parts[0].score,official.parts[0].score-originalExam.points)
       const oldComponent=official.parts[0].components.find(c=>c.code==='ACD').score
       const updatedComponent=latest.parts[0].components.find(c=>c.code==='ACD').score
-      near(updatedComponent,oldComponent-initial)
+      near(updatedComponent,oldComponent-originalExam.points)
       near(latest.final,(latest.parts[0].score+latest.parts[1].score)/2)
+      near(latest.final,(await gradebook()).find(i=>i.itemtype==='course').graderaw)
       const updatedIndicators=await get(app,prefix+'/indicadores')
       const expectedAverage=book.students.map(s=>s.id===ana.id?latest.final:s.final).filter(x=>x!==null)
       near(updatedIndicators.average,expectedAverage.reduce((a,b)=>a+b,0)/expectedAverage.length)
       const currentAlerts=await get(app,prefix+'/alertas?state=Vigente&size=100')
       const relevantAlerts=currentAlerts.items.filter(x=>x.student===ana.name)
       assert.ok(relevantAlerts.every(x=>x.evidence.length>0))
+      if(scaleTen)assert.ok(relevantAlerts.some(a=>a.kind==='descenso'&&a.activity==='Examen 1'&&a.evidence.some(e=>e.value===0)))
       gradeCheck.after={partial:latest.parts[0].score,final:latest.final,component:updatedComponent,group:updatedIndicators.average,
                        alertsForStudent:relevantAlerts.length,registrations:zeroSync.students,grades:zeroSync.grades}
       await ask('Actualización de nota y evidencia en la misma conversación','¿Cuál es la nota de Ana Luna en el Examen 1?',a=>{
@@ -345,7 +412,7 @@ async function main(){
         includes(a,'Ana Luna','0,00')
         gradeCheck.evidence=fact
       })
-      if(extended){
+      if(extended||scaleTen){
         const tab=await courseContext.newPage()
         await tab.goto(api+'/informes?curso='+course.id+'&estudiante='+ana.id)
         await tab.getByLabel('Tipo de informe').selectOption('individual')
@@ -355,18 +422,34 @@ async function main(){
         const dialog=tab.getByRole('dialog')
         const link=dialog.getByRole('link',{name:'Descargar PDF'})
         await link.waitFor()
-        const filename=path.join(root,'docs/evidencias/sincronizacion-nota-cero.pdf')
+        const filename=path.join(root,scaleTen?'docs/evidencias/escala10-nota-cero.pdf':'docs/evidencias/sincronizacion-nota-cero.pdf')
         const download=tab.waitForEvent('download');await link.click();await (await download).saveAs(filename)
         const contents=pdfText(filename)
-        assert.match(contents,/Examen 1\s+0,00 \/ 2,00/)
+        assert.match(contents,new RegExp('Examen 1\\s+0,00 / '+exact(originalExam.max)))
         assert.ok(contents.includes(exact(latest.parts[0].score)))
         assert.ok(contents.includes(exact(latest.final)))
         gradeCheck.after.pdf=path.basename(filename)
         await tab.close()
       }
+      if(scaleTen){
+        await change(null)
+        const missingSource=await gradebook()
+        const missingFirst=missingSource.find(i=>i.itemtype==='category'&&i.iteminstance===official.parts[0].moodleId)
+        const missingFinal=missingSource.find(i=>i.itemtype==='course')
+        assert.equal(missingFirst.graderaw??null,null)
+        assert.equal(missingFinal.graderaw??null,null)
+        await sync(syncPage,course.id)
+        const missing=await individual(ana.id)
+        assert.equal(missing.parts[0].score,null)
+        assert.equal(missing.parts[0].components[0].score,null)
+        assert.equal(missing.final,null)
+        near(missing.parts[1].score,official.parts[1].score)
+        gradeCheck.pending={exam:null,partial:missing.parts[0].score,final:missing.final,moodleFinal:missingFinal.graderaw??null}
+        console.log('APROBADO Moodle y UTAIA dejan el parcial y el final pendientes al retirar la nota')
+      }
     }finally{
       await change(initial)
-      const restoreRun=await sync()
+      const restoreRun=await sync(syncPage,course.id)
       const back=await individual(ana.id)
       near(back.parts[0].score,official.parts[0].score)
       const restoredBook=await get(app,prefix+'/evaluacion')
@@ -384,8 +467,9 @@ async function main(){
     const streamForbidden=await app.request.post(api+'/api/agente/consultas/flujo',{data:{question:'Informe académico',courseId:other.id}})
     assert.equal(forbidden.status(),403);assert.equal(streamForbidden.status(),403)
     assert.deepEqual(pageErrors,[])
-    fs.writeFileSync(path.join(root,extended?'docs/evidencias/asistente-ui-ampliada.json':'docs/evidencias/asistente-ui.json'),
-      JSON.stringify({records,gradeCheck,authorization:[forbidden.status(),streamForbidden.status()]},null,2)+'\n')
+    const evidenceFile=scaleTen?'escala10-ui.json':extended?'asistente-ui-ampliada.json':'asistente-ui.json'
+    fs.writeFileSync(path.join(root,'docs/evidencias',evidenceFile),
+      JSON.stringify({records,gradeCheck,equivalence,authorization:[forbidden.status(),streamForbidden.status()]},null,2)+'\n')
   }finally{await browser.close()}
 }
 main().catch(error=>{console.error(error);process.exitCode=1})

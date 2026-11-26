@@ -51,9 +51,11 @@ export function PartialBreakdown({score}: {score:EvaluationScore}) {
       {!part.complete&&<small className="muted">Subtotal registrado {num(part.subtotal,2)}. El parcial se calcula al completar sus componentes.</small>}
       {part.components.map(component=><details className="evaluation-component" key={component.code}>
         <summary><span>{component.name}</span><small>{component.graded}/{component.expected} notas</small><strong>{gradePoint(component.score,component.max??0)}</strong></summary>
-        {component.items.length?<Table head={['Actividad','Nota Moodle','Aporte máximo','Aporte registrado','Estado']}>
+        {component.items.length?<Table head={['Actividad','Nota original de Moodle','Ponderación','Aporte máximo','Aporte obtenido','Estado']}>
           {component.items.map(item=><tr key={item.id}><td>{item.moodleLink?<a href={item.moodleLink} target="_blank" rel="noreferrer">{item.name}</a>:item.name}</td>
-            <td>{gradePoint(item.grade,item.max??0)}</td><td>{num(item.contribution,2)} {item.weight!=null&&<small>{num(item.weight*100,0)} % del componente</small>}</td>
+            <td>{item.max==null?(item.grade==null?'Pendiente':num(item.grade,2)):gradePoint(item.grade,item.max)}</td>
+            <td>{item.weightPercent==null?'Sin dato':<>{num(item.weightPercent,2)} % <small>del componente</small></>}</td>
+            <td>{num(item.contribution,2)}</td>
             <td>{num(item.points,2)}</td><td><Tag tone={statusTone(item.state)}>{item.state}</Tag></td></tr>)}</Table>:
           <Empty title="Sin actividades para este filtro"/>}
       </details>)}

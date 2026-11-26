@@ -1,0 +1,15 @@
+{
+    "integridad": [
+        {
+            "curso": "LAB-AGIL",
+            "itemsNumericos": 13,
+            "maximo": 10
+        },
+        {
+            "curso": "LAB-ARQ",
+            "itemsNumericos": 13,
+            "maximo": 10
+        }
+    ],
+    "politicaActiva": true
+}

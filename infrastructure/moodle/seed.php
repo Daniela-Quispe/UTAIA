@@ -105,7 +105,7 @@ foreach (['LAB-AGIL'=>'Metodologías Ágiles · Laboratorio','LAB-ARQ'=>'Arquite
     $moduleid = $DB->get_field('modules','id',['name'=>'assign'],MUST_EXIST);
     $assignments = ['Historias de usuario','Práctica Scrum','Planificación del sprint','Retrospectiva'];
     foreach ($assignments as $index=>$label) {
-        $max = $index%2===0 ? 10 : 20;
+        $max = 10;
         $due = $now-(30-$index*8)*86400;
         if ($DB->record_exists('assign',['course'=>$course->id,'name'=>$label])) continue;
         $sampleTransaction=$DB->start_delegated_transaction();

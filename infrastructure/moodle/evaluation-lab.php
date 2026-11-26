@@ -36,7 +36,7 @@ function set_category($courseid, $parentid, $name, $maximum, $weight) {
     return $cat;
 }
 
-function configure_assignment($course, $category, $name, $maximum, $due, $existing = false) {
+function configure_assignment($course, $category, $name, $due, $existing = false) {
     global $DB;
     $assignment = $DB->get_record('assign',['course'=>$course->id,'name'=>$name]);
     $created = !$assignment;
@@ -46,7 +46,7 @@ function configure_assignment($course, $category, $name, $maximum, $due, $existi
         $new = add_moduleinfo((object)[
             'modulename'=>'assign','module'=>$module,'course'=>$course->id,'section'=>1,'name'=>$name,
             'intro'=>'Evaluación ficticia con calificación docente en el laboratorio UTAIA.','introformat'=>FORMAT_PLAIN,
-            'visible'=>1,'visibleoncoursepage'=>1,'groupmode'=>0,'groupingid'=>0,'grade'=>$maximum,
+            'visible'=>1,'visibleoncoursepage'=>1,'groupmode'=>0,'groupingid'=>0,'grade'=>10,
             'teamsubmission'=>0,'submissiondrafts'=>0,'requiresubmissionstatement'=>0,'sendnotifications'=>0,
             'sendlatenotifications'=>0,'sendstudentnotifications'=>0,'requireallteammemberssubmit'=>0,'blindmarking'=>0,
             'markingworkflow'=>0,'markingallocation'=>0,'duedate'=>$due,'allowsubmissionsfromdate'=>$due-14*DAYSECS,
@@ -57,19 +57,21 @@ function configure_assignment($course, $category, $name, $maximum, $due, $existi
     }
     $item = grade_item::fetch(['courseid'=>$course->id,'itemtype'=>'mod','itemmodule'=>'assign','iteminstance'=>$assignment->id,'itemnumber'=>0]);
     if (!$item) throw new moodle_exception('invalidrecord');
-    $item->set_parent($category->id,'utaia_lab');
-    $item->aggregationcoef = 1;
-    $item->update('utaia_lab');
+    if ($created || (int)$item->categoryid !== (int)$category->id) {
+        $item->set_parent($category->id,'utaia_lab');
+        $item->aggregationcoef = 1;
+        $item->update('utaia_lab');
+    }
     return [$assignment,$created];
 }
 
 $fixture = [
-    [1,'ACD','Examen 1',2,false], [1,'ACD','Examen 2',2,false],
-    [1,'APE','Historias de usuario',null,true], [1,'APE','APE 2 · Prototipo y validación',1.5,false],
-    [1,'AA','Práctica Scrum',null,true], [1,'AA','AA · Lectura e investigación',1.5,false],
-    [2,'ACD','Examen 3',2,false], [2,'ACD','Examen 4',2,false],
-    [2,'APE','Planificación del sprint',null,true], [2,'APE','APE 2 · Laboratorio de aplicación',1.5,false],
-    [2,'AA','Retrospectiva',null,true], [2,'AA','AA · Informe autónomo',1.5,false],
+    [1,'ACD','Examen 1',false], [1,'ACD','Examen 2',false],
+    [1,'APE','Historias de usuario',true], [1,'APE','APE 2 · Prototipo y validación',false],
+    [1,'AA','Práctica Scrum',true], [1,'AA','AA · Lectura e investigación',false],
+    [2,'ACD','Examen 3',false], [2,'ACD','Examen 4',false],
+    [2,'APE','Planificación del sprint',true], [2,'APE','APE 2 · Laboratorio de aplicación',false],
+    [2,'AA','Retrospectiva',true], [2,'AA','AA · Informe autónomo',false],
 ];
 
 foreach (['LAB-AGIL','LAB-ARQ'] as $slug) {
@@ -93,9 +95,9 @@ foreach (['LAB-AGIL','LAB-ARQ'] as $slug) {
             $categories[$part][$key] = set_category($course->id,$parcial->id,$part.'P '.$def[1],$def[0],$def[0]);
         }
     }
-    foreach ($fixture as $index=>[$part,$component,$name,$maximum,$existing]) {
+    foreach ($fixture as $index=>[$part,$component,$name,$existing]) {
         $due = time() - (32 - $index*2)*DAYSECS;
-        [$assignment,$created] = configure_assignment($course,$categories[$part][$component],$name,$maximum,$due,$existing);
+        [$assignment,$created] = configure_assignment($course,$categories[$part][$component],$name,$due,$existing);
         if (!$created) continue;
         $cm = get_coursemodule_from_instance('assign',$assignment->id,$course->id,false,MUST_EXIST);
         $module = new assign(context_module::instance($cm->id),$cm,$course);
@@ -107,7 +109,7 @@ foreach (['LAB-AGIL','LAB-ARQ'] as $slug) {
                 'timemodified'=>$due-DAYSECS]);
             if ($i===2 && $index===11) continue;
             $record = $module->get_user_grade($student->id,true);
-            $record->grade = round($maximum * (.59 + (($i*3+$index*2)%8)*.052), 3);
+            $record->grade = round(10 * (.59 + (($i*3+$index*2)%8)*.052), 3);
             if (!$module->update_grade($record)) throw new moodle_exception('invalidrecord');
             (new completion_info($course))->update_state($cm,COMPLETION_COMPLETE,$student->id);
         }

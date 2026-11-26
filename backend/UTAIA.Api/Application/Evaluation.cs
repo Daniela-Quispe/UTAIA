@@ -10,7 +10,7 @@ public sealed record EvaluationPart(int Number, string Name, int MoodleId, decim
 public sealed record GradebookItem(string Key, int Id, decimal? Weight);
 public sealed record EvaluationGrade(int Id, string Name, int MoodleId, decimal? Grade, decimal? Max, decimal? Points,
     decimal? Contribution, decimal? Weight, string State, DateTime? Due, string? MoodleLink,
-    decimal? FinalPoints, decimal? FinalWeightPercent, decimal? WeightPercent);
+    decimal? FinalPoints, decimal? FinalWeightPercent, decimal? WeightPercent,decimal Min);
 public sealed record ComponentScore(string Code, string Name, int MoodleId, decimal? Max, decimal? Score,
     decimal Subtotal, int Graded, int Expected, EvaluationGrade[] Items);
 public sealed record PartialScore(int Number, string Name, int MoodleId, decimal? Max, decimal? Score,
@@ -62,6 +62,10 @@ public static class Evaluation
                     .Where(x => x.Activity is { Max: > 0 } && x.Activity.ScaleType == "numeric").ToArray();
                 bool configured = mapped.Length > 0 && mapped.All(x => x.Item.Weight is >= 0) && mapped.Any(x => x.Item.Weight > 0);
                 bool additive = mapped.Length > 0 && component.Max == mapped.Sum(x => x.Activity!.Max - x.Activity.Min);
+                bool equalOnTen = mapped.Length == component.Items.Length &&
+                    mapped.All(x => x.Item.Weight is null && x.Activity is {Min:0, Max:10}) &&
+                    (component.Code, component.Max, mapped.Length) is ("ACD", 4m, 2)
+                        or ("APE", 3m, 2 or 3) or ("AA", 3m, 2 or 3);
                 var totalWeight = configured ? mapped.Sum(x => x.Item.Weight ?? 0) : 0;
                 var grades = mapped.Select(x =>
                 {
@@ -69,7 +73,7 @@ public static class Evaluation
                     var record = data.Record(activity, student);
                     var normalized = Analytics.Normalize(activity, record?.Grade);
                     decimal? contribution = configured ? component.Max * x.Item.Weight / totalWeight :
-                        additive ? activity.Max - activity.Min : null;
+                        additive ? activity.Max - activity.Min : equalOnTen ? component.Max / mapped.Length : null;
                     decimal? points = normalized * contribution / Analytics.Scale;
                     var state = normalized.HasValue ? "Calificada" : x.Item.OpensAt > clock ? "Todavía no habilitada" :
                         Analytics.ActivityState(record);
@@ -77,7 +81,7 @@ public static class Evaluation
                         points, contribution, component.Max is > 0 ? contribution / component.Max : null,
                         state, activity.Due, Analytics.ActivityLink(data.Course, activity),
                         points / 2, part.Max is > 0 ? contribution / part.Max * 50 : null,
-                        component.Max is > 0 ? contribution / component.Max * 100 : null);
+                        component.Max is > 0 ? contribution / component.Max * 100 : null, activity.Min);
                 }).ToArray();
                 var expected = grades.Where(x => x.Contribution != 0).ToArray();
                 var subtotal = expected.Sum(x => x.Points ?? 0);

@@ -302,7 +302,12 @@ class Product:
                         highlights.append(f"{name} obtuvo {graded(partial['score'],partial['max'])} en el {label}. Se suman los aportes de {', '.join(terms)}.")
                     else:
                         highlights.append(f"El {label} de {name} está pendiente. El subtotal registrado es {score(partial.get('subtotal'))}. La tabla identifica las notas faltantes.")
-                self.limitation="El aporte de cada actividad usa su escala de Moodle y su peso en el componente. La nota final promedia los dos parciales completos."
+                items=[i for p in parts for c in p.get("components",[]) if not self.intent.component or c["code"]==self.intent.component
+                       for i in c.get("items",[])]
+                rule=("Aporte al parcial = (nota Moodle / 10) × aporte máximo." if items and
+                      all(i.get("min")==0 and i.get("max")==10 for i in items) else
+                      "El aporte usa la escala original de Moodle y el peso de la actividad en su componente.")
+                self.limitation=f"{rule} La nota final promedia los dos parciales completos."
             elif self.intent.kind=="compare_parts":
                 if len(complete)==2:
                     delta=evaluation.get("change")

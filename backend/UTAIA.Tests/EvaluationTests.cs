@@ -38,6 +38,65 @@ public sealed class EvaluationTests
         Assert.Equal(1,Evaluation.Group(data).Single().Pending);
     }
 
+    [Fact]
+    public void ProportionalRescalingKeepsWeightedResultsAndUsesExplicitWeights()
+    {
+        var data=Fixture();
+        var components=data.Evaluation[0].Components;
+        var ape=components[1];
+        components[1]=ape with {Items=[ape.Items[0] with {Weight=.75m},ape.Items[1] with {Weight=.25m}]};
+        var student=data.Students.Single();
+        var original=Evaluation.Individual(data,student)!;
+        foreach(var activity in data.Activities)
+        {
+            data.Records[(activity.Id,student.Id)].Grade*=10/activity.Max;
+            activity.Max=10;
+        }
+        var converted=Evaluation.Individual(data,student)!;
+        Assert.Equal(original.Final,converted.Final);
+        Assert.Equal(original.Parts.Select(p=>Analytics.Round(p.Score!.Value)),converted.Parts.Select(p=>Analytics.Round(p.Score!.Value)));
+        var item=converted.Parts[0].Components[1].Items[0];
+        Assert.Equal(10m,item.Grade);
+        Assert.Equal(10m,item.Max);
+        Assert.Equal(2.25m,item.Contribution);
+        Assert.Equal(2.25m,item.Points);
+        Assert.Equal(75m,item.WeightPercent);
+    }
+
+    [Theory]
+    [InlineData("ACD",2,2)]
+    [InlineData("APE",2,1.5)]
+    [InlineData("APE",3,1)]
+    [InlineData("AA",2,1.5)]
+    [InlineData("AA",3,1)]
+    public void EqualWeightWithoutPublishedWeightsUsesTheComponentBudget(string code,int count,double contribution)
+    {
+        var source=Fixture();
+        var parts=source.Evaluation;
+        var components=parts[0].Components;
+        var index=Array.FindIndex(components,c=>c.Code==code);
+        var original=components[index];
+        var items=original.Items.Select(i=>i with {Weight=null}).ToList();
+        var activities=source.Activities.ToList();
+        if(count==3)
+        {
+            activities.Add(new Activity {Id=13,RemoteKey="mod:13",Name="Actividad tres",Max=10});
+            source.Records[(13,1)]=new ActivityRecord {Grade=10,GradeKnown=true};
+            items.Add(new EvaluationItem("mod:13",13,null,null));
+        }
+        foreach(var activity in activities.Where(a=>items.Any(i=>i.Key==a.RemoteKey)))
+        {
+            activity.Max=10;
+            source.Records[(activity.Id,1)].Grade=10;
+        }
+        components[index]=original with {Items=items.ToArray()};
+        var data=new CourseData {Course=source.Course,Students=source.Students,Activities=activities.ToArray(),
+            Records=source.Records,Evaluation=parts};
+        var result=Evaluation.Individual(data,data.Students.Single())!.Parts[0].Components[index];
+        Assert.Equal(original.Max,result.Score);
+        Assert.All(result.Items,i=>Assert.Equal((decimal)contribution,i.Contribution));
+    }
+
     private static CourseData Fixture()
     {
         decimal[] scores=[1.5m,1.5m,10m,1m,.5m,1.5m,1.75m,1.75m,10m,1m,1m,1.5m];

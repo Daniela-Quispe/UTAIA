@@ -21,7 +21,8 @@ export interface Grade { studentId:number; student:string; activityId:number; ac
   state:string; date?:string; official:boolean }
 export interface Timeline { id:number; name:string; type:string; grade:number|null; displayGrade:string; max:number|null; min:number; date?:string;
   due?:string; state:string; complete:boolean|null; submitted:boolean|null; gradeKnown:boolean; scaleType:string; moodleLink?:string }
-export interface EvaluationGrade { id:number; name:string; grade:number|null; max:number|null; points:number|null; contribution:number|null; weight:number|null; state:string; moodleLink?:string }
+export interface EvaluationGrade { id:number; name:string; grade:number|null; min:number; max:number|null; points:number|null; contribution:number|null;
+  weight:number|null; weightPercent:number|null; finalWeightPercent:number|null; state:string; moodleLink?:string }
 export interface EvaluationScore { final:number|null; change:number|null; parts:{number:number;name:string; max:number|null;score:number|null;subtotal:number;complete:boolean;
   components:{code:string;name:string;max:number|null;score:number|null;graded:number;expected:number;items:EvaluationGrade[]}[]}[] }
 export interface EvaluationBook { structured:boolean; group:{first:number|null;second:number|null;final:number|null;firstCount:number;secondCount:number;finalCount:number;students:number;

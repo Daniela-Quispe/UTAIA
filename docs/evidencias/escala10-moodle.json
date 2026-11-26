@@ -1,0 +1,26 @@
+[
+  {
+    "curso": "LAB-AGIL",
+    "actividades": 12,
+    "notasEquivalentes": 65,
+    "ceroRegistrado": 1,
+    "pendientes": 7,
+    "fechasConservadas": 65,
+    "parcialesCompletos": 8,
+    "parcialesPendientes": 4,
+    "finalesCompletas": 3,
+    "finalesPendientes": 3
+  },
+  {
+    "curso": "LAB-ARQ",
+    "actividades": 12,
+    "notasEquivalentes": 65,
+    "ceroRegistrado": 1,
+    "pendientes": 7,
+    "fechasConservadas": 65,
+    "parcialesCompletos": 8,
+    "parcialesPendientes": 4,
+    "finalesCompletas": 3,
+    "finalesPendientes": 3
+  }
+]

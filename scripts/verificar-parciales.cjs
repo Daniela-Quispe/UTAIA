@@ -84,6 +84,9 @@ async function main() {
     assert.equal(groupBefore.structured,true)
     const values=async()=>(await check(await app.request.get(evalRoute+'?studentId='+student.id))).details
     const first=await values()
+    const examBefore=first.parts[0].components[0].items.find(x=>x.name==='Examen 1')
+    assert.equal(examBefore.grade,old)
+    const suffix=examBefore.max===10?'-escala10':''
     assert.deepEqual(first.parts.map(p=>[p.max,...p.components.map(x=>x.max)]),[[10,4,3,3],[10,4,3,3]])
     near(first.final,official)
     const alertsRoute=base+'/api/cursos/'+course.id+'/alertas?state=Vigente&size=100'
@@ -103,10 +106,10 @@ async function main() {
       const gradeItem=changed.parts[0].components[0].items.find(x=>x.name==='Examen 1')
       assert.equal(gradeItem.grade,0)
       assert.equal(gradeItem.state,'Calificada')
-      near(changed.parts[0].score, first.parts[0].score-old)
+      near(changed.parts[0].score, first.parts[0].score-examBefore.points)
       near(changed.parts[1].score, first.parts[1].score)
-      near(changed.final, first.final-old/2)
-      near(changedGroup.group.first, groupBefore.group.first-old/groupBefore.group.firstCount)
+      near(changed.final, first.final-examBefore.points/2)
+      near(changedGroup.group.first, groupBefore.group.first-examBefore.points/groupBefore.group.firstCount)
       assert.ok(changedAlerts.items.every(a=>a.unit && a.priority))
       const ranges=new Set(changedAlerts.items.map(a=>a.studentId+'|'+a.kind+'|'+a.activityId))
       assert.equal(ranges.size,changedAlerts.items.length)
@@ -130,7 +133,7 @@ async function main() {
         assert.equal(response.status(),200)
         const pdf=await response.body()
         assert.ok(pdf.subarray(0,4).equals(Buffer.from('%PDF')))
-        fs.writeFileSync(path.join(project,'docs/evidencias',sid?'parciales-individual.pdf':'parciales-grupal.pdf'),pdf)
+        fs.writeFileSync(path.join(project,'docs/evidencias',(sid?'parciales-individual':'parciales-grupal')+suffix+'.pdf'),pdf)
       }
       const visitor=await browser.newPage()
       await check(await visitor.request.post(base+'/api/auth/demo',{data:{}}))
@@ -159,7 +162,7 @@ async function main() {
     const repeated=await sync(app,course.id)
     assert.equal(repeated.stage,'Toda la información está actualizada')
     record.unchangedSync={message:repeated.stage,newCourses:repeated.created}
-    fs.writeFileSync(path.join(project,'docs/evidencias/parciales-e2e.json'),JSON.stringify(record,null,2)+'\n')
+    fs.writeFileSync(path.join(project,'docs/evidencias','parciales-e2e'+suffix+'.json'),JSON.stringify(record,null,2)+'\n')
     console.log(JSON.stringify(record))
   } finally {await browser.close()}
 }

@@ -10,6 +10,8 @@
 | HU-13 · informe, descarga y datos incompletos | Aprobado en la interfaz y en regresión | [Informes y permisos](evidencias/informes-ui.json) · [CP-13](evidencias/entrega-regresion.json) · [Cero en el PDF](evidencias/sincronizacion-nota-cero.pdf) |
 | HU-14 · auditoría y denegación docente | Aprobado en regresión | [CP-14](evidencias/entrega-regresion.json) |
 | Sprint 3 · recálculo Moodle y sincronización repetible | Aprobado de extremo a extremo | [Nota cero, recálculos y restauración](evidencias/asistente-ui-ampliada.json) |
+| Sprint 3 · escala 0 a 10 en Moodle | Aprobado por comparación REST y reconciliación del libro | [Equivalencia y pendientes](evidencias/escala10-moodle.json) · [Ítems visibles y ocultos](evidencias/escala10-db.json) · [Migración repetida](evidencias/escala10-idempotencia.json) |
+| Sprint 3 · escala, ponderaciones y sincronización | Aprobado de extremo a extremo en los dos cursos ficticios | [Interfaz, alertas y asistente](evidencias/escala10-ui.json) · [PDF con nota actualizada](evidencias/escala10-nota-cero.pdf) · [Pruebas .NET](evidencias/escala10-net.trx) |
 | SQL Server · seis catálogos y HTTPS con verificación de CA | Bloqueado desde Codex. Puerta de enlace alcanzable con diagnóstico TLS. | [Sondeo](evidencias/entrega-https-sondeo.json) |
 
 Los estados de las tablas siguientes corresponden a los criterios probados en la aceptación histórica. Cada ejecución se conserva con su propio registro.

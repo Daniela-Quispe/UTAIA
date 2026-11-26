@@ -144,12 +144,17 @@ public static class ReportContent
                 new(["Estudiante",configured?"Nota final / 10":"Promedio / 10","Estado"],results.Select(s=>new[]{s.Name,Num(s.Final),s.Final.HasValue?"Disponible":"Pendiente"}).ToArray(),[])));
             if(options.StudentId is int student && scores.GetValueOrDefault(student) is { } individual)
             {
-                var details=individual.Parts.Where(p=>selected.Contains(p.Number)).SelectMany(p=>p.Components.SelectMany(c=>c.Items.Select(i=>new[]{
+                var relevant=individual.Parts.Where(p=>selected.Contains(p.Number)).ToArray();
+                var uniform=relevant.SelectMany(p=>p.Components).SelectMany(c=>c.Items).ToArray();
+                var rule=uniform.Length>0&&uniform.All(i=>i is {Min:0,Max:10})?
+                    "Aporte al parcial = (nota original de Moodle / 10) × aporte máximo.":
+                    "El aporte al parcial usa la posición de la nota entre el mínimo y máximo originales de Moodle.";
+                var details=relevant.SelectMany(p=>p.Components.SelectMany(c=>c.Items.Select(i=>new[]{
                     $"P{p.Number} · {c.Code} · {i.Name}",i.Grade.HasValue?$"{Num(i.Grade)} / {Num(i.Max)}":"Pendiente",
                     i.WeightPercent.HasValue?$"{Num(i.WeightPercent)} %":"Sin peso confirmado",i.Points.HasValue?$"{Num(i.Points)} / {Num(i.Contribution)}":"Pendiente",
                     Num(i.FinalPoints),i.State}))).ToArray();
-                sections.Add(new("calificaciones","Ponderación de actividades",["El peso se expresa dentro del componente. El aporte final equivale a la mitad del aporte al parcial."],
-                    new(["Actividad","Nota / escala","Peso","Aporte / máximo","Aporte final","Estado"],details,[])));
+                sections.Add(new("calificaciones","Ponderación de actividades",[rule,"El peso se expresa dentro del componente. El aporte final equivale a la mitad del aporte al parcial."],
+                    new(["Actividad","Nota Moodle / escala","Peso","Aporte obtenido / máximo","Aporte final","Estado"],details,[])));
             }
         }
         if(enabled.Contains("estadisticas"))

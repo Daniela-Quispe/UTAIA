@@ -302,10 +302,14 @@ public sealed class MoodleImport(MoodleClient moodle, AcademicDb academic, Moodl
                     var weight = entry.Decimal("weight");
                     activity.Weight = weight is >= 0 ? weight : null;
                     var bookWeight = entry.Decimal("weightraw");
+                    // A missing or excluded grade can report a zero weight for that student.
+                    var reportedWeight = bookWeight is > 0 ||
+                        (bookWeight == 0 && grade.HasValue && entry.Text("status") is "" or "used")
+                        ? bookWeight : null;
                     if (!gradeItems.TryGetValue(item, out var book))
-                        gradeItems[item] = new(key, item, bookWeight is > 0 ? bookWeight : null);
-                    else if (bookWeight is > 0 && (book.Weight == null || bookWeight < book.Weight))
-                        gradeItems[item] = book with { Weight = bookWeight };
+                        gradeItems[item] = new(key, item, reportedWeight);
+                    else if (reportedWeight.HasValue && (book.Weight == null || reportedWeight < book.Weight))
+                        gradeItems[item] = book with { Weight = reportedWeight };
                     var row = Row(key, studentId);
                     row.GradeKnown = true;
                     row.Grade = grade;

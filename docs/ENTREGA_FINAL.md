@@ -1,5 +1,9 @@
 # Entrega del Sprint 3
 
+## Escala de calificación vigente en el laboratorio
+
+Las evaluaciones numéricas de **LAB-AGIL** y **LAB-ARQ** usan una escala de 0 a 10 en Moodle. Se convirtieron 20 actividades y se confirmó la equivalencia de las 130 notas registradas en ambos cursos. El libro mantiene dos ceros y 14 registros pendientes. Moodle y UTAIA publican la nota final cuando ambos parciales están completos. Las evidencias de entregas anteriores conservan la escala que estaba vigente en su fecha. [Guía de parciales y migración](PARCIALES.md) · [Comprobación de Moodle](evidencias/escala10-moodle.json) · [Regresión](evidencias/escala10-regresion.json).
+
 ## Validación del asistente y los informes
 
 - Se verificaron 20 intercambios desde la interfaz con fuentes y cifras del backend, incluidos el seguimiento sin repetir el nombre, los resultados individuales frente a los grupales, la distribución por parciales y una actividad inexistente. Las consultas académicas directas tardaron de 0,26 a 1,15 s. El análisis integral tardó 2,87 s con la exportación incluida. La generación de propuestas para los seis matriculados tardó 26,25 s y mostró el primer texto 25,46 s antes del resultado completo. [Recorrido del navegador y tiempos](evidencias/asistente-ui-ampliada.json).

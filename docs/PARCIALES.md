@@ -1,8 +1,18 @@
 # Evaluación por parciales
 
-El libro de Moodle de los cursos **LAB-AGIL** y **LAB-ARQ** tiene dos categorías de 10 puntos. Cada una contiene ACD (4 puntos), APE (3 puntos) y aprendizaje autónomo (3 puntos). El total del curso promedia ambas categorías con pesos iguales. Los cuatro exámenes son tareas Moodle de calificación docente, dos por parcial. Las actividades originales conservan su calificación y su escala. Moodle distribuye 1,50 puntos de aporte entre cada pareja de actividades APE, aunque su escala original sea distinta.
+Los cursos **LAB-AGIL** y **LAB-ARQ** califican todas sus actividades numéricas de 0 a 10 en Moodle. Cada parcial suma 4 puntos de ACD, 3 de APE y 3 de aprendizaje autónomo. Los dos exámenes de cada parcial aportan hasta 2 puntos cada uno. Dos actividades con el mismo peso en APE o aprendizaje autónomo aportan hasta 1,50 puntos cada una. Tres actividades con el mismo peso aportan hasta 1 punto cada una. Los pesos explícitos de Moodle se conservan.
 
-UTAIA obtiene el árbol real con `core_grades_get_grade_tree` y las escalas, calificaciones y ponderaciones con `gradereport_user_get_grade_items`. El token sigue limitado a las funciones de lectura autorizadas. El backend convierte cada nota en su aporte mediante la escala y el peso relativo dentro del componente. Un cero registrado se incluye. Si faltan notas con peso positivo, UTAIA muestra el subtotal y el parcial pendiente. La nota final requiere dos parciales completos. Moodle puede mostrar un total provisional al agregar únicamente notas disponibles.
+El aporte al parcial es **(nota Moodle / 10) × aporte máximo** para actividades de 0 a 10. UTAIA obtiene el árbol real con `core_grades_get_grade_tree` y las escalas, notas y ponderaciones con `gradereport_user_get_grade_items`. El conector conserva acceso de solo lectura. Para otras escalas institucionales, el backend calcula el aporte según la posición de la nota entre el mínimo y máximo de origen y muestra la nota original.
+
+Moodle y UTAIA distinguen un cero calificado de una nota pendiente. Un componente o parcial queda pendiente si falta una nota con peso positivo. La nota final promedia los dos parciales completos. En el laboratorio, el complemento local `utaia_evaluation` aplica esa condición al libro de Moodle cuando una calificación cambia. UTAIA muestra también el subtotal disponible.
+
+## Migración del laboratorio
+
+Desde la raíz de UTAIA y con el laboratorio encendido, `./scripts/normalizar-moodle-lab.ps1` valida la instancia, hace un respaldo privado en `.runtime`, instala la política local y convierte las calificaciones existentes. El script conserva las fechas, los estados y las ponderaciones, y opera únicamente sobre los dos cursos ficticios. La sincronización por curso actualiza las escalas y las notas guardadas en UTAIA. Los PDF históricos conservan la escala que tenían al generarse.
+
+La comparación anterior y posterior por REST confirmó **130 notas equivalentes, dos ceros y 14 registros pendientes**. Los tres estudiantes con calificación final en cada curso conservaron su resultado. [Verificación de Moodle](evidencias/escala10-moodle.json).
+
+La prueba desde el navegador sincronizó ambos cursos. En el Examen 1 de Ana Luna, la nota convertida fue 7,46 de 10 y aportó 1,492 de 2. Con un cero temporal, el primer parcial bajó de 6,003 a 4,511 y la nota final de 6,69 a 5,95. Se verificaron la alerta, la respuesta del asistente y el PDF. Al retirar temporalmente la nota, ambos sistemas mostraron el parcial y la nota final pendientes. La prueba restauró 7,46 y confirmó que las actividades no se duplicaron. [Prueba desde la interfaz](evidencias/escala10-ui.json) · [PDF con el cero de prueba](evidencias/escala10-nota-cero.pdf).
 
 ## Uso
 
@@ -28,4 +38,4 @@ Para administración, Moodle usa **admin** y el archivo **.runtime/moodle-admin.
 - **POST /api/cursos/{id}/sincronizar** encola la sincronización del curso. **GET /api/cursos/{id}/sincronizaciones/{runId}** devuelve el avance y el resultado. YARP dirige ambas rutas al servicio Moodle y el servicio valida el curso contra la cuenta autenticada.
 - Las categorías se guardan como una estructura aditiva en **Evaluations**. La huella del contenido detecta sincronizaciones sin cambios y conserva la última estructura en una importación parcial.
 
-La migración del laboratorio está en **infrastructure/moodle/evaluation-lab.php**. Restringe la ejecución a la base de laboratorio. Las ejecuciones repetidas conservan las calificaciones de las actividades ya configuradas.
+**infrastructure/moodle/evaluation-lab.php** configura las categorías del laboratorio y crea las actividades nuevas en escala de 10. **infrastructure/moodle/normalize-grades-lab.php** convierte las actividades existentes que requieren el cambio de escala.

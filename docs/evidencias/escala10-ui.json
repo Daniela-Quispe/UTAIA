@@ -1,0 +1,131 @@
+{
+  "records": [
+    {
+      "label": "Cálculo de la nota sobre diez",
+      "question": "¿Cómo se calcula la nota de Ana Luna del primer parcial?",
+      "ms": 570,
+      "firstTextBeforeFinalMs": 235,
+      "response": "Ana Luna obtuvo 6,00 de 10,00 en el primer parcial. Se suman los aportes de ACD (3,19 de 4,00), APE (0,72 de 3,00), AA (2,09 de 3,00).",
+      "tables": [
+        [
+          "Aportes por parcial y componente",
+          3
+        ],
+        [
+          "Calificaciones por actividad · Ana Luna",
+          6
+        ]
+      ],
+      "charts": [
+        "Parciales de Ana Luna"
+      ],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [
+          103
+        ],
+        "part": 1,
+        "component": null,
+        "intent": "calculation",
+        "scope": "individual"
+      }
+    },
+    {
+      "label": "Actualización de nota y evidencia en la misma conversación",
+      "question": "¿Cuál es la nota de Ana Luna en el Examen 1?",
+      "ms": 186,
+      "firstTextBeforeFinalMs": 10,
+      "response": "Ana Luna obtuvo 0,00 de 10,00 en Examen 1.",
+      "tables": [
+        [
+          "Calificaciones por actividad · Ana Luna",
+          1
+        ]
+      ],
+      "charts": [],
+      "tools": [
+        "consultar_evidencias_academicas"
+      ],
+      "academic": {
+        "courseId": 6,
+        "studentIds": [
+          103
+        ],
+        "part": null,
+        "component": null,
+        "intent": "item",
+        "scope": "individual"
+      }
+    }
+  ],
+  "gradeCheck": {
+    "original": 7.46,
+    "max": 10,
+    "originalPoints": 1.492,
+    "originalPartial": 6.003,
+    "originalFinal": 6.69,
+    "originalGroup": 6.85,
+    "after": {
+      "partial": 4.511,
+      "final": 5.95,
+      "component": 1.7,
+      "group": 6.6,
+      "alertsForStudent": 1,
+      "registrations": 6,
+      "grades": 68,
+      "pdf": "escala10-nota-cero.pdf"
+    },
+    "evidence": {
+      "id": "E3",
+      "label": "Ana Luna · Examen 1",
+      "value": {
+        "Actividad": "Examen 1",
+        "Parcial": "Primer parcial",
+        "Componente": "ACD",
+        "Nota": 0,
+        "Máximo": 10,
+        "Peso en el componente (%)": 50,
+        "Aporte al parcial": 0,
+        "Aporte máximo": 2,
+        "Peso en la nota final (%)": 10,
+        "Aporte a la nota final": 0,
+        "Estado": "Calificada"
+      },
+      "source": "Moodle",
+      "updated": "2026-11-26T03:30:56.9257602",
+      "url": "http://127.0.0.1:8080/mod/assign/view.php?id=16"
+    },
+    "pending": {
+      "exam": null,
+      "partial": null,
+      "final": null,
+      "moodleFinal": null
+    },
+    "restored": {
+      "exam": 7.46,
+      "partial": 6.003,
+      "final": 6.69,
+      "grades": 68,
+      "duplicateActivities": 0
+    }
+  },
+  "equivalence": [
+    {
+      "course": "LAB-ARQ",
+      "students": 6,
+      "records": 68
+    },
+    {
+      "course": "LAB-AGIL",
+      "students": 6,
+      "records": 68
+    }
+  ],
+  "authorization": [
+    403,
+    403
+  ]
+}
