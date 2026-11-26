@@ -164,7 +164,11 @@ async function main(){
         await page.getByRole('button',{name:'Enviar pregunta'}).click()
         const exchange=page.locator('article.chat-exchange').filter({has:page.getByText(question,{exact:true})})
         const link=exchange.getByRole('link',{name:/Revisar plan.*Ariel Soto/})
-        await link.waitFor({timeout:505000})
+        const failure=exchange.locator('.answer-main').filter({
+          hasText:/Selecciona un estudiante matriculado|No encontré|Qwen3 no|Qwen3 superó|Qwen3 interrumpió|Qwen3 está atendiendo/})
+        await Promise.race([link.waitFor({timeout:505000}),failure.waitFor({timeout:505000}).then(async()=>{
+          throw new Error(await failure.first().textContent())
+        })])
         const planId=new URL(await link.getAttribute('href'),origin).searchParams.get('plan')
         draft=await api(page,'/planes/'+planId)
         assert.equal(draft.document.proposal.options.minutes,25)

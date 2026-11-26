@@ -22,7 +22,8 @@ def test_natural_plan_group_and_revision():
     assert updated.options["days"] == 5 and updated.options["minutes"] == 30
     ape = intent(Request(courseId=2, question="¿Qué actividades debería realizar para mejorar su rendimiento en APE?", history=[history]))
     assert ape.ids == (5,) and not ape.name and ape.options["component"] == "APE"
-    assert intent(Request(courseId=2, question="Crea un plan de estudio para Ana Luna durante cuatro semanas.")).options["days"]==28
+    long=intent(Request(courseId=2, question="Crea un plan de estudio para Ana Luna durante cuatro semanas con 25 minutos diarios."))
+    assert long.options["days"]==28 and long.options["minutes"]==25 and long.name=="Ana Luna"
     assert intent(Request(courseId=2, question="Genera recomendaciones pedagógicas grupales.")).filters()=={"group":"true"}
     assert intent(Request(courseId=2, question="Dame recomendaciones pedagógicas para Ana Luna.")).name=="Ana Luna"
     follow=intent(Request(courseId=2, question="¿Y las recomendaciones?",history=[history]))

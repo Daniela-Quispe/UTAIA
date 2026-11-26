@@ -55,8 +55,8 @@ def intent(req):
     name = None
     if not group:
         for pattern in (
-            r"\bpara\s+([\wÀ-ÿ]+(?:[ -][\wÀ-ÿ]+){1,5})(?=\s+(?:durante|con|en|por|de\s+\w+\s+(?:d[ií]as?|semanas?))\b|[?!.;,]|$)",
-            r"(?:reforzar|mejorar)\s+([\wÀ-ÿ]+(?:[ -][\wÀ-ÿ]+){1,5})(?=\s+(?:en|durante)\b|[?!.;,]|$)",
+            r"\bpara\s+([\wÀ-ÿ]+(?:[ -][\wÀ-ÿ]+){1,5}?)(?=\s+(?:durante|con|en|por|de\s+\w+\s+(?:d[ií]as?|semanas?))\b|[?!.;,]|$)",
+            r"(?:reforzar|mejorar)\s+([\wÀ-ÿ]+(?:[ -][\wÀ-ÿ]+){1,5}?)(?=\s+(?:en|durante)\b|[?!.;,]|$)",
         ):
             found = re.search(pattern,req.question,re.IGNORECASE)
             if found and not re.match(r"(?:el|la|los|las|su|un|una|que|cada|todo|todos|todas|mejorar|reforzar|estudiar)\b",fold(found[1])):

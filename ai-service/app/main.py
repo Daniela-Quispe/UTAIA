@@ -854,6 +854,7 @@ async def study_response(req, authorization, target, emit):
         names=data.get("candidates",[])
         answer = ("Hay varias matrículas que coinciden: "+", ".join(names)+"." if names else
                   "La cobertura de calificaciones del curso no permite proponer un refuerzo grupal específico." if options.get("group") else
+                  f"No encontré una matrícula activa para «{target.name}» en el curso seleccionado." if target.name else
                   "Selecciona un estudiante matriculado o indica su nombre. Para generar planes por orden de rendimiento necesito promedios disponibles.")
         limitation=None
     if emit:
