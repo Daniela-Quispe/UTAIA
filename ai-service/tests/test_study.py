@@ -66,6 +66,15 @@ def test_model_cannot_cross_student_evidence_or_use_unverified_claims():
     wrong["estrategia"]="La rúbrica exige cinco entrevistas antes del próximo viernes."
     with pytest.raises(ValueError,match="contenido concreto"):
         validate_bits(p,wrong)
+    title=authored("A5")
+    title["docente"]="Profesor de Metodologías Ágiles"
+    with pytest.raises(ValueError,match="acción concreta"):
+        validate_bits(p,title)
+    sample=authored("A5")
+    sample["material"]="Plantilla oficial de historia de usuario (PDF autorizado)."
+    with pytest.raises(study.InterventionReview) as error:
+        validate_bits(p,sample)
+    assert error.value.fields=={"A5":["material"]}
 
 
 def test_repeated_strategy_with_different_activity_title_is_rejected():
@@ -124,3 +133,22 @@ def test_generation_retries_invalid_content_and_never_substitutes_templates(monk
     monkeypatch.setattr(main,"model",unavailable)
     content,failure=asyncio.run(main.study_content(study,{},p,options,None))
     assert content is None and "Vuelve a generar" in failure
+
+
+def test_generation_repairs_only_the_teacher_actions_if_the_rest_is_valid(monkeypatch):
+    p=profile(5,"Historias de usuario")
+    options=intent(Request(courseId=2,studentId=5,question="Genera un plan de estudio.")).options
+    monkeypatch.setattr(main,"MODEL","qwen3:4b-instruct")
+    monkeypatch.setattr(main.app.state,"http",object(),raising=False)
+    original=authored("A5")
+    invalid={**original,"docente":"Profesor de Metodologías Ágiles"}
+    calls=[]
+    async def generate(state, **kwargs):
+        calls.append(kwargs["schema"])
+        if len(calls)==1:return {"content":json.dumps({"recomendaciones":[invalid]})}
+        return {"content":json.dumps({"correcciones":{"A5":{"docente":original["docente"]}}})}
+    monkeypatch.setattr(main,"model",generate)
+    content,failure=asyncio.run(main.study_content(study,{"name":"Curso"},p,options,None))
+    assert failure is None and content==[original]
+    assert calls[0]==study.SCHEMA
+    assert calls[1]["properties"]["correcciones"]["properties"]["A5"]["required"]==["docente"]

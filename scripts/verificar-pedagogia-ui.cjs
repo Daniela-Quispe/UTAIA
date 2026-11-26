@@ -1,6 +1,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const assert = require('node:assert/strict')
+const {createHash} = require('node:crypto')
 const {execFileSync} = require('node:child_process')
 
 const root = path.resolve(__dirname, '..')
@@ -9,6 +10,7 @@ const {chromium} = require(path.join(root, 'frontend/node_modules/playwright'))
 const origin = 'http://127.0.0.1:5189'
 const local = name => path.join(root, '.runtime', name)
 const output = local('pedagogia-ui')
+const resume = process.argv.includes('--continuar')
 fs.mkdirSync(output, {recursive:true})
 
 async function api(page, route) {
@@ -66,6 +68,8 @@ function grounding(result, profile, source, days) {
     assert.equal(detail.studentSteps.length,3)
     assert.ok(new Set(detail.studentSteps).size===3)
     assert.ok(detail.resources.length||detail.resourceSuggestion)
+    assert.ok(detail.teacher.split(/\s+/u).length>=6,'La acción docente tiene que ser concreta')
+    assert.doesNotMatch(detail.resourceSuggestion??'',/\b(?:oficial(?:es)?|autorizad[oa]s?|publicad[oa]s?|moodle)\b/i)
     assert.ok(r.evidence.every(id=>refs.has(id)))
     assert.equal(detail.priority,refs.get(r.evidence[0]).priority??'Baja')
     assert.doesNotMatch(JSON.stringify(r),phrases)
@@ -85,19 +89,24 @@ function grounding(result, profile, source, days) {
     missing:text.limitation??null,days,model}
 }
 
-async function renderPdf(page, dialog, file, rec, days) {
-  const download=page.waitForEvent('download')
-  await dialog.getByRole('link',{name:'Descargar PDF',exact:true}).click()
-  await (await download).saveAs(file)
-  const pdf=JSON.parse(execFileSync('python',['-c',
+function readPdf(file) {
+  return JSON.parse(execFileSync('python',['-c',
     'import sys,json; from pypdf import PdfReader; print(json.dumps([p.extract_text() for p in PdfReader(sys.argv[1]).pages],ensure_ascii=False))',
     file],{encoding:'utf8',env:{...process.env,PYTHONIOENCODING:'utf-8'}}))
+}
+async function renderPdf(page, dialog, file, rec, days, reuse=false) {
+  if(!reuse||!fs.existsSync(file)){
+    const download=page.waitForEvent('download')
+    await dialog.getByRole('link',{name:'Descargar PDF',exact:true}).click()
+    await (await download).saveAs(file)
+  }
+  const pdf=readPdf(file)
   assert.ok(pdf.every((p,i)=>p.includes('Página '+(i+1))&&p.includes('UNIVERSIDAD TÉCNICA DE AMBATO')))
   const full=pdf.join(' ').replace(/\s+/g,' ')
   for(const label of [rec.intervention.title,'Por qué se recomienda','Justificación de la prioridad','Acciones del estudiante',
     'Recursos de aprendizaje','Indicador de seguimiento','Evidencias y recursos de Moodle',
     'Evidencia a presentar','Seguimiento docente','Criterio de evaluación','Día '+days])assert.ok(full.includes(label),label)
-  return pdf.length
+  return pdf
 }
 
 async function main(){
@@ -116,8 +125,14 @@ async function main(){
     await Promise.all([page.waitForURL('**/cursos'),page.getByRole('button',{name:'Ingresar',exact:true}).click()])
     const course=(await api(page,'/cursos?size=100')).items.find(c=>c.code==='LAB-AGIL')
     const prefix='/cursos/'+course.id
-    const syncRun=await sync(page,course.id)
-    result.synchronization={status:syncRun.status,grades:syncRun.grades}
+    if(process.argv.includes('--sin-sincronizar')){
+      const prior=fs.existsSync(records)?JSON.parse(fs.readFileSync(records,'utf8')):null
+      assert.equal(prior?.synchronization.status,'Exitosa')
+      result.synchronization=prior.synchronization
+    }else{
+      const syncRun=await sync(page,course.id)
+      result.synchronization={status:syncRun.status,grades:syncRun.grades}
+    }
     if(process.argv.includes('--sync-only')){save();return}
     const roster=(await api(page,prefix+'/estudiantes?size=100')).items
     const names=['Ana Luna','Sofía Naranjo','Ariel Soto']
@@ -128,7 +143,21 @@ async function main(){
       const profile=await api(page,prefix+'/estudiantes/'+student.id+'/seguimiento')
       const source=(await api(page,prefix+'/planes/evidencias?students='+student.id)).profiles[0]
       let draft
-      if(i===2){
+      if(resume&&i<2){
+        const history=(await api(page,prefix+'/planes?studentId='+student.id+'&size=100')).items
+        for(const version of history.filter(v=>v.kind==='plan'&&v.days===days&&!v.superseded)){
+          const saved=await api(page,'/planes/'+version.id)
+          if(saved.document.proposal.generation==='qwen3'&&saved.document.proposal.text.recommendations.every(r=>
+            r.intervention?.teacher?.split(/\s+/u).length>=6&&
+            !/\b(?:oficial(?:es)?|autorizad[oa]s?|publicad[oa]s?|moodle)\b/i.test(r.intervention.resourceSuggestion??''))){
+            draft=saved
+            break
+          }
+        }
+      }
+      if(draft){
+        await page.goto(origin+'/recomendaciones?curso='+course.id+'&estudiante='+student.id+'&plan='+draft.summary.id)
+      }else if(i===2){
         await page.goto(origin+'/asistente?curso='+course.id)
         const question='Genera un plan de estudio para '+name+' durante cuatro semanas con 25 minutos diarios.'
         await page.getByRole('textbox',{name:'Pregunta para UTAIA Assistant'}).fill(question)
@@ -157,25 +186,41 @@ async function main(){
         assert.equal(source.focus[0].activity,'Historias de usuario')
         assert.equal(source.focus[0].grade,0)
         assert.equal(source.focus[0].priority,'Alta')
-        await dialog.getByRole('button',{name:'Aprobar plan',exact:true}).click()
-        const approved=await submit(page,'/revision',()=>dialog.getByRole('button',{name:'Confirmar aprobación'}).click())
+        let approved=draft
+        if(approved.summary.state==='Pendiente de revisión'){
+          await dialog.getByRole('button',{name:'Aprobar plan',exact:true}).click()
+          approved=await submit(page,'/revision',()=>dialog.getByRole('button',{name:'Confirmar aprobación'}).click())
+        }
         const file=path.join(output,'plan-aprobado.pdf')
-        result.pdfPages=await renderPdf(page,dialog,file,rec,days)
-        await dialog.getByRole('button',{name:'Simular envío',exact:true}).click()
-        const sent=await submit(page,'/envio',()=>dialog.getByRole('button',{name:'Confirmar envío simulado'}).click())
+        const pdf=await renderPdf(page,dialog,file,rec,days,approved.summary.state==='Enviado')
+        result.pdfPages=pdf.length
+        let sent=approved
+        if(sent.summary.state==='Aprobado'){
+          await dialog.getByRole('button',{name:'Simular envío',exact:true}).click()
+          sent=await submit(page,'/envio',()=>dialog.getByRole('button',{name:'Confirmar envío simulado'}).click())
+        }
         assert.equal(sent.summary.state,'Enviado')
+        assert.ok(sent.summary.reviewed&&sent.mailbox?.mode==='Simulado')
         assert.equal(sent.attempts,1)
+        const attachmentReply=await page.request.get(origin+'/api/planes/'+approved.summary.id+'/adjunto')
+        assert.equal(attachmentReply.status(),200)
+        const attachment=await attachmentReply.body()
+        const attachmentFile=path.join(output,'adjunto-simulado.pdf')
+        fs.writeFileSync(attachmentFile,attachment)
+        assert.deepEqual(readPdf(attachmentFile),pdf)
         const replay=await page.request.post(origin+'/api/planes/'+approved.summary.id+'/envio',{
           data:{revision:approved.summary.revision,confirmed:true}})
+        assert.equal(replay.status(),200)
         assert.equal((await replay.json()).attempts,1)
-        const attachment=await page.request.get(origin+'/api/planes/'+approved.summary.id+'/adjunto')
-        assert.deepEqual(await attachment.body(),fs.readFileSync(file))
-        result.delivery={approved:true,simulated:true,attempts:sent.attempts,identicalAttachment:true}
+        const retained=await page.request.get(origin+'/api/planes/'+approved.summary.id+'/adjunto')
+        const hash=data=>createHash('sha256').update(data).digest('hex')
+        assert.equal(hash(await retained.body()),hash(attachment))
+        result.delivery={approved:true,simulated:true,attempts:sent.attempts,sameApprovedContent:true,identicalOnReplay:true}
       }
       if(i===2){
         await dialog.getByText('Semana 4',{exact:false}).click()
         assert.ok(await dialog.getByText('Día 28',{exact:true}).isVisible())
-        result.longPdfPages=await renderPdf(page,dialog,path.join(output,'plan-cuatro-semanas.pdf'),rec,days)
+        result.longPdfPages=(await renderPdf(page,dialog,path.join(output,'plan-cuatro-semanas.pdf'),rec,days)).length
         await page.setViewportSize({width:390,height:844})
         await dialog.getByText('Recomendaciones personalizadas',{exact:true}).scrollIntoViewIfNeeded()
         assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1))

@@ -879,11 +879,13 @@ async def study_content(study, course, profile, options, emit):
         return None,"Qwen3 está atendiendo otra consulta. Vuelve a generar la propuesta en unos momentos."
     messages=[{"role":"system","content":study.PROMPT},
               {"role":"user","content":study.model_input(course,profile,options)}]
+    repair=None
     async with LIMIT:
         for attempt in range(2):
             try:
                 result=await asyncio.wait_for(model({"client":app.state.http,"emit":emit,"messages":messages},
-                    schema=study.SCHEMA,tokens=1350,context=6144,stream=True),timeout=235)
+                    schema=repair.schema() if repair else study.SCHEMA,tokens=650 if repair else 1350,
+                    context=6144,stream=True),timeout=140 if repair else 235)
             except (httpx.ConnectError,httpx.ConnectTimeout):
                 return None,"Qwen3 no está disponible en Ollama. Vuelve a generar cuando el servicio esté activo."
             except HTTPException as error:
@@ -895,14 +897,19 @@ async def study_content(study, course, profile, options, emit):
             except (httpx.HTTPError,KeyError):
                 return None,"Qwen3 no pudo completar la generación. Vuelve a generar la propuesta."
             try:
-                return study.validate(profile,result["content"]),None
+                raw=repair.apply(result["content"]) if repair else result["content"]
+                return study.validate(profile,raw),None
             except (ValueError,TypeError) as error:
                 if attempt:
                     break
                 reason = str(error) if not isinstance(error,json.JSONDecodeError) else "El JSON quedó incompleto; usa frases más breves."
                 if emit:
                     await emit("phase","Corrigiendo la propuesta para que las acciones sean específicas y verificables.")
-                messages.append({"role":"user","content":"Corrige estos puntos y vuelve a generar todo el JSON. "+reason})
+                if isinstance(error,study.InterventionReview):
+                    repair=error
+                    messages=repair.messages()
+                else:
+                    messages.append({"role":"user","content":"Corrige estos puntos y vuelve a generar todo el JSON. "+reason})
     return None,"La propuesta de Qwen3 no superó la validación pedagógica. Vuelve a generarla con una orientación más específica."
 
 
