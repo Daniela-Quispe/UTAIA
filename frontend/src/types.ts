@@ -38,7 +38,9 @@ export interface Group { items:ActivityMetric[]; trend:Trend[]; scale:number; lo
   students:number; heatmap:{id:number;name:string;average:number|null;coverage:number;completion:number|null}[] }
 export interface Report { id:string; title:string; date:string; studentId?:number }
 export interface ReportDetail extends Report { payload:{course:string; period:string; student?:string; generated:string; data:Notice; metrics:Metrics;
-  findings:string[]; alerts:string[]; recommendations:string[]; trend:Trend[]} }
+  findings:string[]; alerts:string[]; recommendations:string[]; trend:Trend[]; edition?:{type:string;part?:number;charts:boolean;
+    indicators:{label:string;value:string;coverage:string}[];sections:{code:string;title:string;notes:string[];
+      table?:{headers:string[];rows:string[][]};graph?:{unit:string;maximum:number;values:{label:string;value:number;series:number}[]}}[]}} }
 export interface MoodleState { url?:string; name?:string; version?:string; configured:boolean; status:string; checkedAt?:string;
   intervalMinutes:number; functions:string[]; required:string[]; optional:string[] }
 export interface SyncRun { id:string; courseId?:number; accountId?:number; started:string; finished?:string; status:string; stage:string;
@@ -50,7 +52,7 @@ export interface Evidence { id:string; label:string; value:Cell|Record<string,Ce
 export interface Answer { answer:string; facts:Evidence[]; inferences:{text:string;evidence:string[]}[];
   recommendations:{text:string;evidence:string[]}[]; uncertainty?:string; sources:{source:string;updated?:string;partial:boolean}[];
   evidence:Evidence[]; tools:{name:string;ok:boolean;durationMs:number;evidenceCount:number}[];
-  tables:{title:string;rows:Record<string,Cell>[]}[]; charts:{title:string;unit:string;series:{label:string;value:number}[];kind?:'bars'|'line';maximum?:number;legend?:string}[];
+  tables:{title:string;rows:Record<string,Cell>[]}[]; charts:{title:string;unit:string;series:{label:string;value:number|null;comparison?:number|null}[];kind?:'bars'|'line'|'grouped';maximum?:number;legend?:string}[];
   academic?:{intent:string;scope:string;studentIds:number[];part?:number;component?:string};
   model:string; courseId:number; studentId?:number }
 export interface Chat { id:string; courseId:number; studentId?:number; title:string; updated:string }

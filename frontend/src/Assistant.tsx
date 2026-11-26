@@ -29,7 +29,7 @@ function exportAnswer(question:string, answer:Answer) {
   const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}))
   const link=document.createElement('a');link.href=url;link.download='UTAIA-analisis.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1500)
 }
-function AnswerCard({question,value}: {question:string;value:Answer}) {
+function AnswerCard({question,value,exchangeId}: {question:string;value:Answer;exchangeId:string}) {
   const [copied,setCopied]=useState(false)
   const [sourcesOpen,setSourcesOpen]=useState(false)
   const [pdf,setPdf]=useState<string>()
@@ -48,7 +48,7 @@ function AnswerCard({question,value}: {question:string;value:Answer}) {
     if(reporting)return
     setReporting(true);setReportError(undefined)
     try{
-      const created=await write<{id:string}>(`/cursos/${value.courseId}/informes`,'POST',{studentId:value.studentId??null})
+      const created=await write<{id:string}>(`/cursos/${value.courseId}/informes`,'POST',{type:'asistente',exchangeId})
       setPdf(`/api/informes/${created.id}/descarga`)
     }catch(error){setReportError(error)}finally{setReporting(false)}
   }
@@ -74,9 +74,9 @@ function AnswerCard({question,value}: {question:string;value:Answer}) {
       <Link className="button subtle" to={coursePath('inicio',value.courseId)}><BookOpen size={15}/>Ver curso</Link>
       {value.studentId&&<Link className="button subtle" to={'/cursos/'+value.courseId+'/estudiantes/'+value.studentId}><Users size={15}/>Ver perfil</Link>}
       <Link className="button subtle" to={coursePath('alertas',value.courseId,value.studentId)}><Bell size={15}/>Ver alertas</Link>
-      {value.academic?.intent==='report'?(pdf?<a className="button secondary" href={pdf}><Download size={15}/>Descargar informe PDF</a>:
-        <button className="button secondary" disabled={reporting} onClick={()=>void generateReport()}><FileText size={15}/>{reporting?'Generando PDF…':'Generar informe PDF'}</button>):
-        <Link className="button subtle" to={coursePath('informes',value.courseId,value.studentId)}><FileText size={15}/>Preparar informe</Link>}
+      {value.evidence.length>0&&(pdf?<a className="button secondary" href={pdf}><Download size={15}/>Descargar informe PDF</a>:
+        <button className="button secondary" disabled={reporting} onClick={()=>void generateReport()}><FileText size={15}/>{reporting?'Generando PDF…':'Generar informe PDF'}</button>)}
+      <Link className="button subtle" to={coursePath('informes',value.courseId,value.studentId)}><FileText size={15}/>Preparar informe</Link>
       <Link className="button subtle" to={coursePath('recomendaciones',value.courseId,value.studentId)}><Sparkles size={15}/>Propuestas</Link>
     </div>
     {reportError!==undefined&&<ErrorBox error={reportError}/>}
@@ -94,9 +94,10 @@ function AnswerChart({chart}: {chart:Answer['charts'][number]}) {
   const legend=chart.legend??(chart.unit==='estudiantes'?'Estudiantes':'Promedio')
   const maximum=chart.maximum??(chart.unit==='/ 10'?10:'auto')
   const horizontal=chart.kind!=='line'&&chart.series.some(p=>p.label.length>17)
-  const height=horizontal?Math.min(440,Math.max(170,chart.series.length*34)):205
+  const grouped=chart.kind==='grouped'
+  const height=horizontal?Math.min(540,Math.max(170,chart.series.length*(grouped?44:34))):205
   const formatLabel=(label:string)=>label.length>24?label.slice(0,23)+'…':label
-  return <section className="chat-chart"><h3>{chart.title}</h3><p className="muted">{legend} · {chart.unit}{typeof maximum==='number'?' · escala de 0 a '+maximum:''}</p>
+  return <section className="chat-chart"><h3>{chart.title}</h3><p className="muted">{legend}{grouped?' y segundo parcial':''} · {chart.unit}{typeof maximum==='number'?' · escala de 0 a '+maximum:''}</p>
     <ResponsiveContainer width="100%" height={height}>
       {chart.kind==='line'?<LineChart data={chart.series}><CartesianGrid strokeDasharray="4 4"/><XAxis dataKey="label" tickFormatter={formatLabel}/><YAxis domain={[0,maximum]}/>
         <Tooltip/><Line dataKey="value" name={legend} stroke="#ac2626" strokeWidth={2.5} isAnimationActive={false}/></LineChart>:
@@ -104,10 +105,11 @@ function AnswerChart({chart}: {chart:Answer['charts'][number]}) {
         <CartesianGrid strokeDasharray="4 4"/>
         {horizontal?<XAxis type="number" domain={[0,maximum]}/>:<XAxis dataKey="label" tickFormatter={formatLabel}/>}
         {horizontal?<YAxis type="category" width={140} dataKey="label" tickFormatter={formatLabel}/>:<YAxis domain={[0,maximum]}/>}
-        <Tooltip formatter={value=>[cell(value as Cell),legend]}/><Bar dataKey="value" name={legend} fill="#ac2626" radius={[4,4,0,0]} isAnimationActive={false}/>
+        <Tooltip/><Bar dataKey="value" name={legend} fill="#ac2626" radius={[4,4,0,0]} isAnimationActive={false}/>
+        {grouped&&<Bar dataKey="comparison" name="Segundo parcial" fill="#b48309" radius={[4,4,0,0]} isAnimationActive={false}/>}
       </BarChart>}</ResponsiveContainer>
-    <details className="chat-details"><summary>Valores del gráfico</summary><Table head={['Categoría',legend]}>
-      {chart.series.map((point,index)=><tr key={index}><td>{point.label}</td><td>{cell(point.value)}</td></tr>)}
+    <details className="chat-details"><summary>Valores del gráfico</summary><Table head={grouped?['Categoría',legend,'Segundo parcial']:['Categoría',legend]}>
+      {chart.series.map((point,index)=><tr key={index}><td>{point.label}</td><td>{cell(point.value)}</td>{grouped&&<td>{cell(point.comparison)}</td>}</tr>)}
     </Table></details></section>
 }
 export function Assistant() {
@@ -189,7 +191,7 @@ export function Assistant() {
         {history.isFetching&&messages.length===0&&!writing&&<Loading/>}
         {history.isError&&current&&<ErrorBox error={history.error}/>}
         {messages.map(m=><article className="chat-exchange" key={m.id}><div className="chat-user"><div>{m.question}</div><Avatar name={user.name}/></div>
-          <AnswerCard question={m.question} value={m.response}/></article>)}
+          <AnswerCard question={m.question} value={m.response} exchangeId={m.id}/></article>)}
         {writing&&<article className="chat-exchange"><div className="chat-user"><div>{sent}</div><Avatar name={user.name}/></div>
           {partial&&<div className="answer-body"><p className="answer-main">{partial}</p></div>}
           <div className="thinking" role="status"><Busy>{phase}</Busy></div></article>}

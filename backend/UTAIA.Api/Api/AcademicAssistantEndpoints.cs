@@ -17,7 +17,7 @@ public static class AcademicAssistantEndpoints
             int? part,string? component,decimal? below,bool? descending,ClaimsPrincipal user,Access access,
             Analytics analytics,AlertsDb alerts,CancellationToken ct) =>
         {
-            if(view is not ("rank" or "profile" or "support" or "actions" or "activities" or "report" or "overview") ||
+            if(view is not ("rank" or "profile" or "support" or "actions" or "activities" or "report" or "overview" or "progress" or "compare" or "missing") ||
                 part is < 1 or > 2 || component is not (null or "ACD" or "APE" or "AA") || below is <0 or >10)
                 throw new ApiError(400,"Los filtros académicos no son válidos.");
             var course=await access.Course(user,id,ct);
@@ -47,7 +47,9 @@ public static class AcademicAssistantEndpoints
                     .OrderByDescending(a=>a.Date).ThenBy(a=>a.Id).ToArrayAsync(ct)
                 : [];
             var byStudent=signals.ToLookup(a=>a.StudentId);
-            var profiles=view is "profile" or "support" or "actions" or "report" ? selected.Select(s=>
+            var supportOrder=selected.OrderByDescending(s=>byStudent[s.Id].Count()).ThenByDescending(s=>summary[s.Id].Late)
+                .ThenBy(s=>s.Name).Select((s,index)=>(s.Id,index)).ToDictionary(s=>s.Id,s=>s.index);
+            var profiles=view is "profile" or "support" or "actions" or "report" or "progress" or "compare" or "missing" ? selected.Select(s=>
             {
                 var score=scores[s.Id];
                 var choices=score?.Parts.Where(p=>part==null||p.Number==part)
@@ -69,8 +71,17 @@ public static class AcademicAssistantEndpoints
                     }))).Where(a=>a.rate.HasValue||a.State is "Sin entrega" or "Pendiente de calificar")
                     .OrderBy(a=>a.State=="Sin entrega"?0:a.State=="Pendiente de calificar"?1:2)
                     .ThenBy(a=>a.rate).ThenBy(a=>a.Id).Take(5).ToArray();
-                return new { s.Id,s.Name,score=view=="profile"?score:null, summary=summary[s.Id], weakest,
-                    alerts=evidence,attention,trend };
+                var pendingItems=view=="progress" ? Analytics.Timeline(data,s)
+                    .Where(a=>a.Grade==null&&a.Complete!=true&&a.State is "Sin entrega" or "Pendiente de calificar")
+                    .Where(a=>part==null||FindLocation(data,a.Id).Part==part)
+                    .Where(a=>component==null||FindLocation(data,a.Id).Code==component)
+                    .Where(a=>score?.Parts.SelectMany(p=>p.Components).SelectMany(c=>c.Items)
+                        .Any(i=>i.Id==a.Id&&i.State=="Todavía no habilitada")!=true)
+                    .Select(a=>new {a.Name,a.State,late=a.State=="Sin entrega"&&a.Due<DateTime.UtcNow})
+                    .ToArray() : null;
+                var publicSummary=pendingItems==null?summary[s.Id]:summary[s.Id] with {Pending=pendingItems.Length,Late=pendingItems.Count(a=>a.late)};
+                return new { s.Id,s.Name,score=view=="profile"?score:null, summary=publicSummary, weakest,
+                    alerts=evidence,attention,trend,pendingItems,supportRank=supportOrder[s.Id] };
             }).ToArray() : [];
             var rows=selected.Select(s=>
             {

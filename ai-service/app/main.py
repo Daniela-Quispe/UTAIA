@@ -734,6 +734,7 @@ async def academic_response(req, authorization, intent, emit):
     res.raise_for_status()
     data = res.json()
     result = Product(data,intent,req,MODEL)
+    model_count=0
     if data.get("code"):
         choices = data.get("candidates",[])
         result.answer = ("Encontré más de una coincidencia: " + ", ".join(choices)+". ¿Cuál quieres consultar?"
@@ -743,11 +744,16 @@ async def academic_response(req, authorization, intent, emit):
         inputs=result.recommendation_inputs()
         if emit:
             await emit("delta",result.answer)
-        result.recommendations(inputs,await priorities(inputs,emit))
+        choices=await priorities(inputs,emit)
+        model_count=len(choices)
+        if inputs and model_count<len(inputs):
+            result.limitation=f"Qwen3 priorizó {model_count} de {len(inputs)} propuestas. Las demás se apoyan en las reglas y evidencias verificadas."
+        result.recommendations(inputs,choices)
     else:
         fn = (result.group_rank if intent.kind=="rank" else result.activities if intent.kind=="activities" else
               result.support if intent.kind=="support" else result.report if intent.kind=="report" else
-              result.overview if intent.kind=="overview" else result.individual)
+              result.overview if intent.kind=="overview" else result.compare_group if intent.kind=="compare" else
+              result.pending if intent.kind in ("missing","progress") else result.individual)
         fn()
         if emit:
             for fragment in re.split(r"(?<=[.!?]) +",result.answer):
@@ -759,12 +765,12 @@ async def academic_response(req, authorization, intent, emit):
     trace={"name":"obtener_indicadores_curso" if intent.kind=="overview" else "consultar_evidencias_academicas",
            "ok":True,"durationMs":round((time.monotonic()-stamp)*1000),
            "studentId":result.focus[0] if len(result.focus)==1 else None,"evidenceCount":len(result.facts)}
-    return result.response([trace])
+    return {**result.response([trace]),"modelApplied":model_count>0,"modelPriorities":model_count}
 
 
 async def solve(req, authorization, emit=None):
     brief = normalized(req.question).strip(" ¿?¡!.,")
-    if re.fullmatch(r"(?:hola(?: utaia)?|buenos dias|buenas tardes|buenas noches|gracias(?: por (?:todo|la ayuda))?|que puedes hacer|en que me puedes ayudar)", brief):
+    if re.fullmatch(r"(?:(?:hola(?: utaia)?|buenos dias|buenas tardes|buenas noches)(?:[, ]+¿?(?:que puedes hacer|en que me puedes ayudar))?|gracias(?: por (?:todo|la ayuda))?|que puedes hacer|en que me puedes ayudar)", brief):
         answer="¡Hola! Soy UTAIA Assistant. Puedo consultar calificaciones, comparar parciales, analizar el rendimiento y ayudarte a preparar recomendaciones pedagógicas."
         if emit:
             await emit("delta",answer)

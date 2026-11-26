@@ -21,9 +21,9 @@ Para iniciar con los datos de la demostración preparada, agrega `-DataDirectory
 | Calificaciones y actividades | Usa los filtros y descarga el CSV de calificaciones. Revisa fechas y estado de las actividades. Una nota de cero aparece como número. Los datos ausentes se señalan aparte. |
 | Analítica | Consulta resultados por actividad, tendencia, distribución, cobertura y comparación entre períodos del mismo curso. |
 | Alertas | Revisa la regla, el valor observado y su fecha. Puedes administrar el estado y los umbrales en el curso asignado. |
-| Asistente | Elige curso y, si procede, estudiante. Envía la pregunta y consulta los valores, gráficos y fuentes. Los botones E llevan al dato que sustenta una inferencia o propuesta. |
+| Asistente | Elige curso y, si procede, estudiante. Envía la pregunta y consulta los valores, gráficos y fuentes. Puedes detener la respuesta y pedir un desglose con el contexto de la conversación. Los botones E abren la evidencia. |
 | Recomendaciones | Revisa la acción, la evidencia y el origen. Puedes aceptar, ajustar o descartar una propuesta. |
-| Informes | Selecciona curso y estudiante opcional, genera el informe, consulta la vista previa y descarga el PDF. |
+| Informes | Selecciona curso, modalidad y parcial. Personaliza las secciones e incluye gráficos o propuestas de IA. Revisa la vista previa y descarga desde el historial. [Guía de informes](INFORMES.md). |
 
 ## Manual administrativo
 

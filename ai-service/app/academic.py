@@ -71,8 +71,11 @@ def plan(request):
         reference=True
     person = extract_name(question)
     named_activity=re.search(r"\b(?:nota|calificaci[oó]n)(?: exacta)? de (?:la actividad|la tarea|el examen)\s+(.+?)[?!.]*$",question,re.IGNORECASE)
+    numbered_student=re.search(r"\bestudiante (?:id\s*[:#]?\s*|#)([1-9]\d{0,8})\b",q)
+    if numbered_student:
+        person=None
     follow_ids = tuple(history.studentIds[:12]) if history else ()
-    ids = pinned or (follow_ids if reference and not person else ())
+    ids = (int(numbered_student[1]),) if numbered_student else pinned or (follow_ids if reference and not person else ())
 
     if implicit_reason and history and ids:
         kind="support" if history.intent=="support" else "weakness" if history.intent=="weakness" else "calculation"
@@ -82,14 +85,21 @@ def plan(request):
         kind = "actions"
         if "cada estudiante" in q or "todos" in q:
             ids = pinned
-    elif re.search(r"seguimiento|quienes necesitan|en riesgo",q) and re.search(r"estudiant|curso|quien|por que",q):
+    elif re.search(r"seguimiento|quienes necesitan|en riesgo",q) and (reference or re.search(r"estudiant|curso|quien|por que",q)):
         kind = "support"
         if not reference:
             ids = pinned
     elif re.search(r"componente",q) and re.search(r"dificult|mas bajo|mas debil|menor",q) and (ids or person):
         kind = "weakness"
-    elif both and re.search(r"compar|diferencia|mejor|evolucion",q) and (ids or person):
+    elif (both or (history and history.part and part and part!=history.part and reference)) and re.search(r"compar|diferencia|mejor|evolucion",q) and (ids or person):
         kind = "compare_parts"
+        part = None
+    elif re.search(r"\b(?:pendientes?|atrasadas?|vencidas?|progreso|finalizacion)\b",q) and re.search(r"actividades|entregas|estudiantes|curso|progreso",q):
+        kind = "progress"
+    elif re.search(r"nota final|nota definitiva",q) and re.search(r"sin |pendiente|no (?:tienen|han|cuentan)|falta",q) and not (ids or person):
+        kind = "missing"
+    elif re.search(r"compar|mejoraron|disminuyeron|descendieron|empeoraron",q) and re.search(r"estudiant|rendimiento|parcial",q) and not person:
+        kind = "compare"
     elif re.search(r"actividad|\bape\b|examen",q) and re.search(r"resultados?|peores|mejores|dificultades",q) and not (ids or person):
         kind = "activities"
     elif named_activity and not (ids or person):
@@ -108,7 +118,7 @@ def plan(request):
         kind = "grades"
     else:
         return None
-    if part is None and not both and not re.search(r"nota final|definitiva",q) and reference and not person and history and kind in ("weakness","calculation","grades"):
+    if part is None and not both and not re.search(r"nota final|definitiva",q) and reference and not person and history and kind in ("weakness","calculation","grades","support","progress"):
         part = history.part
     if component is None and not matches and reference and history and kind=="calculation":
         component=history.component
@@ -122,6 +132,7 @@ def plan(request):
 
 def extract_name(question):
     patterns = (
+        r"(?:nota|calificaci[oó]n) del (?:primer|segundo) parcial de (.+?)(?=[?!.]|$)",
         r"(?:calificaci[oó]n|nota) (?:obtuvo|sac[oó]|tiene) (.+?)(?=\s+en\s+(?:el |la )?(?:examen|primer|segundo|parcial|actividad)|[?!.]|$)",
         r"(?:calificaci[oó]n|calificaciones|nota|notas|promedio|rendimiento) de (.+?)(?=\s+(?:del|en (?:el |la )?|por|entre)\s*(?:primer|segundo|parcial|examen|ambos|acd|ape|aa|actividad)|[?!.]|$)",
         r"(?:qu[eé] necesita|recomendaciones para|dificultades de|informe de|perfil de)\s+(.+?)(?=\s+(?:del|en)\s+(?:el |la )?(?:primer|segundo|parcial)|\s+(?:con tablas|con gr[aá]ficos|incluyendo)|[?!.]|$)",
@@ -356,8 +367,12 @@ class Product:
             summary=subject["summary"]
             if subject["alerts"] or summary["late"]>0:
                 selected.append(subject)
-        selected.sort(key=lambda s:(-len(s["alerts"]),-s["summary"]["late"],s["name"]))
+        selected.sort(key=lambda s:s.get("supportRank",0))
+        most=bool(re.search(r"cual de ell[oa]s|quien de ell[oa]s|quien necesita mayor",fold(self.request.question)))
+        if most and selected:
+            selected=selected[:1]
         self.focus=[s["id"] for s in selected[:12]]
+        self.visual="individual" if len(self.focus)==1 and most else self.visual
         self.answer=("Las señales vigentes o entregas vencidas indican seguimiento para "+", ".join(s["name"] for s in selected[:4])+"."
                      if selected else "No encontré alertas vigentes ni entregas vencidas confirmadas en el alcance consultado.")
         rows=[]
@@ -374,6 +389,56 @@ class Product:
                 rows.append(row)
                 self.fact(f"{name} · entregas vencidas",row,len(rows)<=4)
         self.table("Seguimiento con evidencias",rows)
+
+    def compare_group(self):
+        rows=[]
+        up=[]
+        down=[]
+        for person in self.data.get("profiles",[]):
+            s=person["summary"]
+            change=s.get("change")
+            state="Pendiente" if change is None else "Mejoró" if change>0 else "Disminuyó" if change<0 else "Sin cambio"
+            row={"Estudiante":person["name"],"Primer parcial / 10":s.get("first"),"Segundo parcial / 10":s.get("second"),
+                 "Cambio en puntos":change,"Resultado":state,"Nota final / 10":s.get("final")}
+            if state=="Mejoró": up.append(person["name"])
+            if state=="Disminuyó": down.append(person["name"])
+            rows.append(row)
+            self.fact(person["name"],row,len(rows)<=4)
+        self.answer=(f"Mejoraron {', '.join(up)}. " if up else "No hay mejoras confirmadas. ")+(f"Disminuyeron {', '.join(down)}. " if down else "No hay descensos confirmados. ")+"La tabla compara a los matriculados y señala los parciales pendientes."
+        self.table("Comparación de parciales por estudiante",rows)
+        self.chart("Parciales por estudiante","puntos",[{"label":r["Estudiante"],"value":r["Primer parcial / 10"],
+                   "comparison":r["Segundo parcial / 10"]} for r in rows[:12]
+                   if r["Primer parcial / 10"] is not None or r["Segundo parcial / 10"] is not None],10,
+                   kind="grouped",legend="Primer parcial")
+
+    def pending(self):
+        rows=[]
+        missing=self.intent.kind=="missing"
+        late=bool(re.search(r"atrasadas?|vencidas?",fold(self.request.question)))
+        show_all=not missing and not re.search(r"pendientes?|atrasadas?|vencidas?",fold(self.request.question))
+        for person in self.data.get("profiles",[]):
+            s=person["summary"]
+            if missing and s.get("final") is not None:
+                continue
+            if not (missing or show_all) and not s["late" if late else "pending"]:
+                continue
+            row={"Estudiante":person["name"],"Primer parcial / 10":s.get("first"),"Segundo parcial / 10":s.get("second")}
+            if not missing:
+                row={"Estudiante":person["name"],"Actividades pendientes":s["pending"],"Atrasadas":s["late"],"Progreso (%)":s.get("progress"),
+                     "Actividades identificadas":", ".join(a["name"] for a in person.get("pendingItems",[]) if not late or a["late"]) or None}
+            rows.append(row)
+            self.fact(person["name"],row,len(rows)<=4)
+        target="sin nota final disponible" if missing else "con actividades atrasadas" if late else "con actividades pendientes"
+        if missing and not self.data.get("structured"):
+            self.answer="El curso no tiene un cálculo de nota final por parciales disponible. Puedo consultar las notas por actividad o el promedio disponible."
+            return
+        self.answer=(f"Encontré {len(rows)} estudiantes {target}: {', '.join(r['Estudiante'] for r in rows[:4])}."
+                     if rows else f"No encontré estudiantes {target} en el alcance consultado.")
+        if show_all:
+            self.answer="La tabla muestra el progreso registrado y las entregas pendientes de los estudiantes consultados."
+            self.chart("Progreso registrado por estudiante","%",[{"label":r["Estudiante"],"value":r["Progreso (%)"]} for r in rows[:12]
+                       if r["Progreso (%)"] is not None],100,legend="Actividades completadas")
+        self.table("Notas finales pendientes" if missing else "Actividades y avance",rows)
 
     def report(self):
         if self.intent.ids or self.intent.person:

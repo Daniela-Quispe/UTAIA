@@ -2,7 +2,7 @@
 
 ## Resolución, contexto y transmisión
 
-Las consultas de clasificación, desglose individual, explicación del cálculo, comparación de parciales, seguimiento, recomendaciones e informes pasan por un resolutor académico. El contexto de un seguimiento conserva curso, identificadores de estudiantes, parcial y componente. El servicio recupera los datos de nuevo en cada consulta. Esto permite usar la calificación que acaba de sincronizarse.
+Las consultas de clasificación, desglose individual, explicación del cálculo, comparación de parciales, estados pendientes, progreso, seguimiento, recomendaciones e informes pasan por un resolutor académico. El contexto de un seguimiento conserva curso, identificadores de estudiantes, parcial y componente. El servicio recupera los datos de nuevo en cada consulta. Esto permite usar la calificación que acaba de sincronizarse. La selección de seguimiento dentro de un grupo usa primero el número de alertas vigentes y luego el de entregas vencidas.
 
 - **GET /api/cursos/{id}/evaluacion/evidencias** prepara las calificaciones, escalas, pesos, aportes, estados, posiciones, diferencias, alertas y proyecciones del ámbito autorizado. La API valida al docente y las matrículas antes de devolver evidencias.
 - La respuesta presenta primero los resultados del ámbito consultado. Los valores se obtienen del backend. Cada fila de una calificación identifica el parcial, el componente, la escala Moodle, el peso y la contribución. Un cero confirmado conserva su valor.

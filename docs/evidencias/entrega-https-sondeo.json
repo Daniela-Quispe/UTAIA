@@ -1,0 +1,12 @@
+{
+  "observedAt": "2026-11-26T02:41:34.9263380Z",
+  "origin": "https://localhost:8443",
+  "platformTrust": false,
+  "trustProbe": 60,
+  "healthProbe": [
+    "{\"status\":\"listo\",\"app\":\"UTAIA\",\"demo\":false,\"service\":\"identity\"}",
+    "200"
+  ],
+  "dockerAccess": false,
+  "catalogsVerified": false
+}

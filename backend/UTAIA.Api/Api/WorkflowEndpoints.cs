@@ -168,14 +168,50 @@ public static class WorkflowEndpoints
                 var rows=await q.OrderByDescending(r=>r.Date).ThenBy(x=>x.Id).Skip((p-1)*n).Take(n).Select(x=>new { x.Id,x.Title,x.Date,x.StudentId }).ToListAsync(ct);
                 return new { items=rows,total=await q.CountAsync(ct),page=p,size=n };
             });
-            app.MapPost("/cursos/{id:int}/informes",async (int id,TargetInput target,ClaimsPrincipal user,Access access,ReportGenerator generator,IdentityDb identity,AuditTrail audit,CancellationToken ct) =>
+            app.MapPost("/cursos/{id:int}/informes",async (int id,ReportOptions target,HttpContext ctx,Access access,ReportGenerator generator,
+                IdentityDb identity,AcademicDb academic,AgentBridge bridge,AuditTrail audit,MoodleDb moodleDb,MoodleClient moodle,CancellationToken ct) =>
             {
+                target=ReportContent.Validate(target);
+                var user=ctx.User;
                 var course=await access.Course(user,id,ct);
-                if(target.StudentId.HasValue) await access.Student(id,target.StudentId.Value,ct);
+                var account=Access.UserId(user);
+                System.Text.Json.JsonElement analysis=default,proposals=default;
+                if(target.ExchangeId is Guid exchangeId)
+                {
+                    var exchange=await (from e in academic.Exchanges.AsNoTracking() join conversation in academic.Conversations.AsNoTracking()
+                        on e.ConversationId equals conversation.Id where e.Id==exchangeId&&conversation.AccountId==account&&conversation.CourseId==id
+                        select e.Response).SingleOrDefaultAsync(ct)??throw new ApiError(404,"Análisis del asistente no disponible.");
+                    analysis=Json.Read(exchange);
+                    var selected=analysis.Int("studentId");
+                    if(target.StudentId.HasValue&&target.StudentId!=selected)throw new ApiError(400,"El estudiante debe coincidir con el análisis original.");
+                    target=target with {StudentId=selected>0?selected:null,Part=analysis.Prop("academic").Int("part") is (1 or 2) and var part?part:target.Part};
+                }
+                byte[]? photo=null;
+                if(target.StudentId.HasValue)
+                {
+                    var student=(await access.Student(id,target.StudentId.Value,ct)).Student;
+                    if(target.IncludePhoto==true&&student.PhotoPath.Length>0)
+                    {
+                        var setup=await moodleDb.Settings.FindAsync([1],ct);
+                        if(setup!=null&&setup.Url==course.Origin)
+                        {
+                            var file=await moodle.Photo(setup,student.PhotoPath,ct);
+                            if(file is {Type:"image/png" or "image/jpeg"})photo=file.Value.Bytes;
+                        }
+                    }
+                }
                 var tick=System.Diagnostics.Stopwatch.StartNew();
-                var author=await identity.Accounts.Where(a=>a.Id==Access.UserId(user)).Select(a=>a.Name).SingleOrDefaultAsync(ct);
-                var report=await generator.Generate(course,target.StudentId,ct,author);
-                await audit.Record(Access.UserId(user),id,"Informes","Correcto","Informe académico generado.",tick.ElapsedMilliseconds,ct);
+                var author=await identity.Accounts.Where(a=>a.Id==account).Select(a=>a.Name).SingleOrDefaultAsync(ct);
+                if(target.IncludeAi==true)
+                {
+                    var scope=target.Part==1?" en el primer parcial":target.Part==2?" en el segundo parcial":"";
+                    try { proposals=await bridge.Query(ctx,id,target.StudentId,$"Genera recomendaciones pedagógicas personalizadas para cada estudiante{scope}.",[],ct); }
+                    catch(ApiError error) when(error.Status is 429 or 502 or 503 or 504) { }
+                    var current=await academic.Courses.AsNoTracking().Where(c=>c.Id==id).Select(c=>c.Synced).SingleAsync(ct);
+                    if(current!=course.Synced)throw new ApiError(409,"Los datos cambiaron durante la consulta. Genera el informe para la última sincronización.");
+                }
+                var report=await generator.Generate(course,target,ct,author,proposals,analysis,photo);
+                await audit.Record(account,id,"Informes","Correcto","Informe académico generado.",tick.ElapsedMilliseconds,ct);
                 return Results.Created($"/api/informes/{report.Id}",new {report.Id,report.Title,report.Date});
             });
             app.MapGet("/informes/{id:guid}",async (Guid id,ClaimsPrincipal user,Access access,ReportsDb db,CancellationToken ct) =>

@@ -1,6 +1,7 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const assert=require('node:assert/strict')
+const {execFileSync}=require('node:child_process')
 const root=path.resolve(__dirname,'..')
 process.env.PLAYWRIGHT_BROWSERS_PATH??=path.join(root,'.runtime/browsers')
 const {chromium}=require(path.join(root,'frontend/node_modules/playwright'))
@@ -8,6 +9,7 @@ const api='http://127.0.0.1:5189'
 const moodle='http://127.0.0.1:8080'
 const secret=file=>fs.readFileSync(path.join(root,'.runtime',file),'utf8').trim()
 const records=[]
+const extended=process.argv.includes('--ampliada')
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const exact=(n)=>Number(n).toFixed(2).replace('.',',')
 const near=(a,b,t=.012)=>assert.ok(typeof a==='number'&&Math.abs(a-b)<=t,String(a)+' != '+b)
@@ -31,6 +33,10 @@ async function teacher(app){
 }
 function findTable(answer,regexp){const table=answer.tables.find(t=>regexp.test(t.title));assert.ok(table,String(regexp));return table.rows}
 function includes(answer,...terms){for(const term of terms)assert.ok(answer.answer.includes(term),answer.answer+' no incluye '+term)}
+function pdfText(filename){
+  return execFileSync('python',['-c','import sys; from pypdf import PdfReader; print("\\n".join(p.extract_text() for p in PdfReader(sys.argv[1]).pages))',filename],
+    {encoding:'utf8',env:{...process.env,PYTHONIOENCODING:'utf-8'}})
+}
 
 async function main(){
   const browser=await chromium.launch()
@@ -78,18 +84,24 @@ async function main(){
     await app.goto(api+'/asistente?curso='+course.id)
     await app.getByRole('heading',{name:'UTAIA Assistant',exact:true}).waitFor()
     const questionBox=app.getByRole('textbox',{name:'Pregunta para UTAIA Assistant'})
+    const sends=[]
     async function ask(label,question,check){
+      if(sends.length>=17){
+        const until=sends[sends.length-17]+61000-Date.now()
+        if(until>0)await pause(until)
+      }
       const start=Date.now(), from=await app.evaluate(()=>window.__academicChunks.length)
       await questionBox.fill(question)
       const fromNetwork=app.waitForResponse(r=>r.url().endsWith('/agente/consultas/flujo')&&r.request().method()==='POST',{timeout:10000})
       await app.getByRole('button',{name:'Enviar pregunta'}).click()
+      sends.push(start)
       const res=await fromNetwork
       assert.equal(res.status(),200)
       const frames=(await res.text()).trim().split('\n').map(JSON.parse)
       const result=frames.at(-1)
       assert.equal(result?.type,'result',JSON.stringify(frames))
       assert.ok(frames.some(x=>x.type==='delta'))
-      assert.ok(frames.some(x=>x.type==='phase'))
+      assert.ok(frames.some(x=>x.type==='phase')||label==='Saludo y capacidades')
       const answer=result.response
       await app.getByText(answer.answer,{exact:true}).last().waitFor({state:'visible'})
       await check(answer)
@@ -103,6 +115,11 @@ async function main(){
       return answer
     }
 
+    if(extended){
+      await ask('Saludo y capacidades','Hola, ¿qué puedes hacer?',a=>{includes(a,'¡Hola!','calificaciones','parciales');assert.deepEqual(a.tools,[])})
+      const group=await get(app,prefix+'/indicadores')
+      await ask('Promedio grupal y fuente','¿Cuál es el promedio del curso?',a=>{includes(a,exact(group.average));assert.equal(a.studentId,null);assert.ok(a.facts.length)})
+    }
     const ordered=book.students.filter(x=>x.first!==null).sort((a,b)=>a.first-b.first||a.name.localeCompare(b.name)).slice(0,3)
     const rank=await ask('Menores calificaciones del primer parcial','¿Qué estudiantes tienen el promedio más bajo del primer parcial?',a=>{
       assert.deepEqual(a.academic.studentIds,ordered.map(i=>i.id))
@@ -125,6 +142,16 @@ async function main(){
         }
       }
     })
+    if(extended){
+      const priority=await ask('Prioriza dentro del grupo anterior','¿Cuál de ellos necesita mayor seguimiento?',a=>{
+        if(a.academic.studentIds.length){assert.equal(a.academic.studentIds.length,1);assert.ok(rank.academic.studentIds.includes(a.studentId))}
+        else includes(a,'No encontré')
+      })
+      if(priority.studentId)await ask('Compara con el segundo parcial sin repetir el nombre','Compara su rendimiento con el segundo parcial.',a=>{
+        assert.equal(a.studentId,priority.studentId)
+        assert.ok(a.charts.every(c=>c.title.includes(book.students.find(s=>s.id===priority.studentId).name)))
+      })
+    }
     await ask('Cálculo individual completo','¿Cómo se calcula la nota de Ana Luna del primer parcial?',a=>{
       includes(a,'Ana Luna',exact(official.parts[0].score),'ACD','APE','AA')
       assert.deepEqual(a.academic.studentIds,[ana.id])
@@ -138,6 +165,11 @@ async function main(){
         assert.equal(row['Peso en la nota final (%)'],item.finalWeightPercent)
       }
       assert.ok(a.charts.every(c=>c.title.includes('Ana Luna')))
+    })
+    if(extended)await ask('Exámenes, APE y aprendizaje autónomo','Muéstrame sus calificaciones de los exámenes, APE y aprendizaje autónomo.',a=>{
+      const levels=findTable(a,/Aportes por parcial/)
+      for(const label of ['ACD','APE','AA'])assert.ok(levels.some(r=>r.Componente===label))
+      assert.equal(a.studentId,ana.id)
     })
     await ask('Dificultad en contexto y escala correcta','¿En qué componente presenta mayores dificultades?',a=>{
       const comp=[...official.parts[0].components].sort((l,r)=>l.score/l.max-r.score/r.max)[0]
@@ -162,6 +194,7 @@ async function main(){
       const rows=findTable(a,/Recomendaciones por estudiante/)
       assert.equal(rows.length,book.students.length)
       assert.equal(a.recommendations.length,book.students.length)
+      if(extended)assert.ok(a.modelApplied&&a.modelPriorities>0,a.uncertainty)
       for(const row of rows){
         const person=book.students.find(s=>s.name===row.Estudiante)
         assert.ok(person)
@@ -181,6 +214,28 @@ async function main(){
       assert.deepEqual(rows.slice(0,3).map(x=>[x.Actividad,x['Promedio grupal']]),activities.slice(0,3).map(x=>[x.name,x.average]))
       assert.ok(a.charts.some(c=>c.legend==='Promedio grupal'&&c.maximum===10))
     })
+    if(extended){
+      await ask('Pendientes confirmados','¿Qué estudiantes tienen actividades pendientes?',a=>{
+        const expected=book.students.filter(x=>x.pending>0)
+        if(expected.length){for(const row of findTable(a,/Actividades y avance/))assert.ok(row['Actividades pendientes']>0)}else includes(a,'No encontré')
+      })
+      for(const [label,question] of [['Comparación de todos los matriculados','Compara el rendimiento de todos los estudiantes.'],
+        ['Identifica avances y descensos','Identifica quiénes mejoraron y quiénes disminuyeron su rendimiento.']])
+        await ask(label,question,a=>{
+          const rows=findTable(a,/Comparación de parciales/)
+          assert.equal(rows.length,book.students.length)
+          for(const row of rows){const source=book.students.find(s=>s.name===row.Estudiante);assert.equal(row['Cambio en puntos'],source.change)}
+          assert.ok(a.charts.some(c=>c.kind==='grouped'))
+        })
+      await ask('Finales pendientes','¿Qué estudiantes todavía no tienen nota final?',a=>{
+        const pending=book.students.filter(s=>s.final==null)
+        if(pending.length)assert.deepEqual(findTable(a,/Notas finales pendientes/).map(x=>x.Estudiante).sort(),pending.map(x=>x.name).sort())
+        else includes(a,'No encontré estudiantes sin nota final')
+      })
+      await ask('Actividad inexistente sin cifras inventadas','¿Cuál es la nota exacta de la actividad Gliptoteca Marciana XYZ789?',a=>{
+        includes(a,'No encontré');assert.deepEqual(a.tables,[]);assert.deepEqual(a.evidence,[])
+      })
+    }
     await ask('Informe completo con tablas y gráficos','Genera un informe académico completo con tablas y gráficos.',async a=>{
       assert.equal(findTable(a,/Resumen académico por estudiante/).length,book.students.length)
       assert.ok(a.charts.length>=2)
@@ -193,7 +248,9 @@ async function main(){
       assert.equal(resp.status(),200)
       const pdf=await resp.body()
       assert.ok(pdf.subarray(0,4).equals(Buffer.from('%PDF'))&&pdf.length>4000)
-      fs.writeFileSync(path.join(root,'docs/evidencias/asistente-informe.pdf'),pdf)
+      const filename=path.join(root,extended?'docs/evidencias/asistente-informe-institucional.pdf':'docs/evidencias/asistente-informe.pdf')
+      fs.writeFileSync(filename,pdf)
+      if(extended){const contents=pdfText(filename);assert.match(contents,/Análisis exportado desde UTAIA Assistant/);assert.match(contents,/Cobertura/);assert.match(contents,/ACD \/ 4/)}
     })
 
     const moodlePage=await browser.newPage()
@@ -222,18 +279,30 @@ async function main(){
       const run=await ack.json()
       for(let i=0;i<105;i++){
         const current=await get(app,prefix+'/sincronizaciones/'+run.id)
-        if(current.finished){assert.equal(current.status,'Exitosa',JSON.stringify(current.errors));return}
+        if(current.finished){assert.equal(current.status,'Exitosa',JSON.stringify(current.errors));return current}
         await pause(650)
       }
       throw new Error('La sincronización no terminó.')
     }
-    const gradeCheck={original:initial,originalPartial:official.parts[0].score}
+    const indicators=await get(app,prefix+'/indicadores')
+    const gradeCheck={original:initial,originalPartial:official.parts[0].score,originalFinal:official.final,originalGroup:indicators.average}
     try{
       await change(0)
-      await sync()
+      const zeroSync=await sync()
       const latest=await individual(ana.id)
       near(latest.parts[0].score,official.parts[0].score-initial)
-      gradeCheck.after={partial:latest.parts[0].score,final:latest.final}
+      const oldComponent=official.parts[0].components.find(c=>c.code==='ACD').score
+      const updatedComponent=latest.parts[0].components.find(c=>c.code==='ACD').score
+      near(updatedComponent,oldComponent-initial)
+      near(latest.final,(latest.parts[0].score+latest.parts[1].score)/2)
+      const updatedIndicators=await get(app,prefix+'/indicadores')
+      const expectedAverage=book.students.map(s=>s.id===ana.id?latest.final:s.final).filter(x=>x!==null)
+      near(updatedIndicators.average,expectedAverage.reduce((a,b)=>a+b,0)/expectedAverage.length)
+      const currentAlerts=await get(app,prefix+'/alertas?state=Vigente&size=100')
+      const relevantAlerts=currentAlerts.items.filter(x=>x.student===ana.name)
+      assert.ok(relevantAlerts.every(x=>x.evidence.length>0))
+      gradeCheck.after={partial:latest.parts[0].score,final:latest.final,component:updatedComponent,group:updatedIndicators.average,
+                       alertsForStudent:relevantAlerts.length,registrations:zeroSync.students,grades:zeroSync.grades}
       await ask('Actualización de nota y evidencia en la misma conversación','¿Cuál es la nota de Ana Luna en el Examen 1?',a=>{
         const fact=a.evidence.find(f=>f.value.Actividad==='Examen 1')
         assert.equal(fact?.value.Nota,0)
@@ -241,12 +310,36 @@ async function main(){
         includes(a,'Ana Luna','0,00')
         gradeCheck.evidence=fact
       })
+      if(extended){
+        const tab=await courseContext.newPage()
+        await tab.goto(api+'/informes?curso='+course.id+'&estudiante='+ana.id)
+        await tab.getByLabel('Tipo de informe').selectOption('individual')
+        const created=tab.waitForResponse(r=>r.url().endsWith(prefix+'/informes')&&r.request().method()==='POST')
+        await tab.getByRole('button',{name:'Generar informe',exact:true}).click()
+        const saved=await created;assert.equal(saved.status(),201,await saved.text())
+        const dialog=tab.getByRole('dialog')
+        const link=dialog.getByRole('link',{name:'Descargar PDF'})
+        await link.waitFor()
+        const filename=path.join(root,'docs/evidencias/sincronizacion-nota-cero.pdf')
+        const download=tab.waitForEvent('download');await link.click();await (await download).saveAs(filename)
+        const contents=pdfText(filename)
+        assert.match(contents,/Examen 1\s+0,00 \/ 2,00/)
+        assert.ok(contents.includes(exact(latest.parts[0].score)))
+        assert.ok(contents.includes(exact(latest.final)))
+        gradeCheck.after.pdf=path.basename(filename)
+        await tab.close()
+      }
     }finally{
       await change(initial)
-      await sync()
+      const restoreRun=await sync()
       const back=await individual(ana.id)
       near(back.parts[0].score,official.parts[0].score)
-      gradeCheck.restored={exam:await rawGrade(),partial:back.parts[0].score}
+      const restoredBook=await get(app,prefix+'/evaluacion')
+      assert.deepEqual(restoredBook.students.map(s=>s.id),book.students.map(s=>s.id))
+      const unique=back.parts.flatMap(p=>p.components.flatMap(c=>c.items.map(x=>x.id)))
+      assert.equal(new Set(unique).size,unique.length)
+      assert.equal(restoreRun.grades,gradeCheck.after?.grades??restoreRun.grades)
+      gradeCheck.restored={exam:await rawGrade(),partial:back.parts[0].score,final:back.final,grades:restoreRun.grades,duplicateActivities:0}
     }
     const guest=await browser.newPage()
     const demo=await guest.request.post(api+'/api/auth/demo',{data:{}})
@@ -256,7 +349,7 @@ async function main(){
     const streamForbidden=await app.request.post(api+'/api/agente/consultas/flujo',{data:{question:'Informe académico',courseId:other.id}})
     assert.equal(forbidden.status(),403);assert.equal(streamForbidden.status(),403)
     assert.deepEqual(pageErrors,[])
-    fs.writeFileSync(path.join(root,'docs/evidencias/asistente-ui.json'),
+    fs.writeFileSync(path.join(root,extended?'docs/evidencias/asistente-ui-ampliada.json':'docs/evidencias/asistente-ui.json'),
       JSON.stringify({records,gradeCheck,authorization:[forbidden.status(),streamForbidden.status()]},null,2)+'\n')
   }finally{await browser.close()}
 }

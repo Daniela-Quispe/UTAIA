@@ -58,3 +58,19 @@ def test_recommendation_choices_are_confined_to_each_student():
     ],{1:"E2"})
     assert result.actions[0]["evidence"] == ["E1"]
     assert "Taller A" in result.actions[0]["text"] and "Examen B" in result.actions[1]["text"]
+
+
+def test_support_remembers_the_ranked_cohort_and_partial():
+    support=plan(request("¿Cuál de ellos necesita mayor seguimiento?",context(4,9,11)))
+    assert (support.kind,support.ids,support.part)==("support",(4,9,11),1)
+    comparison=plan(request("Compara su rendimiento con el segundo parcial.",context(9)))
+    assert (comparison.kind,comparison.ids,comparison.part)==("compare_parts",(9,),None)
+
+
+def test_group_progress_and_missing_final_keep_distinct_scopes():
+    pending=plan(request("¿Qué estudiantes todavía no tienen nota final?",context(4,9)))
+    assert pending.kind=="missing" and not pending.ids
+    progress=plan(request("¿Qué estudiantes tienen actividades pendientes?",context(4,9)))
+    assert progress.kind=="progress" and not progress.ids
+    individual=plan(request("Muéstrame las notas de estudiante ID 9 del primer parcial."))
+    assert (individual.ids,individual.person,individual.part)==((9,),None,1)
