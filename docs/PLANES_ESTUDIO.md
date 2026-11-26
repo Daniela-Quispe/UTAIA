@@ -41,3 +41,16 @@ Se exige la cuenta docente propietaria, permiso actual sobre el curso y matrícu
 Con Moodle local iniciado, establece `UTAIA_LMS_ROOT` a la raíz del laboratorio y ejecuta `infrastructure/moodle/study-contact-lab.php` con PHP CLI y la configuración PHP existente. El script concede visibilidad al lector exclusivamente en los dos cursos ficticios. Luego sincroniza los cursos desde UTAIA. Para Moodle institucional, el administrador debe autorizar la lectura del correo en cada ámbito aplicable. Si el campo no llega, el envío registra **Fallido** y permite reintentar tras una sincronización.
 
 Esta entrega usa un buzón local. Una integración futura podría añadir un proveedor explícito y configurarlo mediante variables de entorno como `UTAIA_MAIL_PROVIDER`, `UTAIA_SMTP_HOST`, `UTAIA_SMTP_PORT`, `UTAIA_SMTP_USER` y `UTAIA_SMTP_PASSWORD`. Son nombres propuestos para una futura implementación. El proveedor deberá conservar TLS, la idempotencia por versión, la aprobación docente y las credenciales en el gestor de secretos del despliegue.
+
+## Verificación
+
+Se contrastaron actividades, calificaciones, componentes y vínculos con Moodle. El recorrido de Chromium comprobó la generación individual, la edición, la aprobación, el rechazo con comentarios, la regeneración, el filtro de historial, el ajuste conversacional y los planes para los tres menores promedios disponibles. Dos solicitudes de envío concurrentes y un reintento recuperaron un solo envío simulado. También se comprobó la denegación fuera del curso y el reintento cuando Moodle no facilitó correo.
+
+Tras detener y volver a iniciar el laboratorio, otra sesión docente abrió las tres versiones y el envío simulado desde la interfaz. Los PDF de tres y cuatro páginas se revisaron visualmente. La vista móvil se probó a 390 px. Para reproducir el recorrido usa `node scripts/verificar-planes-ui.cjs`. Tras reiniciar los servicios, ejecuta el mismo script con `--persistencia`.
+
+- [Recorrido y resultados](evidencias/planes-ui.json).
+- [PDF aprobado](evidencias/plan-estudio-aprobado.pdf) y [PDF de 14 días](evidencias/plan-estudio-14-dias.pdf).
+- [Vista móvil de 390 px](evidencias/plan-estudio-movil.png).
+- [Pruebas .NET](evidencias/planes-net.trx) y [regresión de los sprints](evidencias/planes-regresion.json). También pasaron 16 pruebas Python, 2 de Vitest y 3 recorridos de navegación en Playwright.
+
+La comprobación del esquema aditivo se ejecutó en SQLite mediante el laboratorio de servicios distribuidos. Windows denegó el acceso al motor Docker desde Codex y la ejecución de la migración contra SQL Server queda pendiente.

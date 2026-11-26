@@ -1,0 +1,66 @@
+{
+  "laboratory": "LAB-AGIL",
+  "sync": "Exitosa",
+  "analysis": {
+    "references": 5,
+    "topics": [
+      "Prototipo y validación",
+      "Historias de usuario",
+      "Laboratorio de aplicación"
+    ],
+    "modelApplied": true
+  },
+  "otherLearner": {
+    "references": 10,
+    "topics": [
+      "Lectura e investigación",
+      "Práctica Scrum",
+      "Planificación del sprint",
+      "Laboratorio de aplicación"
+    ],
+    "modelApplied": true
+  },
+  "versions": [
+    "Pendiente de revisión",
+    "Aprobado",
+    "Rechazado"
+  ],
+  "pendingSend": 409,
+  "rejectedSend": 409,
+  "sent": {
+    "id": "c136168d-b78e-48d7-bc20-bbe52602784b",
+    "delivery": "Simulado",
+    "attempts": 1,
+    "recipientMatchesMoodle": true,
+    "concurrentRequests": 2
+  },
+  "missingEmail": {
+    "attempts": 2,
+    "state": "Fallido"
+  },
+  "permissions": [
+    403,
+    403,
+    404,
+    404
+  ],
+  "assistant": {
+    "duration": 3,
+    "revisionMinutes": 30,
+    "groupSize": 3
+  },
+  "draftPages": 3,
+  "approvedPages": 3,
+  "longPdf": 4,
+  "mobileWidth": 390,
+  "audit": {
+    "approvalAndRejection": true,
+    "simulated": true,
+    "recipientExcluded": true
+  },
+  "persistence": {
+    "verified": true,
+    "versions": 3,
+    "storedDeliveries": 1
+  }
+}

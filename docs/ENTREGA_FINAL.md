@@ -1,5 +1,9 @@
 # Entrega del Sprint 3
 
+## Extensión experimental posterior
+
+**Recomendaciones → Por estudiante** abre el perfil académico, la generación con Qwen3 local y las versiones revisables. La aprobación y la confirmación docente habilitan el buzón simulado. Cada envío correcto guarda el mensaje y el PDF de la versión aprobada. Las recomendaciones por curso y los criterios originales se conservan en la matriz. [Manual, API y pruebas de planes](PLANES_ESTUDIO.md).
+
 ## Escala de calificación vigente en el laboratorio
 
 Las evaluaciones numéricas de **LAB-AGIL** y **LAB-ARQ** usan una escala de 0 a 10 en Moodle. Se convirtieron 20 actividades y se confirmó la equivalencia de las 130 notas registradas en ambos cursos. El libro mantiene dos ceros y 14 registros pendientes. Moodle y UTAIA publican la nota final cuando ambos parciales están completos. Las evidencias de entregas anteriores conservan la escala que estaba vigente en su fecha. [Guía de parciales y migración](PARCIALES.md) · [Comprobación de Moodle](evidencias/escala10-moodle.json) · [Regresión](evidencias/escala10-regresion.json).

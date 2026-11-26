@@ -16,6 +16,17 @@
 
 Los estados de las tablas siguientes corresponden a los criterios probados en la aceptación histórica. Cada ejecución se conserva con su propio registro.
 
+## Extensión experimental de planes
+
+| Alcance relacionado | Evidencia de la ampliación |
+|---|---|
+| HU-08 y HU-12 · perfil, refuerzo, actividades y criterios | [Contraste en la interfaz con Moodle](evidencias/planes-ui.json) |
+| HU-11 · planes conversacionales y contexto | [Planes individuales, ajuste y selección por nota](evidencias/planes-ui.json) |
+| HU-13 · modalidad de PDF del plan | [Adjunto de la versión aprobada](evidencias/plan-estudio-aprobado.pdf) · [Cronograma de 14 días](evidencias/plan-estudio-14-dias.pdf) |
+| HU-14 · revisión, autorización y entrega simulada | [Historial, concurrencia, reintentos y permisos](evidencias/planes-ui.json) |
+
+El buzón simulado y la aprobación de planes amplían el alcance después de los tres sprints. [Diseño, API y límites](PLANES_ESTUDIO.md).
+
 La actualización de parciales añadió verificación de las ponderaciones, sincronización desde el botón de docente, consulta de la nota actualizada por el agente, autorización, alertas e informes. [Prueba de extremo a extremo](evidencias/parciales-e2e.json).
 
 Los criterios CA-01.1 a CA-07.7 se extraen del Sprint 1. Los casos CP-08.1 a CP-14.4 proceden de los cuadros de pruebas del Sprint 2. La ejecución pertenece al Sprint 3.

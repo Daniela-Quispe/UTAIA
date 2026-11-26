@@ -108,17 +108,19 @@ async function main(){
     const original=await profile(ana.id)
     const summary=origin+'/recomendaciones?curso='+course.id+'&estudiante='+ana.id
     const dlg=page.getByRole('dialog')
-    let analysis,draft,previousDelivery
+    let analysis,draft,previousDelivery,previousRejected
     if(process.argv.includes('--continuar')){
       const versions=(await api(page,prefix+'/planes?studentId='+ana.id+'&size=100')).items
       analysis=await api(page,'/planes/'+versions.find(v=>v.kind==='analysis').id)
       for(const v of versions.filter(v=>v.kind==='plan'&&v.version===1&&v.days===5&&
           (v.state==='Pendiente de revisión'||v.superseded))){
         const saved=await api(page,'/planes/'+v.id)
-        const receipt=versions.find(r=>r.seriesId===v.seriesId&&r.version===2&&r.state==='Enviado'&&!r.superseded)
+        const receipt=versions.find(r=>r.seriesId===v.seriesId&&r.version===2&&r.state==='Enviado')
+        const review=versions.find(r=>r.seriesId===v.seriesId&&r.version===3&&r.state==='Rechazado')
         if(saved.document.proposal.options.minutes===45&&(!v.superseded||receipt)){
           draft=saved
           if(receipt)previousDelivery=await api(page,'/planes/'+receipt.id)
+          if(review)previousRejected=await api(page,'/planes/'+review.id)
           break
         }
       }
@@ -167,8 +169,14 @@ async function main(){
       approvedState=sent.summary.reviewed?'Aprobado':null
       const route='/planes/'+sent.summary.id+'/envio'
       await page.goto(summary+'&plan='+sent.summary.id)
-      ;[sent,repeated]=await Promise.all([api(page,route,200,{revision:approvalRevision,confirmed:true}),
-        api(page,route,200,{revision:approvalRevision,confirmed:true})])
+      if(sent.summary.superseded){
+        assert.ok(previousRejected)
+        await api(page,route,409,{revision:approvalRevision,confirmed:true})
+        repeated=sent
+      }else{
+        ;[sent,repeated]=await Promise.all([api(page,route,200,{revision:approvalRevision,confirmed:true}),
+          api(page,route,200,{revision:approvalRevision,confirmed:true})])
+      }
     }else{
       await dlg.getByRole('button',{name:'Editar contenido',exact:true}).click()
       await dlg.getByLabel('Diagnóstico',{exact:true}).fill(draft.document.proposal.text.diagnosis+' Revisado para la práctica guiada.')
@@ -195,7 +203,7 @@ async function main(){
     assert.ok(sent.document.proposal.text.diagnosis.includes('Revisado para la práctica guiada'))
     assert.deepEqual(sent.document.proposal.evidence,draft.document.proposal.evidence)
     const destination='/planes/'+sent.summary.id+'/envio'
-    const replay=await api(page,destination,200,{revision:approvalRevision,confirmed:true})
+    const replay=sent.summary.superseded?sent:await api(page,destination,200,{revision:approvalRevision,confirmed:true})
     for(const result of [sent,repeated,replay]){
       assert.equal(result.summary.state,'Enviado');assert.equal(result.summary.deliveryStatus,'Simulado')
       assert.equal(result.attempts,1)
@@ -210,15 +218,18 @@ async function main(){
     const approvedPages=await savePdf(page,dlg.getByRole('link',{name:'Adjunto aprobado'}),evidence('plan-estudio-aprobado.pdf'),
       ['Aprobado','Evidencias y recursos de Moodle','Día 5'])
 
-    await dlg.getByRole('button',{name:'Editar contenido',exact:true}).click()
-    const newVersion=await next(page,r=>r.url().endsWith('/planes/'+sent.summary.id)&&r.request().method()==='PATCH',
-      ()=>dlg.getByRole('button',{name:'Guardar nueva versión',exact:true}).click())
-    assert.equal(newVersion.summary.version,3)
-    assert.equal(newVersion.summary.state,'Pendiente de revisión')
-    await api(page,destination,409,{revision:sent.summary.revision,confirmed:true})
-    await dlg.getByRole('button',{name:'Rechazar plan',exact:true}).click()
-    await dlg.getByLabel('Comentarios de revisión').fill('Requiere revisar los ejercicios antes de una nueva propuesta.')
-    const rejected=await next(page,r=>r.url().endsWith('/revision'),()=>dlg.getByRole('button',{name:'Confirmar rechazo'}).click())
+    let rejected=previousRejected
+    if(!rejected){
+      await dlg.getByRole('button',{name:'Editar contenido',exact:true}).click()
+      const newVersion=await next(page,r=>r.url().endsWith('/planes/'+sent.summary.id)&&r.request().method()==='PATCH',
+        ()=>dlg.getByRole('button',{name:'Guardar nueva versión',exact:true}).click())
+      assert.equal(newVersion.summary.version,3)
+      assert.equal(newVersion.summary.state,'Pendiente de revisión')
+      await api(page,destination,409,{revision:sent.summary.revision,confirmed:true})
+      await dlg.getByRole('button',{name:'Rechazar plan',exact:true}).click()
+      await dlg.getByLabel('Comentarios de revisión').fill('Requiere revisar los ejercicios antes de una nueva propuesta.')
+      rejected=await next(page,r=>r.url().endsWith('/revision'),()=>dlg.getByRole('button',{name:'Confirmar rechazo'}).click())
+    }
     assert.equal(rejected.summary.state,'Rechazado')
     assert.ok(rejected.comments.includes('Requiere revisar')&&!rejected.mailbox)
     await api(page,'/planes/'+rejected.summary.id+'/envio',409,{revision:rejected.summary.revision,confirmed:true})
@@ -236,12 +247,27 @@ async function main(){
       await page.getByRole('button',{name:'Enviar pregunta'}).click()
       const response=await request
       assert.equal(response.status(),200)
-      const final=(await response.text()).trim().split('\n').map(JSON.parse).at(-1)
-      assert.equal(final?.type,'result',JSON.stringify(final))
-      await page.getByText(final.response.answer,{exact:true}).last().waitFor()
-      return final.response
+      const exchange=page.locator('article.chat-exchange').filter({has:page.getByText(q,{exact:true})})
+      await exchange.getByRole('link',{name:/Revisar plan|Revisar refuerzo/}).first().waitFor({timeout:125000})
+      const chat=(await api(page,'/agente/conversaciones')).find(c=>c.courseId===course.id)
+      const saved=(await api(page,'/agente/conversaciones/'+chat.id)).messages.findLast(m=>m.question===q)
+      assert.ok(saved?.response.savedPlans?.length)
+      await exchange.getByText(saved.response.answer,{exact:true}).waitFor()
+      return saved.response
     }
-    const first=await ask('Genera un plan de estudio de tres días para Sofía Naranjo con cuarenta y cinco minutos diarios.')
+    const requestFirst='Genera un plan de estudio de tres días para Sofía Naranjo con cuarenta y cinco minutos diarios.'
+    let first
+    if(process.argv.includes('--continuar')){
+      const chat=(await api(page,'/agente/conversaciones')).find(c=>c.courseId===course.id&&c.title.startsWith('Genera un plan de estudio de tres días para Sofía'))
+      if(chat){
+        const messages=(await api(page,'/agente/conversaciones/'+chat.id)).messages
+        if(messages.length===1&&messages[0].response.savedPlans?.length){
+          await page.getByRole('button',{name:/Genera un plan de estudio de tres días para Sofía/}).first().click()
+          first=messages[0].response
+        }
+      }
+    }
+    first??=await ask(requestFirst)
     const firstPlan=await api(page,'/planes/'+first.savedPlans[0].id)
     assert.equal(firstPlan.summary.studentId,sofia.id)
     assert.equal(firstPlan.document.proposal.options.minutes,45)

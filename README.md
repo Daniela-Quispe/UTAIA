@@ -8,6 +8,8 @@ En esta instalación guardada, ejecuta **./scripts/start-lab.ps1** en PowerShell
 
 Para preparar la demostración usa [la guía docente](docs/MANUALES.md), [el módulo de informes](docs/INFORMES.md) y [los resultados de la entrega](docs/ENTREGA_FINAL.md). Las dependencias instaladas se reutilizan al reiniciar el laboratorio.
 
+La extensión de [planes de estudio](docs/PLANES_ESTUDIO.md) incorpora asesoría individual, revisión docente, PDF por versión y envío a un buzón de prueba.
+
 Desde la raíz del proyecto, con PowerShell 7, .NET 10, Node 24 y Python 3.13:
 
 ~~~powershell
