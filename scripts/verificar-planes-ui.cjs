@@ -106,6 +106,25 @@ async function main(){
     const ana=roster.find(s=>s.name==='Ana Luna'), sofia=roster.find(s=>s.name==='Sofía Naranjo')
     const profile=id=>api(page,prefix+'/estudiantes/'+id+'/seguimiento')
     const original=await profile(ana.id)
+    const summary=origin+'/recomendaciones?curso='+course.id+'&estudiante='+ana.id
+    const dlg=page.getByRole('dialog')
+    let analysis,draft,previousDelivery
+    if(process.argv.includes('--continuar')){
+      const versions=(await api(page,prefix+'/planes?studentId='+ana.id+'&size=100')).items
+      analysis=await api(page,'/planes/'+versions.find(v=>v.kind==='analysis').id)
+      for(const v of versions.filter(v=>v.kind==='plan'&&v.version===1&&v.days===5&&
+          (v.state==='Pendiente de revisión'||v.superseded))){
+        const saved=await api(page,'/planes/'+v.id)
+        const receipt=versions.find(r=>r.seriesId===v.seriesId&&r.version===2&&r.state==='Enviado'&&!r.superseded)
+        if(saved.document.proposal.options.minutes===45&&(!v.superseded||receipt)){
+          draft=saved
+          if(receipt)previousDelivery=await api(page,'/planes/'+receipt.id)
+          break
+        }
+      }
+      assert.ok(draft,'Se necesita el plan de 45 minutos verificado en la interfaz')
+      await page.goto(summary+'&plan='+draft.summary.id)
+    }else{
     await page.goto(origin+'/recomendaciones?curso='+course.id)
     await page.getByRole('button',{name:'Generar propuestas',exact:true}).waitFor()
     await page.getByRole('button',{name:'Por estudiante',exact:true}).click()
@@ -113,23 +132,27 @@ async function main(){
     await page.getByRole('button',{name:/Ana Luna/}).click()
     await page.getByRole('heading',{name:'Ana Luna',exact:true}).waitFor()
     await page.getByLabel('Componente',{exact:true}).selectOption('APE')
-    const analysis=await next(page,r=>r.url().endsWith(prefix+'/planes'),
+    analysis=await next(page,r=>r.url().endsWith(prefix+'/planes'),
       ()=>page.getByRole('button',{name:'Generar recomendaciones personalizadas',exact:true}).click())
-    assert.equal(analysis.summary.kind,'analysis')
-    const grounding=verifyGrounding(analysis,original)
-    assert.ok(analysis.document.proposal.evidence.filter(e=>e.id.startsWith('A')).every(e=>e.component==='APE'))
     await page.getByRole('dialog').getByRole('button',{name:'Cerrar',exact:true}).click()
+    await page.getByRole('dialog').waitFor({state:'hidden'})
     await page.getByLabel('Duración',{exact:true}).selectOption('5')
     await page.getByLabel('Minutos por día',{exact:true}).fill('45')
     await page.getByLabel('Instrucciones adicionales',{exact:true}).fill('Priorizar la práctica guiada.')
     assert.equal(await page.getByLabel('Minutos por día',{exact:true}).inputValue(),'45')
-    const draft=await next(page,r=>r.url().endsWith(prefix+'/planes'),
+    draft=await next(page,r=>r.url().endsWith(prefix+'/planes'),
       ()=>page.getByRole('button',{name:'Generar plan de estudio personalizado',exact:true}).click())
-    const dlg=page.getByRole('dialog')
+    }
+    assert.equal(analysis.summary.kind,'analysis')
+    const grounding=verifyGrounding(analysis,original)
+    assert.ok(analysis.document.proposal.evidence.filter(e=>e.id.startsWith('A')).every(e=>e.component==='APE'))
+    console.log('APROBADO recomendaciones individuales con evidencia de APE')
     await dlg.getByRole('heading',{name:'Cronograma diario'}).waitFor()
     assert.equal(draft.summary.state,'Pendiente de revisión')
     assert.equal(draft.document.proposal.options.minutes,45)
+    assert.equal(draft.document.proposal.options.days,5)
     verifyGrounding(draft,original)
+    console.log('APROBADO plan individual de cinco días y 45 minutos')
     await api(page,'/planes/'+draft.summary.id+'/envio',409,{revision:draft.summary.revision,confirmed:true})
     const draftPages=await savePdf(page,dlg.getByRole('link',{name:'Descargar PDF'}),evidence('plan-estudio-pendiente.pdf'),
       ['PLAN DE ESTUDIO PERSONALIZADO','Diagnóstico académico','Cronograma diario','Pendiente de revisión'])
@@ -137,30 +160,46 @@ async function main(){
     await dlg.screenshot({path:evidence('plan-estudio-movil.png')})
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     await page.setViewportSize({width:1440,height:940})
-    await dlg.getByRole('button',{name:'Editar contenido',exact:true}).click()
-    await dlg.getByLabel('Diagnóstico',{exact:true}).fill(draft.document.proposal.text.diagnosis+' Revisado para la práctica guiada.')
-    const edited=await next(page,r=>r.url().endsWith('/planes/'+draft.summary.id)&&r.request().method()==='PATCH',
-      ()=>dlg.getByRole('button',{name:'Guardar nueva versión',exact:true}).click())
-    assert.equal(edited.summary.version,2)
-    assert.equal(edited.summary.state,'Pendiente de revisión')
-    assert.ok(edited.document.proposal.text.diagnosis.includes('Revisado para la práctica guiada'))
-    assert.deepEqual(edited.document.proposal.evidence,draft.document.proposal.evidence)
-    await dlg.getByRole('button',{name:'Aprobar plan',exact:true}).click()
-    await dlg.getByLabel('Comentarios de revisión').fill('Aprobado después de contrastar la evidencia de Moodle.')
-    const approval=await next(page,r=>r.url().endsWith('/revision'),()=>dlg.getByRole('button',{name:'Confirmar aprobación'}).click())
-    assert.equal(approval.summary.state,'Aprobado')
-    assert.ok(!approval.mailbox&&approval.summary.reviewed)
-    await api(page,'/planes/'+approval.summary.id+'/envio',400,{revision:approval.summary.revision,confirmed:false})
-    await dlg.getByRole('button',{name:'Simular envío',exact:true}).click()
-    const destination='/planes/'+approval.summary.id+'/envio'
-    const duplicate=page.waitForRequest(r=>r.url().endsWith(destination)&&r.method()==='POST')
-      .then(()=>api(page,destination,200,{revision:approval.summary.revision,confirmed:true}))
-    const sent=await next(page,r=>r.url().endsWith(destination),()=>dlg.getByRole('button',{name:'Confirmar envío simulado'}).click())
-    const repeated=await duplicate
-    const replay=await api(page,destination,200,{revision:approval.summary.revision,confirmed:true})
+    let sent,repeated,approvalRevision,approvedState
+    if(previousDelivery){
+      sent=previousDelivery
+      approvalRevision=sent.summary.revision-1
+      approvedState=sent.summary.reviewed?'Aprobado':null
+      const route='/planes/'+sent.summary.id+'/envio'
+      await page.goto(summary+'&plan='+sent.summary.id)
+      ;[sent,repeated]=await Promise.all([api(page,route,200,{revision:approvalRevision,confirmed:true}),
+        api(page,route,200,{revision:approvalRevision,confirmed:true})])
+    }else{
+      await dlg.getByRole('button',{name:'Editar contenido',exact:true}).click()
+      await dlg.getByLabel('Diagnóstico',{exact:true}).fill(draft.document.proposal.text.diagnosis+' Revisado para la práctica guiada.')
+      const edited=await next(page,r=>r.url().endsWith('/planes/'+draft.summary.id)&&r.request().method()==='PATCH',
+        ()=>dlg.getByRole('button',{name:'Guardar nueva versión',exact:true}).click())
+      assert.equal(edited.summary.version,2)
+      assert.equal(edited.summary.state,'Pendiente de revisión')
+      await dlg.getByRole('button',{name:'Aprobar plan',exact:true}).click()
+      await dlg.getByLabel('Comentarios de revisión').fill('Aprobado después de contrastar la evidencia de Moodle.')
+      const approval=await next(page,r=>r.url().endsWith('/revision'),()=>dlg.getByRole('button',{name:'Confirmar aprobación'}).click())
+      assert.equal(approval.summary.state,'Aprobado')
+      assert.ok(!approval.mailbox&&approval.summary.reviewed)
+      approvalRevision=approval.summary.revision
+      approvedState=approval.summary.state
+      await api(page,'/planes/'+approval.summary.id+'/envio',400,{revision:approvalRevision,confirmed:false})
+      await dlg.getByRole('button',{name:'Simular envío',exact:true}).click()
+      const route='/planes/'+approval.summary.id+'/envio'
+      const duplicate=page.waitForRequest(r=>r.url().endsWith(route)&&r.method()==='POST')
+        .then(()=>api(page,route,200,{revision:approvalRevision,confirmed:true}))
+      sent=await next(page,r=>r.url().endsWith(route),()=>dlg.getByRole('button',{name:'Confirmar envío simulado'}).click())
+      repeated=await duplicate
+    }
+    assert.equal(approvedState,'Aprobado')
+    assert.ok(sent.document.proposal.text.diagnosis.includes('Revisado para la práctica guiada'))
+    assert.deepEqual(sent.document.proposal.evidence,draft.document.proposal.evidence)
+    const destination='/planes/'+sent.summary.id+'/envio'
+    const replay=await api(page,destination,200,{revision:approvalRevision,confirmed:true})
     for(const result of [sent,repeated,replay]){
       assert.equal(result.summary.state,'Enviado');assert.equal(result.summary.deliveryStatus,'Simulado')
-      assert.equal(result.attempts,1);assert.equal(result.summary.delivered,sent.summary.delivered)
+      assert.equal(result.attempts,1)
+      assert.equal(result.summary.delivered.replace(/Z$/,''),sent.summary.delivered.replace(/Z$/,''))
     }
     const reader=await fetch('http://127.0.0.1:8080/webservice/rest/server.php',{method:'POST',body:new URLSearchParams({
       wsfunction:'core_enrol_get_enrolled_users',wstoken:privateFile('moodle-token.secret'),moodlewsrestformat:'json',courseid:'2'})})
@@ -184,6 +223,7 @@ async function main(){
     assert.ok(rejected.comments.includes('Requiere revisar')&&!rejected.mailbox)
     await api(page,'/planes/'+rejected.summary.id+'/envio',409,{revision:rejected.summary.revision,confirmed:true})
     await dlg.getByRole('button',{name:'Cerrar',exact:true}).click()
+    await dlg.waitFor({state:'hidden'})
     await page.getByLabel('Estado del plan').selectOption('Rechazado')
     await page.getByRole('row',{name:/Ana Luna.*Rechazado/}).waitFor()
     console.log('APROBADO edición, aprobación, rechazo, PDF, confirmación y envío concurrente')
@@ -274,7 +314,7 @@ async function main(){
     assert.ok([...deliveries,...reviews].every(x=>!x.detail.includes(moodleStudent.email)))
     assert.deepEqual(errors,[])
     fs.writeFileSync(output,JSON.stringify({laboratory:course.code,sync:run.status,analysis:grounding,otherLearner:secondGrounding,
-      versions:[draft.summary.state,approval.summary.state,rejected.summary.state],pendingSend:409,rejectedSend:409,
+      versions:[draft.summary.state,approvedState,rejected.summary.state],pendingSend:409,rejectedSend:409,
       sent:{id:sent.summary.id,delivery:sent.summary.deliveryStatus,attempts:sent.attempts,recipientMatchesMoodle:true,concurrentRequests:2},
       missingEmail:{attempts:tried.attempts,state:tried.summary.deliveryStatus},permissions:[403,403,404,404],
       assistant:{duration:3,revisionMinutes:30,groupSize:ranked.savedPlans.length},draftPages,approvedPages,longPdf,

@@ -52,16 +52,15 @@ export function StudyWorkspace({course,student,selectStudent,plan,selectPlan}:{
 }) {
   const [query,setQuery]=useState(''),[studentPage,setStudentPage]=useState(1)
   const [filter,setFilter]=useState(''),[page,setPage]=useState(1)
-  const [options,setOptions]=useState<StudyOptions>({kind:'plan',days:7,minutes:30,instructions:''})
   const [generating,setGenerating]=useState(false),[error,setError]=useState<unknown>()
   const prefix=course?'/cursos/'+course.id:undefined
   const roster=useApi<Page<Student>>(prefix?prefix+'/estudiantes'+params({q:query,state:'activa',page:studentPage,size:8}):undefined)
   const profile=useApi<Profile>(prefix&&student?prefix+'/estudiantes/'+student+'/seguimiento':undefined)
   const history=useApi<Page<StudySummary>>(prefix?prefix+'/planes'+params({studentId:student,state:filter,page,size:10}):undefined)
-  async function generate(kind:StudyOptions['kind']){
+  async function generate(options:StudyOptions){
     if(!prefix||!student)return
     setGenerating(true);setError(undefined)
-    try{const result=await write<StudyDetail>(prefix+'/planes','POST',{studentId:student,options:{...options,kind}})
+    try{const result=await write<StudyDetail>(prefix+'/planes','POST',{studentId:student,options})
       selectPlan(result.summary.id);await history.refetch()
     }catch(e){setError(e)}finally{setGenerating(false)}
   }
@@ -81,15 +80,19 @@ export function StudyWorkspace({course,student,selectStudent,plan,selectPlan}:{
       </Card>
       <div className="study-overview">{student?profile.isPending?<Loading/>:profile.isError?<ErrorBox error={profile.error}/>:
         <LearnerSummary profile={profile.data}/>:<Card><Empty title="Selecciona un estudiante" message="El perfil académico sirve de base para las propuestas individuales."/></Card>}
-        {student&&<Card title="Preparar propuesta">
-          <StudySettings options={options} change={fields=>setOptions(current=>({...current,...fields}))}/>
+        {student&&<Card title="Preparar propuesta"><form key={student} onSubmit={event=>{
+          event.preventDefault()
+          const button=(event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement|null
+          void generate(readSettings(event.currentTarget,button?.value==='analysis'?'analysis':'plan'))
+        }}>
+          <StudySettings options={{kind:'plan',days:7,minutes:30,instructions:''}}/>
           <div className="study-actions">
-            <button type="button" className="button secondary" disabled={generating||!profile.data} onClick={()=>void generate('analysis')}><Sparkles size={16}/>Generar recomendaciones personalizadas</button>
-            <button type="button" className="button primary" disabled={generating||!profile.data} onClick={()=>void generate('plan')}><CalendarDays size={16}/>Generar plan de estudio personalizado</button>
+            <button type="submit" value="analysis" className="button secondary" disabled={generating||!profile.data}><Sparkles size={16}/>Generar recomendaciones personalizadas</button>
+            <button type="submit" value="plan" className="button primary" disabled={generating||!profile.data}><CalendarDays size={16}/>Generar plan de estudio personalizado</button>
           </div>
           {generating&&<p role="status"><Busy>Consultando evidencias y preparando la propuesta</Busy></p>}
           {error!==undefined&&<ErrorBox error={error}/>}
-        </Card>}
+        </form></Card>}
       </div>
     </div>
     <Card title="Historial de planes y propuestas" actions={<select aria-label="Estado del plan" value={filter}
@@ -105,16 +108,20 @@ export function StudyWorkspace({course,student,selectStudent,plan,selectPlan}:{
   </div>
 }
 
-function StudySettings({options,change}: {options:StudyOptions;change:(next:Partial<StudyOptions>)=>void}) {
+function readSettings(form:HTMLFormElement,kind:StudyOptions['kind']):StudyOptions {
+  const fields=new FormData(form)
+  return {kind,days:Number(fields.get('days')),minutes:Number(fields.get('minutes')),
+    instructions:String(fields.get('instructions')??''),component:String(fields.get('component')??'')||null}
+}
+
+function StudySettings({options}: {options:StudyOptions}) {
   return <div className="study-settings">
-    <label>Duración<select aria-label="Duración" value={options.days} onChange={e=>change({days:Number(e.target.value)})}>
+    <label>Duración<select aria-label="Duración" name="days" defaultValue={options.days}>
       {[3,5,7,14].map(d=><option value={d} key={d}>{d} días</option>)}</select></label>
-    <label>Minutos por día<input type="number" min={10} max={120} value={options.minutes}
-      onInput={e=>change({minutes:e.currentTarget.valueAsNumber||0})}/></label>
-    <label>Componente<select aria-label="Componente" value={options.component??''} onChange={e=>change({component:e.target.value||null})}>
+    <label>Minutos por día<input name="minutes" type="number" min={10} max={120} required defaultValue={options.minutes}/></label>
+    <label>Componente<select aria-label="Componente" name="component" defaultValue={options.component??''}>
       <option value="">Todos los componentes</option><option>ACD</option><option>APE</option><option value="AA">Aprendizaje autónomo</option></select></label>
-    <label>Instrucciones adicionales<textarea rows={2} maxLength={600} value={options.instructions}
-      onChange={e=>change({instructions:e.target.value})}/></label>
+    <label>Instrucciones adicionales<textarea name="instructions" rows={2} maxLength={600} defaultValue={options.instructions}/></label>
   </div>
 }
 
@@ -144,8 +151,9 @@ function PlanDialog({id,onClose,changed}: {id:string;onClose:()=>void;changed:(i
       <Source data={doc.proposal.source}/>
       {info.reviewed&&<p>Revisión docente · {date(info.reviewed,true)}{item.comments&&' · '+item.comments}</p>}
       {error!==undefined&&<ErrorBox error={error}/>}
-      {editing?<StudyEditor value={editing} change={setEditing} save={()=>{
-        const text={...editing}
+      {editing?<StudyEditor value={editing} change={setEditing} save={form=>{
+        const fields=new FormData(form)
+        const text={...editing,schedule:editing.schedule.map(d=>({...d,minutes:Number(fields.get('minutes-'+d.day))}))}
         for(const [key] of sections)text[key]=text[key].map(line=>line.trim()).filter(Boolean)
         void mutate('','PATCH',{revision:info.revision,text})
       }} busy={busy} close={()=>setEditing(undefined)}/>:
@@ -164,12 +172,14 @@ function PlanDialog({id,onClose,changed}: {id:string;onClose:()=>void;changed:(i
         </>}
         {info.state==='Aprobado'&&info.kind==='plan'&&<button type="button" className="button primary" onClick={()=>{setAction('envío');setRegenerate(undefined)}}><Mail size={15}/>{info.deliveryStatus==='Fallido'?'Reintentar envío simulado':'Simular envío'}</button>}
       </div>}
-      {regenerate&&<div className="study-confirm"><StudySettings options={regenerate} change={fields=>setRegenerate(current=>current&&({...current,...fields}))}/>
-        <button type="button" className="button primary" disabled={busy} onClick={()=>void mutate('/regenerar','POST',{revision:info.revision,options:regenerate})}>Generar nueva versión</button></div>}
+      {regenerate&&<form className="study-confirm" onSubmit={event=>{
+        event.preventDefault();void mutate('/regenerar','POST',{revision:info.revision,options:readSettings(event.currentTarget,regenerate.kind)})
+      }}><StudySettings options={regenerate}/>
+        <button type="submit" className="button primary" disabled={busy}>Generar nueva versión</button></form>}
       {action&&<form className="study-confirm form" onSubmit={(event:FormEvent)=>{event.preventDefault();void (action==='envío'?
         mutate('/envio','POST',{revision:info.revision,confirmed:true}):mutate('/revision','POST',{revision:info.revision,decision:action,comments}))}}>
         {action==='envío'?<p>Confirma el registro del plan aprobado v{info.version} en el buzón local para {info.student}.</p>:
-          <label>Comentarios de revisión<textarea value={comments} onChange={e=>setComments(e.target.value)} rows={3} maxLength={1200} required={action==='Rechazado'}/></label>}
+          <label>Comentarios de revisión<textarea aria-label="Comentarios de revisión" value={comments} onChange={e=>setComments(e.target.value)} rows={3} maxLength={1200} required={action==='Rechazado'}/></label>}
         <div className="study-actions"><button type="submit" className="button primary" disabled={busy}>{action==='envío'?'Confirmar envío simulado':action==='Aprobado'?'Confirmar aprobación':'Confirmar rechazo'}</button>
           <button type="button" className="button secondary" onClick={()=>setAction(undefined)}>Cancelar</button></div>
       </form>}
@@ -190,9 +200,11 @@ function PlanPreview({item}: {item:StudyDetail}) {
       <summary>{r.activity}</summary><p>{r.action}</p><p>{r.exercise}</p><p>{r.objective}</p><p>{r.indicator}</p>
       <small>Evidencias · {r.evidence.join(', ')}</small>
     </details>)}</section>
-    {text.schedule.length>0&&<section><h3>Cronograma diario</h3><Table head={['Día','Dedicación','Actividad y objetivo','Comprobación']}>{text.schedule.map(d=><tr key={d.day}>
-      <td>{d.day}</td><td>{d.minutes} min</td><td>{d.activity}<small>{d.objective}</small></td><td>{d.check}<small>{d.evidence.join(', ')}</small></td>
-    </tr>)}</Table></section>}
+    {text.schedule.length>0&&<section><h3>Cronograma diario</h3><ol className="study-schedule">{text.schedule.map(d=><li key={d.day}>
+      <div><strong>Día {d.day}</strong><small>{d.minutes} min</small></div>
+      <div>{d.activity}<small>{d.objective}</small></div>
+      <div><strong>Comprobación</strong><p>{d.check}</p><small>Evidencias · {d.evidence.join(', ')}</small></div>
+    </li>)}</ol></section>}
     <details className="study-detail"><summary>Evidencias y recursos de Moodle ({evidence.length})</summary><ul>{evidence.map(e=><li key={e.id}>
       <strong>{e.id} · {e.activity}</strong><p>{e.observation}{e.grade!=null&&' · '+num(e.grade,2)+' / '+num(e.max,0)}{e.date&&' · '+date(e.date)}</p>
       {e.description&&<p>{e.description}</p>}{e.url&&<a href={e.url} target="_blank" rel="noreferrer">Consultar actividad en Moodle</a>}
@@ -202,11 +214,11 @@ function PlanPreview({item}: {item:StudyDetail}) {
 }
 
 function StudyEditor({value,change,save,close,busy}: {
-  value:StudyText;change:(text:StudyText)=>void;save:()=>void;close:()=>void;busy:boolean
+  value:StudyText;change:(text:StudyText)=>void;save:(form:HTMLFormElement)=>void;close:()=>void;busy:boolean
 }) {
-  return <form className="study-editor form" onSubmit={e=>{e.preventDefault();save()}}>
+  return <form className="study-editor form" onSubmit={e=>{e.preventDefault();save(e.currentTarget)}}>
     <p>Los cambios crean una versión pendiente de revisión y conservan las evidencias originales.</p>
-    <label>Diagnóstico<textarea value={value.diagnosis} onChange={e=>change({...value,diagnosis:e.target.value})} required rows={3} maxLength={1000}/></label>
+    <label>Diagnóstico<textarea aria-label="Diagnóstico" value={value.diagnosis} onChange={e=>change({...value,diagnosis:e.target.value})} required rows={3} maxLength={1000}/></label>
     <label>Limitaciones<textarea value={value.limitation??''} onChange={e=>change({...value,limitation:e.target.value})} rows={2} maxLength={1000}/></label>
     {sections.map(([key,label])=><label key={key}>{label}<textarea rows={3} value={value[key].join('\n')}
       onChange={e=>change({...value,[key]:e.target.value.split('\n')})}/></label>)}
@@ -216,8 +228,7 @@ function StudyEditor({value,change,save,close,busy}: {
           recommendations:value.recommendations.map((existing,index)=>index===i?{...existing,[key]:e.target.value}:existing)})}/></label>)}
     </fieldset>)}
     {value.schedule.map((d,i)=><fieldset key={d.day}><legend>Día {d.day}</legend>
-      <label>Minutos<input type="number" min={10} max={120} required value={d.minutes}
-        onInput={e=>change({...value,schedule:value.schedule.map((x,n)=>n===i?{...x,minutes:e.currentTarget.valueAsNumber||0}:x)})}/></label>
+      <label>Minutos<input name={'minutes-'+d.day} type="number" min={10} max={120} required defaultValue={d.minutes}/></label>
       {([['objective','Objetivo'],['activity','Actividad'],['check','Comprobación']] as const).map(([key,label])=>
         <label key={key}>{label}<textarea rows={2} required maxLength={650} value={d[key]} onChange={e=>change({...value,
           schedule:value.schedule.map((x,n)=>n===i?{...x,[key]:e.target.value}:x)})}/></label>)}

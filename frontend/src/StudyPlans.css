@@ -1,4 +1,4 @@
-.study-workspace,.study-overview,.study-preview { display:grid; gap:14px; min-width:0; }
+.study-workspace,.study-overview,.study-preview { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; min-width:0; }
 .study-dashboard { display:grid; grid-template-columns:minmax(225px,.8fr) minmax(0,2.6fr); gap:14px; align-items:start; }
 .study-modalities { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
 .study-modalities [aria-pressed=true] { color:#8b1c2c; background:#fff3d7; border-color:#e9cf8f; }
@@ -26,5 +26,11 @@
 .study-editor fieldset { display:grid; gap:6px; min-width:0; }
 .study-preview h3 { color:#792631; margin:4px 0; }
 .study-preview p { margin:5px 0; }
+.study-schedule { padding:0; list-style:none; margin:8px 0 0; }
+.study-schedule li { display:grid; grid-template-columns:64px minmax(0,1.6fr) minmax(0,1fr); gap:10px; padding:10px;
+  border:1px solid #eedfe2; border-radius:8px; margin-bottom:6px; background:#fffafa; font-size:.87rem; overflow-wrap:anywhere; }
+.study-schedule strong { color:#792631; }
+.study-schedule small { display:block; color:var(--muted); margin-top:3px; }
 .study-mail { white-space:pre-wrap; overflow-wrap:anywhere; padding:9px; background:#faf5f1; border-radius:8px; }
 @media(max-width:720px) { .study-dashboard { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:600px) { .study-schedule li { grid-template-columns:minmax(0,1fr); gap:5px; } .study-schedule li>:first-child { display:flex; gap:8px; align-items:baseline; } }
